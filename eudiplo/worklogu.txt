@@ -1,0 +1,15 @@
+Vytvořen samostatný adresář eudiplo/. Zahájena kontrola upstream konfigurace a dostupnosti nástrojů; mimo složku nebyly upraveny žádné soubory.
+Ověřeno: oba DNS názvy se překládají, IngressClass nginx existuje, ClusterIssuer letsencrypt-issuer je Ready a požadované hosty nepoužívá jiný Ingress. Namespace eudiplo zatím neexistuje.
+Jako základ zvolen upstream v11.2.0 a profil minimal. V této verzi SQLite používá FOLDER/service.db; bootstrap vytváří root OAuth2 klienta. Zvolen lokální StorageClass local-path pro testovací stav.
+Vytvořen Helm chart: gateway, webový klient, interní služby, PVC a TLS Ingress na obou hostech. Přidán idempotentní bootstrap Secretu bez ukládání hodnot do souborů.
+Prošel bash -n, helm lint a helm template.
+Vytvořen namespace a bootstrap Secret; druhý běh ověřil, že se Secret nepřepisuje.
+Release default nainstalován existujícím ./install.sh eudiplo.
+PVC Bound, oba Deploymenty dostupné a certifikát Ready. Po prvotním krátkém čekání na image a migrace je gateway zdravá.
+Přes veřejné HTTPS ověřeny web, /health, oba Swagger endpointy, 401 bez tokenu, CORS preflight z webu a autentizované OAuth2 přihlášení + GET /api/tenant.
+API pod byl nahrazen; bezprostředně po rolloutu Ingress jednou odpověděl 503. Následná kontrola vrátila 200 na /health, OAuth2 201 a autorizované čtení tenantů 200. Potvrzena existence SQLite souboru na PVC.
+Doplněn readme.md: instalace, upgrade, TLS, přihlašovací údaje, rotace, úložiště a návod na test s peněženkou. Test s peněženkou ani browserové přihlášení nebyly provedeny; ověřeno přihlášení přímo na OAuth2 API.
+Na žádost uživatele vyzvednut počáteční Client Secret pro eudiplo-admin; hodnota není zapsána do worklogu.
+Prověřena interoperabilita s EU Reference Wallet: dokumentace Android/iOS Demo/Dev omezuje zdroje nabídek a používá vývojové LoTE. EUDIPLO v11.2.0 dokumentuje externí access certifikáty, důvěru ve wallet attestations a konfiguraci OID4VCI/OID4VP. Ověřen veřejný /health; bez změn v clusteru.
+Prověřen německý EUDI Wallet Ecosystem Sandbox: přihláška, kick-off, přístup ke Closed Beta a Sandbox Registrar; zahraniční účastníci mohou testovat interoperabilitu. Nebyla odeslána přihláška ani měněn cluster.
+Prověřeny veřejné informace k ELSTER a CGI Deutschland: CGI uvádí Handelsregister AG Stuttgart HRA 732235; registrace ani existence firemního ELSTER certifikátu veřejně neověřena.

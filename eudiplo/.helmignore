@@ -1,0 +1,7 @@
+.cache/
+.cache
+.git/
+.gitignore
+worklogu.txt
+readme.md
+bootstrap-secret.sh

@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eudiplo-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: eudiplo-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eudiplo-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: {{ printf "%s:%s" .Values.api.image .Chart.AppVersion | quote }}
+          ports:
+            - name: http
+              containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: PUBLIC_URL
+              value: {{ printf "https://%s" .Values.apiHost | quote }}
+            - name: CORS_ORIGINS
+              value: {{ printf "https://%s" .Values.webHost | quote }}
+            - name: DB_TYPE
+              value: sqlite
+            - name: FOLDER
+              value: /app/data
+            - name: CONFIG_FOLDER
+              value: /app/config
+            - name: STORAGE_DRIVER
+              value: local
+            - name: LOCAL_STORAGE_DIR
+              value: /app/data/uploads
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: config
+              mountPath: /app/config
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: eudiplo-data
+        - name: config
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eudiplo-api
+spec:
+  selector:
+    app.kubernetes.io/name: eudiplo-api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

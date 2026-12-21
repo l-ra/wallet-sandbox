@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eudiplo
+description: Minimal EUDIPLO gateway and web client for functional tests
+version: 0.1.0
+appVersion: "11.2.0"
+type: application

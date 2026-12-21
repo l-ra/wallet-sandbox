@@ -9,6 +9,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 ## Výchozí stav a rozhodnutí
 
 - Stávající [Helm chart EUDIPLO](../eudiplo/) obsahuje gateway a webový klient verze 11.2.0, NGINX Ingress, cert-manager a SQLite s PVC. Při průzkumu vrátily UI, health endpoint i obě API dokumentace HTTP 200. Akceptace na telefonu patří do etap 04 až 06.
+- Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet.
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s kandidátem `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí se připne až po ověření kompatibility.
 - Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. XML LoTL se přidá při potřebě testovat agregaci národních TL nebo QEAA.
@@ -28,7 +29,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 | Veřejné stavové seznamy | `https://status.sandbox.walletmap.eu` |
 | Podepsané LoTE a případné TL/LoTL | `https://trust.sandbox.walletmap.eu` |
 
-PostgreSQL, MariaDB, správu EJBCA, Registration RC Signer a Trust Validator zpřístupníme přes interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
+Aplikace se připojí z Kubernetes ke stávajícím databázím na serveru přes interní síť. Helm values budou obsahovat parametry připojení a odkazy na Kubernetes Secrets. Správa EJBCA, Registration RC Signer a Trust Validator využijí interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
 
 ## Etapy a závislosti
 
@@ -37,7 +38,7 @@ Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a bui
 | Etapa | Předpoklad | Výsledek |
 | --- | --- | --- |
 | [01 Přesun EUDIPLO](sandbox/01-eudiplo-migrace.md) | — | Nové hosty, HTTPS a ověřené zachování dat a přístupu |
-| [02 Build a nasazení služeb](sandbox/02-build-a-nasazeni.md) | — | Reprodukovatelný build APK a Helm struktura monorepa |
+| [02 Build a nasazení služeb](sandbox/02-build-a-nasazeni.md) | — | Reprodukovatelný build APK, Helm struktura a ověřené připojení ke stávajícím DB |
 | [03 PKI a LoTE](sandbox/03-pki-a-lote.md) | 01, 02 | Sandboxové certifikáty a publikované podepsané seznamy |
 | [04 Evidence osob a první PID](sandbox/04-osoby-a-pid.md) | 03 | Dva syntetické účty a vydání mdoc PID na vlastním APK |
 | [05 Registrátor a bootstrap](sandbox/05-registrator-rp.md) | 04 | Přihlášení PID a registrace vydavatele i EUDIPLO |

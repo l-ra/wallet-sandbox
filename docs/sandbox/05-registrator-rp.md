@@ -6,7 +6,7 @@ Operátor se přihlásí do referenčního registrátoru pomocí lokálního PID
 
 ## Práce
 
-1. Nasadit RP Registration Service s MariaDB, EJBCA, Registration RC Signerem, stavovou službou a referenčním Verifier Endpointem. Připnout verze registrátoru a signeru po ověření jejich rozhraní pro JAdES/COSE. Připravit certifikační a end-entity profily v EJBCA, DB schéma registrátoru a připojení ke stavovým seznamům.
+1. Nasadit RP Registration Service, EJBCA, Registration RC Signer, stavovou službu a referenční Verifier Endpoint. Pro registrátor a EJBCA připravit samostatné databáze a aplikační účty na stávající MariaDB na `hamp.r73.info` a předat přístup přes Kubernetes Secrets. Připnout verze registrátoru a signeru po ověření jejich rozhraní pro JAdES/COSE. Připravit certifikační a end-entity profily v EJBCA, inicializovat DB schéma registrátoru a připojit stavové seznamy.
 2. Nastavit registrátoru URL referenčního verifieru a důvěru v náš PID. Registrátor používá jeho rozhraní `/ui/presentations`. Pro bootstrap použít přístupový certifikát verifieru z vlastní CA, vydaný v etapě 03.
 3. Přihlásit se s operátorským mdoc PID z etapy 04. Registrovat PID Issuer pro vydávání PID a EUDIPLO pro žádost o jméno a příjmení z mdoc PID. Zapsat identifikátor subjektu, účel a rozsah shodně v registraci, certifikátu a DCQL dotazu. Podle role zajistit výstup v PKCS#12 a kompaktní registrační JWT.
 4. Na straně PID Issueru zapojit vydaný WRPAC a `ISSUER_WRPRC` a ověřit `issuer_info` v podepsaných metadatech. Zapnout v peněžence *Check Registration Certificates*, restartovat ji a vydat PID znovu. Tím se uzavře závislost mezi prvním PID a registrací vydavatele.

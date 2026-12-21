@@ -6,7 +6,7 @@ Etapu spustit po potvrzení případu, který vyžaduje ETSI TS 119 612, napří
 
 ## Práce
 
-- Nasadit referenční Trusted List Manager s jeho databází, rolí operátora, sandboxovým XML podpisovým certifikátem a potřebným přihlášením.
+- Nasadit referenční Trusted List Manager s vlastní databází a aplikačním účtem na stávající MariaDB na `hamp.r73.info`. Připravit roli operátora, sandboxový XML podpisový certifikát a potřebné přihlášení.
 - Vytvořit testovací národní XML TL a sandboxovou LoTL s odkazem na ni. Publikovat je pod `trust.sandbox.walletmap.eu` a připnout důvěryhodné podpisové certifikáty v cílovém konzumentovi.
 - Zdokumentovat verze a obnovu seznamů. Podle zvoleného scénáře ověřit načtení a aktualizaci TL přes LoTL.
 

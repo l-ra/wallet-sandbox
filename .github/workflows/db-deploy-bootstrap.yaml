@@ -1,0 +1,42 @@
+name: Bootstrap databázových deploy účtů
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-deploy-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+      - name: Připravit účty wallet_sandbox_deploy
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          POSTGRES_NAMESPACE: ${{ vars.POSTGRES_NAMESPACE }}
+          POSTGRES_POD: ${{ vars.POSTGRES_POD }}
+          POSTGRES_CONTAINER: ${{ vars.POSTGRES_CONTAINER }}
+          POSTGRES_ADMIN_USER: ${{ secrets.POSTGRES_ADMIN_USER }}
+          POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          POSTGRES_BOOTSTRAP_PASSWORD: ${{ secrets.POSTGRES_BOOTSTRAP_PASSWORD }}
+          MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
+          MARIADB_POD: ${{ vars.MARIADB_POD }}
+          MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
+          MARIADB_ACCOUNT_HOST: ${{ vars.MARIADB_ACCOUNT_HOST }}
+          MARIADB_ADMIN_USER: ${{ secrets.MARIADB_ADMIN_USER }}
+          MARIADB_ADMIN_PASSWORD: ${{ secrets.MARIADB_ADMIN_PASSWORD }}
+          MARIADB_BOOTSTRAP_PASSWORD: ${{ secrets.MARIADB_BOOTSTRAP_PASSWORD }}
+        run: bash scripts/ci-bootstrap-db-deploy.sh

@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Lokální testy bez clusteru a bez skutečných přístupových údajů."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).with_name('ci-bootstrap-db-deploy.sh')
+
+
+class BootstrapTest(unittest.TestCase):
+    def test_scenarios(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            kube = root / 'config'
+            kube.touch()
+            mock = root / 'kubectl'
+            mock.write_text('''#!/bin/sh
+printf '%s\\n' "$*" >> "$MOCK_ARGS"
+case " $* " in
+  *" exec "*) cat >> "$MOCK_SQL"; exit "${MOCK_FAIL:-0}" ;;
+esac
+''')
+            mock.chmod(0o700)
+            env = dict(os.environ, GITHUB_ACTIONS='true', KUBECONFIG=str(kube),
+                       PATH=f'{root}:' + os.environ['PATH'],
+                       MOCK_ARGS=str(root / 'args'), MOCK_SQL=str(root / 'sql'),
+                       MARIADB_ACCOUNT_HOST='10.0.0.0/255.255.0.0')
+            for engine in ('POSTGRES', 'MARIADB'):
+                for name, value in {
+                    'NAMESPACE': 'db', 'POD': engine.lower(), 'CONTAINER': 'db',
+                    'ADMIN_USER': 'admin', 'ADMIN_PASSWORD': 'local-test-admin',
+                    'BOOTSTRAP_PASSWORD': 'test_only_' + 'a' * 24,
+                }.items():
+                    env[f'{engine}_{name}'] = value
+
+            def run(**changes):
+                return subprocess.run(['bash', str(SCRIPT)], env=env | changes,
+                                      text=True, capture_output=True)
+
+            result = run(GITHUB_ACTIONS='false')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / 'args').exists())
+            result = run(MARIADB_ADMIN_PASSWORD='')
+            self.assertEqual(result.returncode, 0)
+            self.assertFalse((root / 'args').exists())
+            result = run(POSTGRES_BOOTSTRAP_PASSWORD="invalid'password")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / 'args').exists())
+            for _ in range(2):
+                result = run()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for name in ('POSTGRES_ADMIN_PASSWORD', 'POSTGRES_BOOTSTRAP_PASSWORD'):
+                    self.assertNotIn(env[name], result.stdout + result.stderr)
+                    self.assertNotIn(env[name], (root / 'args').read_text())
+            sql = (root / 'sql').read_text()
+            self.assertIn('NOSUPERUSER NOREPLICATION NOBYPASSRLS', sql)
+            self.assertIn('`wallet\\_sandbox\\_%`.*', sql)
+            self.assertIn('GRANT CREATE USER ON *.*', sql)
+            self.assertNotIn('ALL PRIVILEGES', sql)
+            self.assertNotEqual(run(MOCK_FAIL='1').returncode, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

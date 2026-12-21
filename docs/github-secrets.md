@@ -25,9 +25,17 @@ Workflow umí předat tyto hodnoty do Kubernetes Secretu `eudiplo-env`. Když v 
 | `EUDIPLO_AUTH_CLIENT_ID` | `AUTH_CLIENT_ID` |
 | `EUDIPLO_AUTH_CLIENT_SECRET` | `AUTH_CLIENT_SECRET` |
 
+## Založení databázových deploy účtů
+
+Ruční workflow `db-deploy-bootstrap.yaml` zakládá účty `wallet_sandbox_deploy`.
+Vyžaduje navíc secrets `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
+`MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD` a proměnné s umístěním podů.
+Úplné předpoklady, oprávnění a postup jsou v [database-bootstrap.md](database-bootstrap.md).
+Samotný kubeconfig nenahrazuje databázová správcovská oprávnění.
+
 ## Databáze na cílovém serveru
 
-GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Až bude workflow bootstrapu, tyto secrety načte. Teď je žádný workflow nečte.
+GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Workflow pro zakládání databází jednotlivých aplikací zatím neexistuje. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky; připojuje se správcovskými účty uvnitř určených podů.
 
 | Název | Význam |
 | --- | --- |

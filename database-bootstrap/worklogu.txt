@@ -1,0 +1,5 @@
+Vytvořena větev feat/database-deploy-bootstrap se skriptem a ručním GitHub Actions workflow pro založení účtů wallet_sandbox_deploy v existujících databázových podech; umístění podů a správcovské přístupy musí dodat správce.
+PostgreSQL účet dostává LOGIN, CREATEDB a CREATEROLE bez SUPERUSER; MariaDB účet dostává CREATE USER a předatelná databázová oprávnění omezená na doslovný prefix wallet_sandbox_.
+Doplněna dokumentace předpokladů, GitHub secrets a variables, opakování a částečného selhání; správcovská hesla se předávají přes stdin a výstup SQL klientů se neloguje.
+Ověřena syntaxe Bash, lokální testy s náhradou kubectl včetně chybějících vstupů, opakování, potlačení hesel a selhání klienta a kontrola git diff --check; skutečné databázové SQL a konektivita dosud ověřeny nebyly.
+Cluster nebyl z relace prohlédnut, workflow nebyl spuštěn, databázové účty ani GitHub secrets nebyly vytvořeny; před nasazením zbývá založit a propojit issue, review uživatele a doplnění přístupových parametrů správcem.

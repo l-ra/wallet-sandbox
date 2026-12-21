@@ -1,0 +1,19 @@
+# 03 Sandboxová PKI a podepsané LoTE
+
+## Výsledek
+
+Peněženka a backendové služby používají důvěru řízenou naší sandboxovou PKI. Mobilní a serverové komponenty si stáhnou odpovídající veřejné seznamy přes HTTPS.
+
+## Práce
+
+- Připravit profily a řetězce pro podepisování PID, přístupové certifikáty, registrační certifikáty, podpis LoTE, atestace Wallet Provideru a podepisování stavových seznamů. Udržovat mapu účelů, vydavatelů, platnosti a míst uložení. TLS Ingressu dál obsluhuje cert-manager.
+- Z připnutého generátoru nad `@owf/eudi-lote` nebo ověřeného ekvivalentu publikovat `PIDProviders`, `WRPACProviders`, `WRPRCProviders` a `WalletProviders` na `trust.sandbox.walletmap.eu`. Udržovat číslo vydání a `NextUpdate`. Ověřit obsah proti profilu a podpis při načtení.
+- Do sandboxového APK vložit veřejný certifikát podepisovatele LoTE. `PIDProviders` propojit s důvěrou v PID doklad, `WRPACProviders` s podepsanými issuer metadaty a žádostmi verifierů a `WRPRCProviders` s registračními certifikáty. U EUDIPLO při připojení externího LoTE připnout certifikát podepisovatele.
+- Připravit interní Trust Validator s truststore pro Wallet Provider, který použije Keycloak ABCA i PID Issuer. Stabilní HTTPS stavové adresy propojit s příslušnými signery. Veřejné mají být čtecí trasy stavových seznamů.
+- Umožnit bootstrap přístupových certifikátů PID Issueru a přihlašovacího verifieru přímo z naší CA ještě před prvním přihlášením do registrátoru. Identifikátor testovacího subjektu a certifikační profil sladit s pozdější registrací.
+
+## Akceptace
+
+Seznamy mají použitelné podpisy, platnost a očekávané certifikáty. Android přijme podepsaná metadata místního vydavatele a EUDIPLO načte důvěru pro jeho PID. Interní validace přijme atestaci našeho Wallet Provideru a odmítne atestaci od jiného testovacího podepisovatele.
+
+[Android konfigurace důvěry](https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui/blob/Wallet/Demo_Version%3D2026.12.44-Demo_Build%3D44/wiki/CONFIGURATION.md) · [EUDIPLO Trust Lists v11.2.0](https://github.com/EUDIPLO/eudiplo/blob/v11.2.0/apps/docs/docs/trust/trust-lists.md) · [LoTE SDK](https://github.com/openwallet-foundation-labs/identity-common-ts/tree/main/packages/eudi-lote)

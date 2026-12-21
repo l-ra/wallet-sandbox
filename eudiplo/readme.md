@@ -1,5 +1,7 @@
 # EUDIPLO – funkční testovací instance
 
+Pravidla práce v tomto repozitáři: [AGENTS.md](../AGENTS.md). Instalace a upgrade na cílovém clusteru jdou jen přes GitHub Actions.
+
 | Rozhraní | Adresa |
 | --- | --- |
 | Webový klient (administrace i práce v tenantu podle rolí) | <https://eudiplo.apps2.r73.info/> |

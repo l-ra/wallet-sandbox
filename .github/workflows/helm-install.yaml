@@ -1,0 +1,59 @@
+name: Helm install
+
+on:
+  workflow_dispatch:
+    inputs:
+      chart:
+        description: Adresář Helm chartu
+        required: true
+        default: eudiplo
+      release:
+        description: Název Helm release
+        required: true
+        default: default
+      namespace:
+        description: Kubernetes namespace
+        required: true
+        default: eudiplo
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint a render
+        run: bash scripts/helm-lint.sh "${{ inputs.chart }}" "${{ inputs.release }}" "${{ inputs.namespace }}"
+
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+
+      - name: Připravit Secret EUDIPLO
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo'
+        env:
+          EUDIPLO_MASTER_SECRET: ${{ secrets.EUDIPLO_MASTER_SECRET }}
+          EUDIPLO_AUTH_CLIENT_ID: ${{ secrets.EUDIPLO_AUTH_CLIENT_ID }}
+          EUDIPLO_AUTH_CLIENT_SECRET: ${{ secrets.EUDIPLO_AUTH_CLIENT_SECRET }}
+        run: bash scripts/ci-eudiplo-secret.sh
+
+      - name: Helm upgrade --install
+        if: steps.kube.outputs.ready == 'true'
+        run: helm upgrade --install "${{ inputs.release }}" "${{ inputs.chart }}" --namespace "${{ inputs.namespace }}" --create-namespace
+
+      - name: Bez KUBECONFIG se cluster nemění
+        if: steps.kube.outputs.ready != 'true'
+        run: printf 'Instalace přeskočena, protože GitHub secret KUBECONFIG není nastavený.\n'

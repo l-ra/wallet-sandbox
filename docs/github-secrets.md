@@ -27,17 +27,19 @@ Workflow umí předat tyto hodnoty do Kubernetes Secretu `eudiplo-env`. Když v 
 
 ## Databáze na cílovém serveru
 
-Až budou charty dalších služeb, připojení půjde z těchto secretů. Teď je žádný workflow nečte.
+GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Až bude workflow bootstrapu, tyto secrety načte. Teď je žádný workflow nečte.
 
 | Název | Význam |
 | --- | --- |
 | `POSTGRES_HOST` | Host PostgreSQL dostupný z clusteru. |
 | `POSTGRES_PORT` | Port PostgreSQL. |
-| `POSTGRES_USER` | Aplikační nebo správcovský účet podle pozdější dokumentace služby. |
-| `POSTGRES_PASSWORD` | Heslo k PostgreSQL. |
+| `POSTGRES_BOOTSTRAP_USER` | Bootstrapový účet PostgreSQL s `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `SUPERUSER`. |
+| `POSTGRES_BOOTSTRAP_PASSWORD` | Heslo bootstrapového účtu PostgreSQL. |
 | `MARIADB_HOST` | Host MariaDB dostupný z clusteru. |
 | `MARIADB_PORT` | Port MariaDB. |
-| `MARIADB_USER` | Účet MariaDB. |
-| `MARIADB_PASSWORD` | Heslo k MariaDB. |
+| `MARIADB_BOOTSTRAP_USER` | Bootstrapový účet MariaDB s `CREATE USER`, `CREATE`, `GRANT OPTION` a privilegii předávanými aplikačním účtům. Privilegium `SUPER` není potřeba. |
+| `MARIADB_BOOTSTRAP_PASSWORD` | Heslo bootstrapového účtu MariaDB. |
+
+Dřívější názvy `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MARIADB_USER` a `MARIADB_PASSWORD` se už nepoužívají.
 
 Skutečné hodnoty sem nepatří. Požádejte o ně uživatele a uložte je přes skripty výše.

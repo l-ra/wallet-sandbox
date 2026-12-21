@@ -9,7 +9,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 ## Výchozí stav a rozhodnutí
 
 - Stávající [Helm chart EUDIPLO](../eudiplo/) obsahuje gateway a webový klient verze 11.2.0, NGINX Ingress, cert-manager a SQLite s PVC. Při průzkumu vrátily UI, health endpoint i obě API dokumentace HTTP 200. Akceptace na telefonu patří do etap 04 až 06.
-- Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet.
+- Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s kandidátem `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí se připne až po ověření kompatibility.
 - Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. XML LoTL se přidá při potřebě testovat agregaci národních TL nebo QEAA.
@@ -30,6 +30,44 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 | Podepsané LoTE a případné TL/LoTL | `https://trust.sandbox.walletmap.eu` |
 
 Aplikace se připojí z Kubernetes ke stávajícím databázím na serveru přes interní síť. Helm values budou obsahovat parametry připojení a odkazy na Kubernetes Secrets. Správa EJBCA, Registration RC Signer a Trust Validator využijí interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
+
+## Databáze a bootstrap
+
+Jeden účet na engine stačí k založení všech potřebných sandboxových databází a aplikačních účtů. Superuser v PostgreSQL ani privilegium `SUPER` v MariaDB k tomu nejsou potřeba. Bootstrapový účet nesmí být aplikačním účtem služby.
+
+### PostgreSQL
+
+PostgreSQL odděluje atributy role od privilegií na objektech. `CREATEDB` dovolí `CREATE DATABASE`. `CREATEROLE` dovolí `CREATE ROLE` / `CREATE USER` a správu rolí, které bootstrap sám založil (od PostgreSQL 16 jen s `ADMIN OPTION` na dané roli). Superuser obchází kontroly oprávnění, ale pro tento postup není nutný.
+
+Bootstrapový účet proto potřebuje `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `SUPERUSER`, `REPLICATION` a `BYPASSRLS`. `CREATEDB` samo o sobě nestačí: bez `CREATEROLE` účet databázi založí, ale nezaloží aplikační roli. `CREATEROLE` samo o sobě nestačí: bez `CREATEDB` účet roli založí, ale nezaloží databázi, pokud není superuser.
+
+`CREATE DATABASE … OWNER aplikační_role` vyžaduje možnost `SET ROLE` na vlastníka. Účet s `CREATEROLE` po založení role `SET ROLE` ve výchozím stavu nemá; může si členství s `SET` udělit, protože má `ADMIN OPTION`. Alternativa bez změny vlastníka: bootstrap databázi vlastní, aplikační roli udělí `CONNECT`, `CREATE` a `TEMPORARY` na databázi a `CREATE` i `USAGE` na schéma `public`. Vlastník objektu má grant option na svá privilegia, takže další superuser k `GRANT` není potřeba. Aplikační role dostane `NOSUPERUSER`, `NOCREATEDB` a `NOCREATEROLE`.
+
+### MariaDB
+
+MariaDB nemá atributy `CREATEDB` ani `CREATEROLE`. `CREATE DATABASE` vyžaduje privilegium `CREATE` na dané databázi; `CREATE` lze udělit i na databázi, která ještě neexistuje. Pro libovolné sandboxové názvy je praktický grant `CREATE` na `*.*`. `CREATE USER` vyžaduje globální privilegium `CREATE USER` (nebo `INSERT` na databázi `mysql`). `GRANT` vyžaduje `GRANT OPTION` a zároveň privilegia, která se předávají. `ALL PRIVILEGES` udělí všechna privilegia dané úrovně, ale samo o sobě neudělí `GRANT OPTION`. Privilegium `SUPER` slouží k jiným správcovským příkazům (`CHANGE MASTER TO`, `KILL` cizích vláken, globální `SET`, …) a k zakládání databází ani účtů není potřeba.
+
+Bootstrapový účet proto potřebuje globálně `CREATE USER`, `CREATE` (kvůli `CREATE DATABASE`), `GRANT OPTION` a ta privilegia, která má předat aplikačnímu účtu na jeho databázi. Minimální sada pro aplikaci na `název_db.*` je `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `DROP`, `INDEX`, `ALTER`, `REFERENCES`, `LOCK TABLES` a podle potřeby služby `CREATE VIEW`, `SHOW VIEW`, `TRIGGER`, `CREATE ROUTINE`, `ALTER ROUTINE`, `EXECUTE`, `EVENT` a `CREATE TEMPORARY TABLES`. Aplikační účet nedostane `CREATE USER`, globální `CREATE` ani `GRANT OPTION`. `ALL PRIVILEGES ON *.* WITH GRANT OPTION` postup umožní, je ale širší než uvedené minimum a může zahrnout i `SUPER`.
+
+Účet MariaDB je dvojice jméno a host. Host bootstrapového i aplikačního účtu musí dovolit připojení z podů sandboxu. Přesný vzor hosta je provozní parametr instance, ne tajná hodnota.
+
+### Úložiště tajemství a průběh nasazení
+
+GitHub secrets drží vstup pro Actions: host a port obou enginů a bootstrapové účty `POSTGRES_BOOTSTRAP_USER`, `POSTGRES_BOOTSTRAP_PASSWORD`, `MARIADB_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_PASSWORD`. Názvy popisuje [github-secrets.md](github-secrets.md).
+
+Vygenerované přihlašovací údaje aplikačních účtů workflow zapíše jen do Kubernetes Secrets v namespace služby. Aplikace čtou tyto Kubernetes Secrets. Do GitHub secrets se vygenerovaná aplikační hesla nezapisují: vznikají až při nasazení na cíli, Helm na ně odkazuje názvem Kubernetes Secretu a zápis zpět do GitHub secrets by vyžadoval další oprávnění, které současný model Actions nemá. Bootstrapové účty zůstávají jen v GitHub secrets a do aplikačních Kubernetes Secretů se nekopírují.
+
+Při nasazení GitHub Actions, před Helm instalací služby:
+
+1. Načte bootstrapové údaje z GitHub secrets. Chybí-li, databáze se nezakládají a instalace služby, která databázi potřebuje, se přeskočí, stejně jako při chybějícím `KUBECONFIG`.
+2. Pro každou službu ověří Kubernetes Secret s aplikačními údaji. Existuje-li, heslo z něj znovu použije jako zdroj pravdy. Chybí-li, vygeneruje heslo.
+3. Bootstrapovým účtem založí chybějící databázi a aplikační účet. Existující účet srovná s heslem z Kubernetes Secretu, pokud Secret existuje. Privilegia udělí jen na databázi dané služby.
+4. Chybějící Kubernetes Secret vytvoří s hostem, portem, názvem databáze, aplikačním uživatelem a heslem. Existující Secret ponechá.
+5. Do logu, dokumentace ani worklogu nevypíše hesla, connection string s heslem ani obsah Secretu.
+
+Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Izolované testovací nasazení v etapě 08 použije stejný bootstrap s jinými názvy databází a Secretů.
+
+Skutečné založení bootstrapových účtů na `hamp.r73.info` provede správce instance, nebo pozdější workflow, až budou GitHub secrets a přístup k cíli. Tato změna plánu na cíl nesahá.
 
 ## Etapy a závislosti
 

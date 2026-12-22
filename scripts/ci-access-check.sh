@@ -10,6 +10,19 @@ fail() {
   exit 1
 }
 
+# Na pull requestu cíl ještě nemusí mít nový grant. Nesoulad se vypíše a běh neselže.
+# Na main a při ručním spuštění stejný nesoulad kontrolu ukončí.
+mariadb_grant_pending=0
+mariadb_grant_issue() {
+  local text=$1
+  if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then
+    printf 'WARN: %s\n' "$text"
+    mariadb_grant_pending=1
+  else
+    fail "FAIL: $text"
+  fi
+}
+
 need() {
   local name=$1
   if [[ -z ${!name:-} ]]; then
@@ -186,14 +199,18 @@ run_db_exec() {
     printf '%s\n' "$out" | grep -Eq "^'?wallet_sandbox_deploy'?@'?%'?$" || fail 'FAIL: MariaDB bootstrap účet nemá hostitele %.'
     printf '%s\n' "$out" | grep -q "CREATE USER" || fail 'FAIL: MariaDB bootstrap účet nemá CREATE USER.'
     if printf '%s\n' "$out" | grep -Fq 'wallet\\_sandbox\\_%'; then
-      fail 'FAIL: MariaDB bootstrap účet má escapovaný grant wallet_sandbox_, který GRANT na sandboxové databáze nepovolí.'
+      mariadb_grant_issue 'MariaDB bootstrap účet má escapovaný grant wallet_sandbox_, který GRANT na sandboxové databáze nepovolí.'
     fi
-    printf '%s\n' "$out" | grep -F 'ON `wallet_sandbox_%`.*' | grep -q 'GRANT OPTION' || fail 'FAIL: MariaDB bootstrap účet nemá GRANT OPTION na wallet_sandbox_*.'
-    printf '%s\n' "$out" | grep -F 'ON `wallet_sandbox_%`.*' | grep -q 'CREATE' || fail 'FAIL: MariaDB bootstrap účet nemá CREATE pro sandboxové databáze.'
+    printf '%s\n' "$out" | grep -F 'ON `wallet_sandbox_%`.*' | grep -q 'GRANT OPTION' || mariadb_grant_issue 'MariaDB bootstrap účet nemá GRANT OPTION na wallet_sandbox_*.'
+    printf '%s\n' "$out" | grep -F 'ON `wallet_sandbox_%`.*' | grep -q 'CREATE' || mariadb_grant_issue 'MariaDB bootstrap účet nemá CREATE pro sandboxové databáze.'
     if printf '%s\n' "$out" | grep -q "SUPER"; then
       fail 'FAIL: MariaDB bootstrap účet má SUPER, které bootstrap nepotřebuje.'
     fi
-    printf 'OK: MariaDB bootstrap účet je v podu StatefulSetu a má požadovaná privilegia.\n'
+    if [[ $mariadb_grant_pending == 1 ]]; then
+      printf 'OK: MariaDB bootstrap účet je v podu StatefulSetu. Grant wallet_sandbox_%% na cíli ještě není srovnaný; pull request proto neselže.\n'
+    else
+      printf 'OK: MariaDB bootstrap účet je v podu StatefulSetu a má požadovaná privilegia.\n'
+    fi
   fi
 }
 

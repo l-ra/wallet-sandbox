@@ -57,11 +57,19 @@ class AccessCheckTest(unittest.TestCase):
         self.assertIn("111000", text)
         self.assertIn("SELECT CURRENT_USER(); SHOW GRANTS FOR CURRENT_USER()", text)
         self.assertIn("FAIL: MariaDB bootstrap účet nemá hostitele %.", text)
-        self.assertIn("FAIL: MariaDB bootstrap účet má escapovaný grant wallet_sandbox_, který GRANT na sandboxové databáze nepovolí.", text)
-        self.assertIn("FAIL: MariaDB bootstrap účet nemá GRANT OPTION na wallet_sandbox_*.", text)
+        self.assertIn("MariaDB bootstrap účet má escapovaný grant wallet_sandbox_, který GRANT na sandboxové databáze nepovolí.", text)
+        self.assertIn("MariaDB bootstrap účet nemá GRANT OPTION na wallet_sandbox_*.", text)
+        self.assertIn('fail "FAIL: $text"', text)
+        self.assertIn("WARN: %s", text)
+        self.assertIn('GITHUB_EVENT_NAME:-} == pull_request', text)
         self.assertIn("wallet\\\\_sandbox\\\\_%", text)
         self.assertIn("ON `wallet_sandbox_%`.*", text)
         self.assertNotIn('CREATE.*wallet', text)
+        workflow = Path(__file__).resolve().parents[1] / ".github/workflows/access-check.yaml"
+        workflow_text = workflow.read_text()
+        self.assertIn("pull_request:", workflow_text)
+        self.assertIn("branches: [main]", workflow_text)
+        self.assertIn("workflow_dispatch:", workflow_text)
 
 
 if __name__ == "__main__":

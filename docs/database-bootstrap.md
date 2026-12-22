@@ -1,0 +1,190 @@
+# Založení databázových deploy účtů
+
+První krok založí pouze účty `wallet_sandbox_deploy` v existujícím PostgreSQL a
+MariaDB. Nezakládá databáze aplikací ani nenasazuje servery. SQL je společné pro
+ruční workflow `.github/workflows/db-deploy-bootstrap.yaml` i lokální nástroj
+`scripts/local-bootstrap-db-deploy.py`, který volá `scripts/ci-bootstrap-db-deploy.sh`.
+
+Lokální varianta je návrh ke schválení spolu s výjimkou v `AGENTS.md`. V přípravné
+relaci se na cíl nesahá. Po schválení ji může provést lokální pi agent s přístupem
+ke clusteru a výslovným souhlasem uživatele. Workflow se bez pokynu nespouští.
+
+## Předpoklady
+
+Pro Actions správce poskytne názvy namespace, podů a kontejnerů sdílených databází.
+Lokální varianta pomůže vyhledáním kandidátů z metadat; výběr potvrzuje uživatel.
+Kubernetes Secrets se nečtou ani v jedné variantě. V kontejneru
+PostgreSQL musí být `sh` a `psql`, v MariaDB `sh` a `mariadb`. Obě databáze musí
+přijímat TCP spojení na `127.0.0.1` na standardním portu. Administrátorské účty musí
+mít příslušná oprávnění a možnost připojení touto cestou. Kubeconfig sám neposkytuje
+SQL oprávnění; potřebuje přístup na oba pody a `pods/exec`. GitHub runner musí mít
+síťový přístup ke Kubernetes API. Skript neinstaluje žádné Kubernetes prostředky,
+proto nevytváří Helm chart.
+
+### GitHub Actions variables
+
+- `POSTGRES_NAMESPACE`, `POSTGRES_POD`, `POSTGRES_CONTAINER`
+- `MARIADB_NAMESPACE`, `MARIADB_POD`, `MARIADB_CONTAINER`
+- `MARIADB_ACCOUNT_HOST`: host účtu povolený pro připojení z podů sandboxu, například
+  správcem potvrzená IP/maska. Nepoužívat `%` bez posouzení síťového omezení.
+
+### GitHub secrets
+
+- `KUBECONFIG`: obsah kubeconfigu, nikoliv cesta.
+- `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`
+- `MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD`
+- `POSTGRES_BOOTSTRAP_PASSWORD`, `MARIADB_BOOTSTRAP_PASSWORD`: zvolit předem a
+  bezpečně uložit. Každé musí mít 24–128 znaků z abecedy `A-Z a-z 0-9 _ -`.
+  Skript hesla negeneruje ani neukládá zpět do GitHubu.
+
+Administrátorská hesla nesmějí obsahovat nový řádek. Hodnoty se vkládají existujícím
+`scripts/gh-secret-set.sh NÁZEV`, ne na příkazové řádce. Pro pozdější aplikační
+nasazení nastavte také `POSTGRES_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_USER` na
+`wallet_sandbox_deploy` a připojovací hosty/porty podle
+[github-secrets.md](github-secrets.md). Tyto připojovací adresy nelze bez znalosti
+clusteru odhadovat.
+
+## Oprávnění a opakování
+
+PostgreSQL: `LOGIN CREATEDB CREATEROLE`, bez `SUPERUSER`, `REPLICATION` a `BYPASSRLS`.
+Postup následného zakládání databází a rolí popisuje [plán](plan.md#databáze-a-bootstrap).
+`CREATEROLE` je silné oprávnění, nikoliv izolace pouze na sandboxové názvy.
+
+MariaDB: globální `CREATE USER` bez globálního `GRANT OPTION`. Databázová privilegia
+s `GRANT OPTION` pouze pro názvy s doslovným prefixem `wallet_sandbox_`. Zahrnují
+`CREATE` pro nové databáze a aplikační DDL/DML, nikoliv globální `SUPER`. Všechny
+budoucí databáze sandboxu proto musí tento prefix používat. `CREATE USER` je
+nevyhnutelně globální oprávnění. Účty aplikací nemají dostávat `GRANT OPTION`.
+
+Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript existujícímu
+účtu nastaví heslo ze stejného secretu a doplní oprávnění. Neodstraňuje dřívější
+granty ani členství v rolích; existující účty proto musí před prvním použitím
+zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými nebezpečnými
+atributy. Nejde o univerzální nástroj pro odebírání starých oprávnění.
+
+Oba enginy se nemění atomicky. PostgreSQL používá transakci; MariaDB DDL může při
+chybě zůstat částečně provedené. Opakování se stejnými secrety doplní chybějící stav.
+Změna secretu při dalším spuštění znamená změnu hesla. Chybějící vstup znamená
+přeskočení bez zásahu; chyba připojení nebo SQL znamená neúspěšný běh. Výstup SQL
+klientů je potlačen, protože může obsahovat heslo. Nezapínat ladicí výpisy.
+
+## Provedení a akceptace
+
+1. Založit issue a propojit je s PR; po review sloučit připravenou větev.
+2. Správce doplní výše uvedené secrets a variables.
+3. Na výslovný pokyn spustit workflow z konkrétní připnuté revize. Zapsat revizi,
+   odkaz na běh a výsledek do `database-bootstrap/worklogu.txt`, bez tajných hodnot.
+4. Zkontrolovat granty a připojení ze skutečného aplikačního podu. V odděleném testu
+   ověřit založení a odstranění testovací databáze a aplikačního účtu pro oba enginy.
+   Tento skript zatím funkční akceptaci z podů automaticky neprovádí.
+
+Dosud nebyl cluster prohlédnut, workflow spuštěn ani účet založen. Lokální testy
+používají náhradu `kubectl`; neověřují SQL proti skutečným databázím.
+
+## Lokální pi agent: první krok bez GitHub Actions
+
+### 1. Přístup a dohledání
+
+Operátor poskytne lokální kubeconfig a odsouhlasí konkrétní kontext a rozsah čtení.
+Přístup musí umožnit čtení podů a Services a následně `pods/exec` pouze v potřebném
+rozsahu. Agent nesmí číst Secrets, logy ani proměnné prostředí podů. Správcovská
+SQL hesla nejsou součástí kubeconfigu a dodá je operátor samostatně.
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py discover \
+  --kubeconfig /bezpecna/cesta/config --context POTVRZENY_KONTEXT \
+  --namespace DATABAZOVY_NAMESPACE
+```
+
+Bez `--namespace` se čtou metadata všech namespace; i tento rozsah musí uživatel
+odsouhlasit. Nástroj vypíše kandidátní kontejnery podle image a metadata Services.
+Nejde o spolehlivou detekci enginu nebo primární instance: vlastní image mohou
+chybět a repliky nelze automaticky vybrat. Uživatel potvrdí primární zapisovatelnou
+instanci, správný kontejner a připojovací Service podle selectorů/labels a znalosti
+provozu. Port a host pro aplikace nejsou odvozovány z IP podu. Nejasný výběr znamená
+zastavení, ne zkoušení SQL na více instancích.
+
+### 2. Konfigurace a vytvoření soukromého env
+
+Mimo checkout vytvořte JSON s přesně následujícími klíči (všechny hodnoty jsou
+řetězce). Ukázka používá pouze zástupné hodnoty, nikoliv skutečné souřadnice:
+
+```json
+{
+  "KUBECONFIG": "/bezpecna/cesta/config",
+  "BOOTSTRAP_CONTEXT": "POTVRZENY_KONTEXT",
+  "POSTGRES_NAMESPACE": "POSTGRES_NAMESPACE",
+  "POSTGRES_POD": "PRIMARNI_POSTGRES_POD",
+  "POSTGRES_CONTAINER": "POSTGRES_CONTAINER",
+  "POSTGRES_HOST": "POSTGRES_SERVICE.POSTGRES_NAMESPACE.svc",
+  "POSTGRES_PORT": "5432",
+  "MARIADB_NAMESPACE": "MARIADB_NAMESPACE",
+  "MARIADB_POD": "PRIMARNI_MARIADB_POD",
+  "MARIADB_CONTAINER": "MARIADB_CONTAINER",
+  "MARIADB_HOST": "MARIADB_SERVICE.MARIADB_NAMESPACE.svc",
+  "MARIADB_PORT": "3306",
+  "MARIADB_ACCOUNT_HOST": "POTVRZENA_IP_NEBO_MASKA"
+}
+```
+
+`MARIADB_ACCOUNT_HOST` není host databázového serveru, ale omezení zdroje připojení
+účtu. Musí odpovídat skutečnému provozu ze sandboxových podů (včetně případného
+SNAT). `%` vyžaduje zvláštní posouzení síťového omezení. Exec používá uvnitř obou
+kontejnerů TCP localhost na standardním portu; jiná konfigurace vyžaduje úpravu
+skriptu a review, nikoli odhadování.
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py prepare \
+  --config /bezpecna/cesta/bootstrap-config.json
+```
+
+Výchozí soubor je `~/.config/wallet-sandbox/bootstrap.env`; cestu lze nastavit
+pomocí `--env` (stejnou pro `prepare` i `apply`). Musí ležet mimo checkout.
+Vznikne s `0600`, existující soubor ani symlink se nepřepíše. Obsahuje výběr
+prostředků, kontext, cestu ke kubeconfigu, hosty/porty a oba deploy účty s nově
+vygenerovanými hesly. Administrátorská hesla ani obsah kubeconfigu neobsahuje.
+Env vzniká před první SQL změnou: při přerušení jej zachovejte, negenerujte nový.
+Zápis není šifrovaný; používejte důvěryhodný lokální stroj, soukromý adresář a
+bezpečné úložiště. Env není určen ke sdílení, čtení modelem, `source`, `cat` ani
+přikládání do issue. Skript ho parsuje jako data, nespouští jeho obsah.
+
+### 3. Potvrzení a SQL
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py apply
+```
+
+Nástroj ukáže kontext a vybrané kontejnery. Operátor sám zadá `ANO`; agent potvrzení
+nesmí simulovat. Poté operátor zadá skrytě správcovská jména a hesla. Alternativou
+je bezpečně předané prostředí `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
+`MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD`; nikdy hodnoty na příkazové řádce
+ani v chatu. Nezapínat shell tracing nebo záznam terminálu se vstupy. Pokud agent
+nemá bezpečný způsob předání interaktivního vstupu operátorovi, `apply` spustí
+operátor ve vlastním terminálu; agent potvrzení ani hesla nepřebírá přes chat.
+
+Všechny operace používají explicitní uložený kontext, ne aktuální kontext kubectl.
+Společný skript nejprve ověří dostupnost obou podů a pak provede PostgreSQL a
+MariaDB SQL. Nemění Kubernetes Secrets, Services ani aplikace. Existující účty
+musí být předem správcem zkontrolovány dle oddílu o oprávněních. Při částečném
+selhání opakujte `apply` se stejným env. Přístupové údaje do aplikací a síťovou
+dostupnost z jejich podů tento krok ještě neověřuje.
+
+### 4. Předání a evidence
+
+Do `database-bootstrap/worklogu.txt` zapište revizi, odsouhlasený rozsah, výsledek
+a neprovedené kontroly, bez hesel. Po ověření lze hosty/porty a deploy přístupy
+předat do odpovídajících GitHub secrets bezpečným lokálním postupem bez výpisu
+hodnot (například přes `scripts/gh-secret-set.sh`, který zadává operátor).
+Lokální skript do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
+rozhodne operátor až po předání přístupů; automaticky se nemaže.
+
+Následné zakládání databází a aplikačních účtů zůstává plánovanou součástí nasazení
+přes Actions. Automatizace tohoto druhého kroku zatím není hotová.
+
+Lokální kontrola bez clusteru:
+
+```sh
+python3 scripts/test-db-deploy-bootstrap.py
+python3 scripts/test-local-db-deploy-bootstrap.py
+bash -n scripts/ci-bootstrap-db-deploy.sh
+```

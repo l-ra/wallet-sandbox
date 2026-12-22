@@ -7,7 +7,7 @@ Tento soubor je závazný pro práci v repozitáři `l-ra/wallet-sandbox`. Pravi
 - Změny vstupují do `main` přes větev a pull request. Merge až po review uživatele. Agent PR sám neslučuje.
 - Pravidla a dokumentace psaná agenty jsou v češtině.
 - Worklog je u každé služby, ve stejném stylu jako `eudiplo/worklogu.txt`.
-- Agent ze své relace nemění cílové prostředí (cluster, server `hamp.r73.info`, DNS, databáze, Secrets v clusteru). Změny cíle probíhají jen přes GitHub Actions.
+- Agent ze své relace nemění cílové prostředí (cluster, server `hamp.r73.info`, DNS, databáze, Secrets v clusteru). Změny cíle probíhají jen přes GitHub Actions, s úzce vymezenou výjimkou lokálního databázového bootstrapu níže.
 
 ## Úkoly a dokumentace
 
@@ -41,7 +41,7 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 ## Tajemství
 
 - Tajemství nikdy nepatří do Gitu, do PR, do worklogu, do dokumentace ani do logů.
-- Spravují se jako GitHub secrets a používají se z GitHub Actions.
+- Spravují se jako GitHub secrets a používají se z GitHub Actions. Lokální databázový bootstrap může dočasně uchovávat deploy přístupy v soukromém env mimo checkout, s právy `0600`; administrátorské přístupy se do něj neukládají.
 - Skripty `scripts/gh-secret-set.sh` a `scripts/gh-secrets-setup.sh` nastavují GitHub secrets přes `gh`. Neobsahují hodnoty secretů: čtou je z prostředí nebo z výzvy, hodnoty nevypisují a nepředávají je na příkazové řádce.
 - Očekávané názvy GitHub secrets popisuje `docs/github-secrets.md`. Skutečné hodnoty v tom souboru nejsou.
 - Kubernetes Secrets na clusteru vytváří až workflow (u EUDIPLO vzor `eudiplo/bootstrap-secret.sh`). Agent je ze své relace na cíli nevytváří.
@@ -49,9 +49,20 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 ## Přístup k cílovému serveru
 
 - Než je potřeba sahat na cíl, agent požádá uživatele o přístup k cílovému serveru.
-- Souřadnice a přihlašovací údaje cíle patří do GitHub secrets, ne do chatu, Gitu ani logů.
-- Agent v této relaci nespouští `kubectl`, `helm upgrade`/`install`, SSH ani jiné zásahy proti cílovému clusteru nebo serveru. Smí lintovat a renderovat charty lokálně bez připojení k cíli.
+- Souřadnice a přihlašovací údaje cíle patří do GitHub secrets, ne do chatu, Gitu ani logů. Pro lokální databázový bootstrap platí výjimka soukromého env popsaná níže.
+- Agent nespouští `kubectl`, `helm upgrade`/`install`, SSH ani jiné zásahy proti cílovému clusteru nebo serveru mimo níže vymezený lokální databázový bootstrap. Smí lintovat a renderovat charty lokálně bez připojení k cíli.
 - Workflow na cíl nesmí sáhnout, dokud požadované GitHub secrets neexistují. Chybějící secrets znamenají přeskočení instalace, ne improvizovaný přístup z relace agenta.
+
+## Výjimka: lokální založení databázových deploy účtů
+
+- Lokální pi agent smí po výslovném souhlasu uživatele a poskytnutí přístupu spustit bootstrap databázových deploy účtů přímo ze své relace pomocí `scripts/local-bootstrap-db-deploy.py` podle `docs/database-bootstrap.md`.
+- Souhlas lze udělit i v relaci, která změnu pravidel připravila; není nutná nová relace ani předchozí merge PR. Tato výjimka nenahrazuje níže požadované potvrzení konkrétního cíle před SQL změnami. Změny v Gitu nadále podléhají pravidlům větve, PR a review.
+- Smí číst metadata podů a Services v odsouhlaseném rozsahu a navrhnout výběr PostgreSQL a MariaDB. Nesmí číst Kubernetes Secrets, prostředí či logy kontejnerů ani sám hledat hesla.
+- Před SQL změnami musí uživateli předložit kontext, namespace, pod, kontejner a MariaDB account host. Potvrzení musí dát uživatel, agent je nesmí sám zadat nebo obejít.
+- Jedinou povolenou změnou je založení/srovnání účtů `wallet_sandbox_deploy` existujícím bootstrap skriptem. Žádné instalace, nové aplikační databáze, změny Secrets, DNS ani jiné zásahy.
+- Deploy přístupy se uloží před SQL změnami do soukromého env mimo checkout s právy `0600`. Agent soubor nečte do kontextu modelu, nevypisuje ani nesourcuje; používají jej jen skripty. Administrátorské údaje zadává operátor skrytým vstupem nebo bezpečně předaným prostředím.
+- Při selhání se uchová stejný env pro opakování. Běh se zaznamená do `database-bootstrap/worklogu.txt` s revizí, rozsahem, výsledkem a neprovedenými kontrolami, bez tajných hodnot.
+- Další instalace aplikací a jejich databází zůstávají výhradně v GitHub Actions.
 
 ## GitHub Actions
 

@@ -147,7 +147,7 @@ run_db_exec() {
   fi
   if [[ $engine == POSTGRES ]]; then
     if ! out=$(printf '%s\n' "$POSTGRES_BOOTSTRAP_PASSWORD" | kubectl -n "$namespace" exec -i "$pod" -c "$container" -- \
-      sh -c 'set +x; IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -X -w -h 127.0.0.1 -U "$1" -d postgres -Atqc "SELECT rolcanlogin::int||rolcreatedb::int||rolcreaterole::int||rolsuper::int||rolreplication::int||rolbypassrls::int FROM pg_roles WHERE rolname = current_user"' \
+      sh -c 'set +x; IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -X -w -h 127.0.0.1 -U "$1" -d postgres -Atqc "SELECT concat(rolcanlogin::int, rolcreatedb::int, rolcreaterole::int, rolsuper::int, rolreplication::int, rolbypassrls::int) FROM pg_roles WHERE rolname = current_user"' \
       sh "$POSTGRES_BOOTSTRAP_USER" 2>/dev/null); then
       fail 'FAIL: PostgreSQL bootstrap účet se nepřihlásil v podu StatefulSetu.'
     fi

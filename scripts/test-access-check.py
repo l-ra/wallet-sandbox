@@ -52,6 +52,9 @@ class AccessCheckTest(unittest.TestCase):
         self.assertNotIn("postgres:16", text)
         self.assertNotIn("access-check-postgres", text)
         self.assertIn("2>/dev/null", text)
+        self.assertIn("concat(rolcanlogin::int, rolcreatedb::int, rolcreaterole::int, rolsuper::int, rolreplication::int, rolbypassrls::int)", text)
+        self.assertNotIn("::int||", text)
+        self.assertIn("111000", text)
 
 
 if __name__ == "__main__":

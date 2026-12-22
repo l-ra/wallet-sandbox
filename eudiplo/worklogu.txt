@@ -28,3 +28,9 @@ Cluster, server, DNS, TLS, Secret ani záloha se v této revizi nevytvářejí; 
 Cesta /var/backups/wallet-sandbox/eudiplo byla odmítnuta; záloha má být v home účtu na cílovém serveru.
 Přihlašovací jméno cílového účtu v Gitu není; je jen v GitHub secret TARGET_SERVER_USER a hodnota se nevypisuje. Navržená záloha je $HOME/wallet-sandbox/backups/eudiplo; cesta čeká na schválení.
 Cíl se ani v této úpravě nemění; helm-install se nespouští.
+Na výslovný pokyn spuštěn helm-install z main, běh 51093315142, chart eudiplo, release default, namespace edw-sbx, revize 43c9acf.
+Secret eudiplo-env v namespace edw-sbx byl vytvořen; hodnoty se nevypsaly. Helm release default nainstalován, revision 1.
+PVC eudiplo-data je Bound. Rollout deployment eudiplo-api a eudiplo-web prošel. Certifikáty eudiplo-api-tls a eudiplo-web-tls jsou Ready.
+Ověření v workflow selhalo: Ingress eudiplo zatím nemá adresu. DNS vůči Ingress, HTTPS, přihlášení root klienta a kontrola po restartu ve workflow neproběhly.
+Mimo workflow veřejné HTTPS vrátilo 200 na UI, /health, /api/docs a /docs; anonymní GET /api/tenant vrátil 401. Certifikáty Let's Encrypt jsou vystavené zvlášť pro eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu.
+Přihlášení root klienta, založení testovacího tenantu, restart gateway a záloha se v tomto běhu neověřovaly. Tajné hodnoty se nevypsaly.

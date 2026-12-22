@@ -54,7 +54,7 @@ cd wallet/android
 
 Podepsané release v CI připraví workflow z GitHub secrets. Lokální Gradle čte soubor `wallet/android/sign` a proměnné `ANDROID_KEY_ALIAS` a `ANDROID_KEY_PASSWORD`. Keystore a heslo zůstávají v `~/.config/wallet-sandbox/apk-signing/`; do checkoutu se kopíruje jen soubor `sign`, který je v `.gitignore`. Hodnoty se nevypisují.
 
-Workflow `.github/workflows/android-apk.yaml` používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a ukládá APK jako `wallet-sandbox-<SHA>`. Balík SDK `tools` se neinstaluje; Google ho už nenabízí.
+Workflow `.github/workflows/android-apk.yaml` se spouští jen ručně (`workflow_dispatch`). Používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a ukládá APK jako `wallet-sandbox-<SHA>`. Balík SDK `tools` se neinstaluje; Google ho už nenabízí. Agent workflow sám nespouští, pokud o to uživatel výslovně nepožádá.
 
 ## Aktualizace upstreamu
 

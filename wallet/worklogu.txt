@@ -4,3 +4,4 @@ Název APK, verze a telefon se neurčovaly; podpisový klíč se nevytvářel a 
 Veřejný certifikát podepisovatele LoTE zůstává na etapu 03; cíl se neměnil.
 CI sestavení APK selhalo na setup-android v3, protože výchozí balík tools už Google nenabízí; workflow přešlo na setup-android v4 s platform-tools a JDK 17. Tajné hodnoty se nevypisovaly.
 Přidán lokální skript local-apk-signing-secrets.py pro vygenerování podpisu do domova uživatele a předání do GitHub secrets; skript se v této revizi nespouštěl a tajné hodnoty se nevytvářely.
+Workflow android-apk.yaml se spouští jen ručně přes workflow_dispatch. Cíl se neměnil a tajné hodnoty se nevypisovaly.

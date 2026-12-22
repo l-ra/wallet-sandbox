@@ -39,3 +39,9 @@ Předchozí helm-install 51093315142 spadl, protože Ingress eudiplo ještě nem
 Access check na PR s touto úpravou potvrdil Helm release default v namespace edw-sbx: STATUS deployed, REVISION 1. Ingress eudiplo stále nemá adresu ve status.loadBalancer. Služby se při kontrole nenasazovaly. Tajné hodnoty se nevypsaly.
 Uživatel rozhodl, že se na adresu Ingress nečeká, protože ji infrastruktura nenastavuje. Ověření publikovaných rozhraní jde přímými HTTPS requesty. Kontrola po instalaci už na adresu Ingress nečeká a nerestartuje gateway.
 Připravené workflow eudiplo-accept.yaml založí tenant sandbox, restartuje gateway a uloží zálohu do $HOME/wallet-sandbox/backups/eudiplo/. Cíl se z této revize ještě nemění.
+PR 26 sloučen do main, revize b2b87e6. Před akceptací veřejné HTTPS vrátilo 200 na UI, /health, /api/docs a /docs; anonymní GET /api/tenant vrátil 401.
+Na výslovný pokyn spuštěn eudiplo-accept.yaml z main, běh 51111639082, revize b2b87e6.
+Workflow ověřilo HTTPS, přihlásilo root klienta, založilo tenant sandbox a klienta sandbox-admin. Secret je v Kubernetes Secretu eudiplo-sandbox-tenant; hodnoty se nevypsaly.
+Gateway eudiplo-api byla restartována a rollout prošel. Po restartu HTTPS znovu vrátilo 200 na UI, /health, /api/docs a /docs, anonymní GET /api/tenant vrátil 401 a tenant sandbox zůstal dostupný.
+Záloha selhala: tar v podu nenašel /app/data/uploads. SQLite a MASTER_SECRET se na cílový server nezkopírovaly. Tajné hodnoty se nevypsaly.
+Oprava zálohy zahrne uploads jen pokud adresář na PVC existuje. Cíl se z této revize znovu nemění.

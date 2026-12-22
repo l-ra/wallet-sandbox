@@ -35,6 +35,13 @@ pokud je Ready. Starší lokální env s hotovým názvem podu lze ještě použ
 - `MARIADB_ACCOUNT_HOST`: host účtu povolený pro připojení z podů sandboxu, například
   správcem potvrzená IP/maska. Nepoužívat `%` bez posouzení síťového omezení.
 
+Názvy a postup nastavení jsou v [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze).
+Hodnoty doplní operátor přes `scripts/gh-variable-set.sh` nebo
+`scripts/gh-secrets-setup.sh`. Skript názvy StatefulSetů neodhaduje.
+Opakovaný běh v Actions používá tyto variables, najde aktuální Ready pod a SQL
+spustí přes `kubectl exec`. Starší `POSTGRES_POD` a `MARIADB_POD` slouží jen
+k opakování dřívějšího lokálního env.
+
 ### GitHub secrets
 
 - `KUBECONFIG`: obsah kubeconfigu, nikoliv cesta.
@@ -44,8 +51,9 @@ pokud je Ready. Starší lokální env s hotovým názvem podu lze ještě použ
   bezpečně uložit. Každé musí mít 24–128 znaků z abecedy `A-Z a-z 0-9 _ -`.
   Skript hesla negeneruje ani neukládá zpět do GitHubu.
 
-Administrátorská hesla nesmějí obsahovat nový řádek. Hodnoty se vkládají existujícím
-`scripts/gh-secret-set.sh NÁZEV`, ne na příkazové řádce. Pro pozdější aplikační
+Administrátorská hesla nesmějí obsahovat nový řádek. Hodnoty secretů se vkládají
+`scripts/gh-secret-set.sh NÁZEV`, variables přes `scripts/gh-variable-set.sh NÁZEV`,
+ne na příkazové řádce. Pro pozdější aplikační
 nasazení nastavte také `POSTGRES_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_USER` na
 `wallet_sandbox_deploy` a připojovací hosty/porty podle
 [github-secrets.md](github-secrets.md). Tyto připojovací adresy nelze bez znalosti

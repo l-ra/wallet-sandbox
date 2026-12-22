@@ -68,6 +68,10 @@ esac
             self.assertIn('exec -i postgres-0', args)
             self.assertIn('exec -i mariadb-0', args)
             self.assertNotEqual(run(MOCK_FAIL='1').returncode, 0)
+            result = run(POSTGRES_STATEFULSET='', MARIADB_STATEFULSET='',
+                         POSTGRES_POD='postgres-0', MARIADB_POD='mariadb-0')
+            self.assertEqual(result.returncode, 0)
+            self.assertIn('POSTGRES_STATEFULSET', result.stdout)
 
 
 if __name__ == '__main__':

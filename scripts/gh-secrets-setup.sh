@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Projede očekávané názvy GitHub secrets. Hodnoty bere z prostředí nebo z výzvy.
+# Projede očekávané názvy GitHub secrets a variables.
+# Hodnoty bere z prostředí nebo z výzvy.
 # Přeskočí název, který v prostředí není a skript neběží na terminálu.
 set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-setter="$script_dir/gh-secret-set.sh"
+secret_setter="$script_dir/gh-secret-set.sh"
+variable_setter="$script_dir/gh-variable-set.sh"
 
-names=(
+secrets=(
   KUBECONFIG
   TARGET_SERVER_HOST
   TARGET_SERVER_USER
@@ -28,23 +30,34 @@ names=(
   MARIADB_BOOTSTRAP_PASSWORD
 )
 
+variables=(
+  POSTGRES_NAMESPACE
+  POSTGRES_STATEFULSET
+  POSTGRES_CONTAINER
+  MARIADB_NAMESPACE
+  MARIADB_STATEFULSET
+  MARIADB_CONTAINER
+  MARIADB_ACCOUNT_HOST
+)
+
 if [[ ${1:-} == "-h" || ${1:-} == "--help" ]]; then
   printf 'Použití: %s\n' "${0##*/}"
-  printf 'Nastaví GitHub secrets uvedené v docs/github-secrets.md.\n'
+  printf 'Nastaví GitHub secrets a variables uvedené v docs/github-secrets.md.\n'
   printf 'Hodnota každého názvu: stejnojmenná proměnná prostředí, jinak výzva na terminálu.\n'
   exit 0
 fi
 
-if [[ ! -x $setter ]]; then
-  printf 'Chybí spustitelný %s.\n' "$setter" >&2
+if [[ ! -x $secret_setter || ! -x $variable_setter ]]; then
+  printf 'Chybí spustitelný gh-secret-set.sh nebo gh-variable-set.sh.\n' >&2
   exit 1
 fi
 
-for name in "${names[@]}"; do
+offer() {
+  local kind=$1 setter=$2 name=$3
   if [[ -n ${!name+x} && -n ${!name} ]]; then
     "$setter" "$name"
   elif [[ -t 0 ]]; then
-    printf 'Nastavit %s? [y/N] ' "$name" >&2
+    printf 'Nastavit %s %s? [y/N] ' "$kind" "$name" >&2
     IFS= read -r answer
     if [[ $answer == "y" || $answer == "Y" ]]; then
       "$setter" "$name"
@@ -54,4 +67,11 @@ for name in "${names[@]}"; do
   else
     printf 'Přeskočeno (není v prostředí): %s\n' "$name"
   fi
+}
+
+for name in "${secrets[@]}"; do
+  offer secret "$secret_setter" "$name"
+done
+for name in "${variables[@]}"; do
+  offer variable "$variable_setter" "$name"
 done

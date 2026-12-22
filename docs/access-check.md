@@ -18,6 +18,7 @@ Databáze už na clusteru běží. Správa a ověření bootstrapových účtů 
 Výběr podu provádí `scripts/resolve-statefulset-pod.py`. Čte jen metadata StatefulSetu a jeho podů. Když je Ready právě jeden pod, použije se ten. Když je Ready více podů, použije se `{StatefulSet}-0`, pokud je Ready. Jinak kontrola skončí chybou.
 
 Chybí-li secret nebo variable, běh skončí chybou se seznamem názvů. Hodnoty se nevypisují.
+Variables se nastaví postupem v [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze). Názvy StatefulSetů se neodhadují. Dokud variables nejsou v GitHubu, kontrola databázové účty neověří.
 Když se bootstrapový účet v podu nepřihlásí, kontrola vypíše řádek `FAIL` bez hesla a bez výstupu klienta.
 
 Kontrola nezakládá namespace `edw-sbx`, kontrolní Secret ani klientské pody. Helm release se neinstaluje.

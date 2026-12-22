@@ -185,8 +185,13 @@ gh secret list --repo l-ra/wallet-sandbox
 Každá hodnota jde přes stdin do `gh secret set`, nikdy jako argument příkazu.
 Nevypisují se hodnoty ani stderr podprocesů. Vypisují se jen názvy nastavených
 secretů. Nahrání přepisuje stejnojmenné repository secrets a není atomické;
-při selhání opakujte se stejným env. Nenastavuje GitHub variables, environment
-secrets ani nespouští workflow. Chybějící volitelné secrets nemaže ani nenastavuje.
+při selhání opakujte se stejným env. `local-gh-secrets.py` GitHub variables nenastavuje. Variables
+`POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`,
+`MARIADB_NAMESPACE`, `MARIADB_STATEFULSET` a `MARIADB_CONTAINER` nastaví
+operátor přes `scripts/gh-variable-set.sh` nebo `scripts/gh-secrets-setup.sh`
+podle [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze).
+Názvy StatefulSetů se neodhadují. Environment secrets se nenastavují a workflow
+se samo nespouští. Chybějící volitelné secrets nemaže ani nenastavuje.
 Jiný soubor lze vybrat pomocí `--env /bezpecna/cesta/all.env`.
 
 Pro běžná nasazení není třeba do GitHubu ukládat SQL administrátorské účty:

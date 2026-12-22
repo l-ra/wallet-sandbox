@@ -44,7 +44,10 @@ resolve_pod() {
       exit 1
     fi
     printf -v "$pod_var" '%s' "$resolved"
-  elif [[ -z ${!pod_var:-} ]]; then
+  elif [[ ${GITHUB_ACTIONS:-} != true && -n ${!pod_var:-} ]]; then
+    # Jen opakování staršího lokálního env s hotovým názvem podu.
+    :
+  else
     printf 'Chybí %s; databáze se nemění.\n' "$sts_var"
     exit 0
   fi

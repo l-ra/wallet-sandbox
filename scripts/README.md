@@ -10,12 +10,14 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |
 | `ci-require-kubeconfig.sh` | V Actions uloží kubeconfig do soukromého souboru a nastaví výstup `ready`; bez konfigurace umožní přeskočit zásah do clusteru. |
 | `gh-secret-set.sh` | Nastaví jeden GitHub secret přes `gh`; hodnotu načte z prostředí nebo skrytého vstupu a nevypisuje ji. |
-| `gh-secrets-setup.sh` | Projde očekávané GitHub secrets a nabídne jejich nastavení pomocí `gh-secret-set.sh`. |
+| `gh-variable-set.sh` | Nastaví jednu GitHub variable přes `gh`; hodnotu načte z prostředí nebo výzvy, nedá ji na argv a nevypíše ji. |
+| `gh-secrets-setup.sh` | Projde očekávané GitHub secrets a variables včetně StatefulSetů databází a nabídne jejich nastavení. |
 | `helm-lint.sh` | Lokálně spustí `helm lint` a `helm template` pro zvolený chart v namespace `edw-sbx`, bez připojení ke clusteru. |
 | `local-bootstrap-db-deploy.py` | Zajišťuje schválený lokální bootstrap: výpis StatefulSetů a jejich podů, přípravu soukromého env mimo checkout a změnu deploy účtů po potvrzení operátorem. |
 | `local-gh-secrets.py` | Z bootstrap.env připraví soukromý all.env s obsahem kubeconfigu a odděleně předá povolené secrets do gh přes stdin, bez source. |
 | `install-target-authorized-key.py` | Z `TARGET_SERVER_SSH_KEY` odvodí veřejný klíč a přidá ho do `authorized_keys` cílového účtu; privátní klíč nevypisuje. |
 | `test-local-gh-secrets.py` | Ověří lokální přípravu a předání secrets s náhradami podprocesů, bez clusteru nebo GitHubu. |
+| `test-gh-variable-set.py` | Ověří nastavení GitHub variable s náhradou `gh`, bez výpisu hodnoty. |
 | `test-access-check.py` | Testuje, že kontrola přístupů při chybějících secretech selže a nevypíše hodnoty. |
 | `test-install-target-authorized-key.py` | Ověří odvození a předání veřejného klíče s náhradou `ssh`, bez cílového serveru a bez výpisu privátního klíče. |
 | `test-resolve-statefulset-pod.py` | Testuje výběr Ready podu StatefulSetu s náhradou `kubectl`, bez clusteru. |

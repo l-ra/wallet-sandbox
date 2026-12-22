@@ -2,7 +2,7 @@
 
 Tajné hodnoty do tohoto souboru, do Gitu, do PR ani do logů nepatří. Níže jsou jen **názvy** secretů, které skripty a workflow očekávají.
 
-Nastavení: `scripts/gh-secrets-setup.sh` (všechny očekávané názvy) nebo `scripts/gh-secret-set.sh NÁZEV` (jeden secret). Hodnota se bere ze stejnojmenné proměnné prostředí, jinak z výzvy bez echa. Skripty hodnotu nevypisují.
+Nastavení secretů: `scripts/gh-secrets-setup.sh` (všechny očekávané názvy secretů i variables) nebo `scripts/gh-secret-set.sh NÁZEV` (jeden secret). Nastavení jedné variable: `scripts/gh-variable-set.sh NÁZEV`. Hodnota se bere ze stejnojmenné proměnné prostředí, jinak z výzvy. Secret se čte bez echa. Skripty hodnotu nevypisují a nedávají ji na příkazovou řádku.
 
 Před prvním zásahem na cíl požádejte uživatele o přístup k cílovému serveru. Souřadnice a přihlašovací údaje pak uložte jako GitHub secrets. Výjimkou je výslovně odsouhlasený lokální databázový bootstrap: dočasný soukromý env mimo checkout podle [database-bootstrap.md](database-bootstrap.md) a pravidel v `AGENTS.md`.
 
@@ -24,6 +24,35 @@ Workflow umí předat tyto hodnoty do Kubernetes Secretu `eudiplo-env` v namespa
 | `EUDIPLO_MASTER_SECRET` | `MASTER_SECRET` |
 | `EUDIPLO_AUTH_CLIENT_ID` | `AUTH_CLIENT_ID` |
 | `EUDIPLO_AUTH_CLIENT_SECRET` | `AUTH_CLIENT_SECRET` |
+
+## GitHub Actions variables pro databáze
+
+Tyto názvy nejsou secrety. Workflow je čte jako repository variables. Hodnoty sem nepatří a skripty je nevymýšlejí: operátor je doplní z potvrzeného namespace, StatefulSetu a kontejneru.
+
+| Název | Význam |
+| --- | --- |
+| `POSTGRES_NAMESPACE` | Namespace StatefulSetu PostgreSQL. |
+| `POSTGRES_STATEFULSET` | Název StatefulSetu PostgreSQL. |
+| `POSTGRES_CONTAINER` | Kontejner v podu PostgreSQL, ve kterém je `psql`. |
+| `MARIADB_NAMESPACE` | Namespace StatefulSetu MariaDB. |
+| `MARIADB_STATEFULSET` | Název StatefulSetu MariaDB. |
+| `MARIADB_CONTAINER` | Kontejner v podu MariaDB, ve kterém je `mariadb`. |
+| `MARIADB_ACCOUNT_HOST` | Host účtu MariaDB pro připojení z podů sandboxu. |
+
+Nastavení, dokud variables v GitHubu nejsou:
+
+```sh
+scripts/gh-variable-set.sh POSTGRES_NAMESPACE
+scripts/gh-variable-set.sh POSTGRES_STATEFULSET
+scripts/gh-variable-set.sh POSTGRES_CONTAINER
+scripts/gh-variable-set.sh MARIADB_NAMESPACE
+scripts/gh-variable-set.sh MARIADB_STATEFULSET
+scripts/gh-variable-set.sh MARIADB_CONTAINER
+```
+
+Nebo najednou přes `scripts/gh-secrets-setup.sh`, pokud jsou stejnojmenné proměnné prostředí nastavené. Bez nich a bez terminálu skript název přeskočí. Do Gitu hodnoty variables nepatří.
+
+Bez těchto variables se Access check nespustí a bootstrap v Actions databáze nemění.
 
 ## Založení databázových deploy účtů
 

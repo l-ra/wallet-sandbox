@@ -1,0 +1,21 @@
+# 01 Čistá instalace EUDIPLO na sandbox.walletmap.eu
+
+## Výsledek
+
+EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a dostupné na UI a API hostname z [plánu](../plan.md). Předchozí instalace na `*.apps2.r73.info` už neběží. Data, tenanty, PVC ani `MASTER_SECRET` ze starého nasazení se nemigrují. Nová instance začíná s čistým SQLite, novým PVC a novým Secret `eudiplo-env`. Instance na cíli zatím neběží.
+
+## Práce
+
+1. Kubernetes, namespace `edw-sbx`, SSH a bootstrap účty už ověřila [kontrola přístupů](../access-check.md). Zbývá ověřit správu DNS pro `*.sandbox.walletmap.eu` a připravit zálohu až po prvním startu nové instance. Zapsat plánovaný release, verze image, Ingress, PVC a umístění zálohy. Předchozí data, tenanty ani `MASTER_SECRET` ze staré instalace se neobnovují.
+2. Připravit DNS pro služby v [plánu](../plan.md). Nasadit TLS přes cert-manager a `letsencrypt-issuer`. Pokud se zvolí jeden wildcard certifikát, použít ACME DNS-01.
+3. Ověřit, že `eudiplo/values.yaml` má `apiHost` `eudiplo-api.sandbox.walletmap.eu` a `webHost` `eudiplo.sandbox.walletmap.eu`. Chart propaguje API origin do `PUBLIC_URL` a `API_BASE_URL` a UI origin do `CORS_ORIGINS`. Nasazení patří do namespace `edw-sbx`. Release může zůstat `default`, pokud v tomto namespace nekoliduje. Před nasazením provést lint a render chartu. Instalaci na cíl spouští jen GitHub Actions (`helm-install.yaml`, chart `eudiplo`, release `default`, namespace `edw-sbx`).
+4. Po prvním startu založit testovací tenant a administračního klienta. Issuer identifikátory, callbacky, QR odkazy a stavové seznamy nastavit na nové hostname. Staré adresy `*.apps2.r73.info` se nepoužívají.
+5. Aktualizovat `eudiplo/readme.md` podle skutečného nasazení. Zálohu SQLite, nahraných souborů a `MASTER_SECRET` připravit až po prvním úspěšném startu nové instance.
+
+## Akceptace
+
+- UI, `/health`, `/api/docs` a `/docs` odpovídají přes `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
+- Anonymní požadavek na správu tenantů je odmítnut. Root klient se přihlásí a lze založit testovací tenant.
+- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Záloha a postup obnovy nové instance jsou zdokumentované.
+
+[Postup nasazení EUDIPLO](../../eudiplo/readme.md)

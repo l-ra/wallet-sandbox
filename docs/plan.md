@@ -9,12 +9,17 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 ## Výchozí stav a rozhodnutí
 
 - Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. [Helm chart EUDIPLO](../eudiplo/) v repozitáři zůstává definicí nového nasazení verze 11.2.0: gateway, webový klient, NGINX Ingress, cert-manager a SQLite s PVC. Nové nasazení patří do namespace `edw-sbx` a na hosty z tabulky veřejných adres. Akceptace na telefonu patří do etap 04 až 06.
+- Kontrola přístupů prošla: Kubernetes API, namespace `edw-sbx` (existuje), oprávnění v tomto namespace, IngressClass `nginx`, ClusterIssuer `letsencrypt-issuer`, SSH na cílový server, bootstrap účty PostgreSQL a MariaDB. Doložený běh a rozsah kontroly popisuje [access-check.md](access-check.md).
+- Bootstrap účty `wallet_sandbox_deploy` už existují. Aplikační databáze a aplikační účty služeb zatím založené nejsou.
+- Žádná sandboxová služba zatím není nasazená. Chart a values v Gitu nejsou důkazem běžící instance.
+- DNS a TLS pro `*.sandbox.walletmap.eu` kontrola přístupů neověřovala; patří do etapy 01.
 - Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s kandidátem `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí se připne až po ověření kompatibility; úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
 - Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. XML LoTL se přidá při potřebě testovat agregaci národních TL nebo QEAA.
 - Pracujeme se syntetickými osobami, sandboxovou PKI, jednou replikou na službu podle potřeby a vlastními testovacími přístupy. Privátní klíče a přístupové údaje patří do Kubernetes Secrets a do chráněné zálohy.
 - Všechny sandboxové služby se nasazují do Kubernetes namespace `edw-sbx`. Veřejné adresy jsou výhradně pod `*.sandbox.walletmap.eu`.
+- Pravidla práce, včetně Helm, GHCR, secrets, Actions, větví a PR, jsou v [AGENTS.md](../AGENTS.md).
 
 ## Veřejné adresy
 
@@ -46,21 +51,21 @@ Bootstrapový účet proto potřebuje `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `S
 
 ### MariaDB
 
-MariaDB nemá atributy `CREATEDB` ani `CREATEROLE`. `CREATE DATABASE` vyžaduje privilegium `CREATE` na dané databázi; `CREATE` lze udělit i na databázi, která ještě neexistuje. Pro libovolné sandboxové názvy je praktický grant `CREATE` na `*.*`. `CREATE USER` vyžaduje globální privilegium `CREATE USER` (nebo `INSERT` na databázi `mysql`). `GRANT` vyžaduje `GRANT OPTION` a zároveň privilegia, která se předávají. `ALL PRIVILEGES` udělí všechna privilegia dané úrovně, ale samo o sobě neudělí `GRANT OPTION`. Privilegium `SUPER` slouží k jiným správcovským příkazům (`CHANGE MASTER TO`, `KILL` cizích vláken, globální `SET`, …) a k zakládání databází ani účtů není potřeba.
+MariaDB nemá atributy `CREATEDB` ani `CREATEROLE`. `CREATE DATABASE` vyžaduje privilegium `CREATE` na dané databázi; `CREATE` lze udělit i na databázi, která ještě neexistuje. `CREATE USER` vyžaduje globální privilegium `CREATE USER` (nebo `INSERT` na databázi `mysql`). `GRANT` vyžaduje `GRANT OPTION` a zároveň privilegia, která se předávají. `ALL PRIVILEGES` udělí všechna privilegia dané úrovně, ale samo o sobě neudělí `GRANT OPTION`. Privilegium `SUPER` slouží k jiným správcovským příkazům (`CHANGE MASTER TO`, `KILL` cizích vláken, globální `SET`, …) a k zakládání databází ani účtů není potřeba.
 
-Bootstrapový účet proto potřebuje globálně `CREATE USER`, `CREATE` (kvůli `CREATE DATABASE`), `GRANT OPTION` a ta privilegia, která má předat aplikačnímu účtu na jeho databázi. Minimální sada pro aplikaci na `název_db.*` je `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `DROP`, `INDEX`, `ALTER`, `REFERENCES`, `LOCK TABLES` a podle potřeby služby `CREATE VIEW`, `SHOW VIEW`, `TRIGGER`, `CREATE ROUTINE`, `ALTER ROUTINE`, `EXECUTE`, `EVENT` a `CREATE TEMPORARY TABLES`. Aplikační účet nedostane `CREATE USER`, globální `CREATE` ani `GRANT OPTION`. `ALL PRIVILEGES ON *.* WITH GRANT OPTION` postup umožní, je ale širší než uvedené minimum a může zahrnout i `SUPER`.
+Založený bootstrap účet je `wallet_sandbox_deploy`. Má globálně `CREATE USER` bez globálního `GRANT OPTION`. Databázová privilegia s `GRANT OPTION` má jen pro názvy s prefixem `wallet_sandbox_`. Zahrnují `CREATE` pro nové databáze a aplikační DDL/DML, nikoli globální `SUPER`. Budoucí sandboxové databáze musí tento prefix používat. Minimální sada pro aplikaci na `název_db.*` je `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `DROP`, `INDEX`, `ALTER`, `REFERENCES`, `LOCK TABLES` a podle potřeby služby `CREATE VIEW`, `SHOW VIEW`, `TRIGGER`, `CREATE ROUTINE`, `ALTER ROUTINE`, `EXECUTE`, `EVENT` a `CREATE TEMPORARY TABLES`. Aplikační účet nedostane `CREATE USER`, globální `CREATE` ani `GRANT OPTION`. `ALL PRIVILEGES ON *.* WITH GRANT OPTION` by postup umožnil, je ale širší než založený účet a může zahrnout i `SUPER`. Podrobnosti modelu jsou v [database-bootstrap.md](database-bootstrap.md).
 
-Účet MariaDB je dvojice jméno a host. Host bootstrapového i aplikačního účtu musí dovolit připojení z podů sandboxu. Přesný vzor hosta je provozní parametr instance, ne tajná hodnota.
+Účet MariaDB je dvojice jméno a host. Bootstrap účet MariaDB je `wallet_sandbox_deploy` s hostitelem `%`. Hostitel `%` není tajná hodnota. Aplikační účty musí dovolit připojení z podů v `edw-sbx`; jejich hostitele určí až bootstrap při nasazení.
 
 ### Úložiště tajemství a průběh nasazení
 
-GitHub secrets drží vstup pro Actions: host a port obou enginů a bootstrapové účty `POSTGRES_BOOTSTRAP_USER`, `POSTGRES_BOOTSTRAP_PASSWORD`, `MARIADB_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_PASSWORD`. Názvy popisuje [github-secrets.md](github-secrets.md).
+GitHub secrets drží vstup pro Actions: host a port obou enginů a bootstrapové účty `POSTGRES_BOOTSTRAP_USER`, `POSTGRES_BOOTSTRAP_PASSWORD`, `MARIADB_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_PASSWORD`. Názvy popisuje [github-secrets.md](github-secrets.md). GitHub secrets a databázové variables pro kontrolu přístupů existují.
 
 Vygenerované přihlašovací údaje aplikačních účtů workflow zapíše jen do Kubernetes Secrets v namespace `edw-sbx`. Aplikace čtou tyto Kubernetes Secrets. Do GitHub secrets se vygenerovaná aplikační hesla nezapisují: vznikají až při nasazení na cíli, Helm na ně odkazuje názvem Kubernetes Secretu a zápis zpět do GitHub secrets by vyžadoval další oprávnění, které současný model Actions nemá. Bootstrapové účty zůstávají jen v GitHub secrets a do aplikačních Kubernetes Secretů se nekopírují.
 
 Správa existujících databází najde Ready pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec` v tomto podu. Host a port slouží k připojení aplikací.
 
-Při nasazení GitHub Actions, před Helm instalací služby:
+Cílový postup při nasazení, před Helm instalací služby:
 
 1. Načte bootstrapové údaje z GitHub secrets. Chybí-li, databáze se nezakládají a instalace služby, která databázi potřebuje, se přeskočí, stejně jako při chybějícím `KUBECONFIG`.
 2. Pro každou službu ověří Kubernetes Secret s aplikačními údaji. Existuje-li, heslo z něj znovu použije jako zdroj pravdy. Chybí-li, vygeneruje heslo.
@@ -68,25 +73,31 @@ Při nasazení GitHub Actions, před Helm instalací služby:
 4. Chybějící Kubernetes Secret vytvoří s hostem, portem, názvem databáze, aplikačním uživatelem a heslem. Existující Secret ponechá.
 5. Do logu, dokumentace ani worklogu nevypíše hesla, connection string s heslem ani obsah Secretu.
 
-Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Izolované testovací nasazení v etapě 08 použije stejný bootstrap s jinými názvy databází a Secretů.
+Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Zkouška obnovy v etapě 08 použije stejný bootstrap s jinými názvy databází a Secretů.
 
-Skutečné založení bootstrapových účtů na `hamp.r73.info` provede správce instance, nebo pozdější workflow, až budou GitHub secrets a přístup k cíli. Tato změna plánu na cíl nesahá.
+Workflow pro založení aplikačních databází a aplikačních Kubernetes Secrets zatím v repozitáři není; [github-secrets.md](github-secrets.md) to uvádí. Doplnění tohoto workflow patří do etapy 02, před první službu, která databázi potřebuje.
+
+Bootstrap účty už jsou založené a kontrola přístupů je ověřila. Další práce na cíli (DNS, TLS, instalace služeb, aplikační databáze) půjde jen přes GitHub Actions.
 
 ## Etapy a závislosti
 
+Příprava přístupu (kontrola přístupů, bootstrap účty, secrets) je hotová a není samostatnou etapou nasazení. Etapa 01 zůstává první nasazovací prací. Další krok je [#1](https://github.com/l-ra/wallet-sandbox/issues/1) a [#2](https://github.com/l-ra/wallet-sandbox/issues/2).
+
 Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a buildů lze dělat souběžně. Podrobnosti upravujeme v souborech níže a [stav sledujeme v issues](https://github.com/l-ra/wallet-sandbox/issues).
 
-| Etapa | Předpoklad | Výsledek |
-| --- | --- | --- |
-| [01 Čistá instalace EUDIPLO](sandbox/01-eudiplo-migrace.md) | — | Čistá instalace na `*.sandbox.walletmap.eu` v namespace `edw-sbx`, bez migrace starých dat |
-| [02 Build a nasazení služeb](sandbox/02-build-a-nasazeni.md) | — | Reprodukovatelný build APK, Helm struktura a ověřené připojení ke stávajícím DB |
-| [03 PKI a LoTE](sandbox/03-pki-a-lote.md) | 01, 02 | Sandboxové certifikáty a publikované podepsané seznamy |
-| [04 Evidence osob a první PID](sandbox/04-osoby-a-pid.md) | 03 | Dva syntetické účty a vydání mdoc PID na vlastním APK |
-| [05 Registrátor a bootstrap](sandbox/05-registrator-rp.md) | 04 | Přihlášení PID a registrace vydavatele i EUDIPLO |
-| [06 Ověření PID v EUDIPLO](sandbox/06-overeni-pid.md) | 05 | Registrovaná prezentace mdoc PID přes OpenID4VP |
-| [07 Druhý formát, životní cyklus a EAA](sandbox/07-zivotni-cyklus-a-eaa.md) | 06 | SD-JWT PID, operace s vydanými doklady a vlastní EAA |
-| [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | 07 | Ověřený runbook od nasazení po výsledky ověření |
-| [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | 03 a potvrzený scénář | Agregace a ověření vlastního XML seznamu |
+| Etapa | Issue | Předpoklad | Výsledek |
+| --- | --- | --- | --- |
+| [01 Čistá instalace EUDIPLO](sandbox/01-eudiplo-instalace.md) | [#1](https://github.com/l-ra/wallet-sandbox/issues/1) | — | Čistá instalace na `*.sandbox.walletmap.eu` v namespace `edw-sbx`, bez migrace starých dat |
+| [02 Build a nasazení služeb](sandbox/02-build-a-nasazeni.md) | [#2](https://github.com/l-ra/wallet-sandbox/issues/2) | — | Reprodukovatelný build APK, Helm struktura a ověřené připojení ke stávajícím DB |
+| [03 PKI a LoTE](sandbox/03-pki-a-lote.md) | [#3](https://github.com/l-ra/wallet-sandbox/issues/3) | 01, 02 | Sandboxové certifikáty a publikované podepsané seznamy |
+| [04 Evidence osob a první PID](sandbox/04-osoby-a-pid.md) | [#4](https://github.com/l-ra/wallet-sandbox/issues/4) | 03 | Dva syntetické účty a vydání mdoc PID na vlastním APK |
+| [05 Registrátor a bootstrap](sandbox/05-registrator-rp.md) | [#5](https://github.com/l-ra/wallet-sandbox/issues/5) | 04 | Přihlášení PID a registrace vydavatele i EUDIPLO |
+| [06 Ověření PID v EUDIPLO](sandbox/06-overeni-pid.md) | [#6](https://github.com/l-ra/wallet-sandbox/issues/6) | 05 | Registrovaná prezentace mdoc PID přes OpenID4VP |
+| [07 Druhý formát, životní cyklus a EAA](sandbox/07-zivotni-cyklus-a-eaa.md) | [#7](https://github.com/l-ra/wallet-sandbox/issues/7) | 06 | SD-JWT PID, operace s vydanými doklady a vlastní EAA |
+| [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Ověřený runbook od nasazení po výsledky ověření |
+| [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | [#9](https://github.com/l-ra/wallet-sandbox/issues/9) | 03 a potvrzený scénář | Agregace a ověření vlastního XML seznamu |
+
+Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) (lokální bootstrap a předání secrets; runbook je v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutí matice verzí).
 
 ## Podmínka dokončení jádra
 

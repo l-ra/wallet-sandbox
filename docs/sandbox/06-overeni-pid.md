@@ -4,6 +4,8 @@
 
 EUDIPLO jako registrovaný relying party ověří prezentaci mdoc PID z vlastního APK a vrátí ověřené hodnoty vybraných atributů.
 
+Etapa 06 začíná až po čisté instalaci z etapy 01. EUDIPLO běží v namespace `edw-sbx` na `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
+
 ## Práce
 
 - Připravit EUDIPLO tenant `sandbox` a samostatného klienta s rolemi pro práci v tenantu. Konfiguraci uchovat jako verzovanou šablonu nebo bundle s odkazy na tajné hodnoty.

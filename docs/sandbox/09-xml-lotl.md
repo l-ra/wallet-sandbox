@@ -2,7 +2,7 @@
 
 ## Podmínka zahájení
 
-Etapu spustit po potvrzení případu, který vyžaduje ETSI TS 119 612, například test agregace národních TL nebo důvěry QEAA. Zaznamenat cílového konzumenta a scénář do tohoto souboru. Podmínka dokončení jádra používá podepsané LoTE podle ETSI TS 119 602.
+Etapu spustit po potvrzení případu, který vyžaduje ETSI TS 119 612, například test agregace národních TL nebo důvěry QEAA. Zaznamenat cílového konzumenta a scénář do tohoto souboru. Podmínka dokončení jádra používá podepsané LoTE podle ETSI TS 119 602. Etapa se nespouští, dokud není potvrzený scénář. Nic z této etapy zatím není nasazené.
 
 ## Práce
 

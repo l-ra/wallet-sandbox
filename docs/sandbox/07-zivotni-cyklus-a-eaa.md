@@ -4,6 +4,8 @@
 
 Sandbox vydá a ověří oba formáty PID. Správce umí změnit evidované údaje a obsloužit opětovné vydání a stav dokladů. EUDIPLO vydá jeden vlastní testovací EAA po ověření PID.
 
+Etapa 07 používá stejnou instanci EUDIPLO v namespace `edw-sbx` na `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
+
 ## Práce
 
 - Do registrace vydavatele a EUDIPLO přidat správné oprávnění pro `dc+sd-jwt` PID s `vct` `urn:eudi:pid:1`. Připravit druhý DCQL dotaz a ověřit vydání, uložení a prezentaci SD-JWT PID na stejném APK.

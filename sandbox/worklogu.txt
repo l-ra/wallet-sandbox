@@ -7,3 +7,4 @@ Připravena etapa 04: sanitizovaný realm, syntetické osoby, charty issueru a r
 Připravena etapa 05: schéma registrátoru, charty EJBCA, verifieru a signeru a ruční workflow; cíl se neměnil.
 Připravena etapa 06: šablony DCQL, LoTE důvěra a ruční workflow ověření PID v EUDIPLO; cíl se neměnil.
 Připravena etapa 07: SD-JWT PID, životní cyklus, testovací EAA a interní attribute provider; cíl se neměnil.
+Připravena etapa 08: runbook, předávací test a izolovaná zkouška obnovy v edw-sbx-restore; cíl se neměnil.

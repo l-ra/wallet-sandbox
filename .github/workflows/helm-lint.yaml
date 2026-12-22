@@ -53,3 +53,6 @@ jobs:
 
       - name: Test etapy 07
         run: bash scripts/test-stage07.sh
+
+      - name: Test etapy 08
+        run: bash scripts/test-stage08.sh

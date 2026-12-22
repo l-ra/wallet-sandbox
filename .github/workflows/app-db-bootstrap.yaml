@@ -40,6 +40,7 @@ jobs:
           MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
           MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
           MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
+          NAMESPACE: edw-sbx
         run: python3 scripts/ci-bootstrap-app-db.py
       - name: Bez KUBECONFIG se cluster nemění
         if: steps.kube.outputs.ready != 'true'

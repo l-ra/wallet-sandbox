@@ -1,0 +1,106 @@
+# Runbook sandboxu
+
+Tento postup opakuje nasazení, provoz a zkoušku obnovy z připnuté revize. Cíl se mění jen přes GitHub Actions. Tajné hodnoty do Gitu, worklogu ani logu nepatří. Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE.
+
+Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
+
+## Předpoklady
+
+- Kontrola přístupů a bootstrap účty `wallet_sandbox_deploy` jsou hotové.
+- GitHub secrets a databázové variables existují podle [github-secrets.md](../github-secrets.md).
+- DNS `*.sandbox.walletmap.eu` míří na `hamp.r73.info`.
+- Image registrátoru, signeru a Keycloak ABCA jsou v GHCR po ručním `ghcr-publish.yaml`.
+- Připnuté verze jsou v [docs/versions.md](../versions.md).
+
+## Pořadí nasazení
+
+Všechny provozní releasy patří do namespace `edw-sbx`.
+
+1. `helm-install.yaml` s chartem `eudiplo`, release `default`. Chart v Gitu je 11.3.0. Na clusteru může ještě běžet 11.2.0; upgrade patří do výslovného běhu.
+2. `eudiplo-accept.yaml` založí tenant `sandbox` a uloží zálohu EUDIPLO do `$HOME/wallet-sandbox/backups/eudiplo/`.
+3. `pki-lote.yaml` založí `sandbox-pki`, publikuje LoTE na `https://trust.sandbox.walletmap.eu/` a připraví truststore.
+4. `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
+5. `stage-04.yaml` nasadí Trust Validator, Status List, Keycloak, Wallet Provider a PID Issuer, importuje realm a syntetické osoby.
+6. `stage-05.yaml` nasadí EJBCA, RC signer a verifier. Registrátor až po klientském P12 z EJBCA.
+7. Operátor v registrátoru zaregistruje PID Issuer a EUDIPLO. PKCS#12 a registrační JWT patří do Secretu `eudiplo-rp-registration`.
+8. `stage-06.yaml` importuje přístupový klíč a DCQL pro mdoc PID.
+9. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.
+10. `android-apk.yaml` sestaví APK. Podepsané release vyžaduje podpisové GitHub secrets.
+
+Bez `KUBECONFIG` workflow cluster nemění. Tuto revizi na cíl nespouštějte, dokud o to uživatel výslovně nepožádá.
+
+## Databáze
+
+Aplikace se připojují ke stávajícím instancím PostgreSQL a MariaDB na `hamp.r73.info`. Bootstrap najde Ready pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`.
+
+| Služba | Engine | Provozní databáze | Secret |
+| --- | --- | --- | --- |
+| Keycloak | PostgreSQL | `wallet_sandbox_keycloak` | `keycloak-db` |
+| PID Issuer | PostgreSQL | `wallet_sandbox_pid_issuer` | `pid-issuer-db` |
+| Wallet Provider | PostgreSQL | `wallet_sandbox_wallet_provider` | `wallet-provider-db` |
+| Registrátor RP | MariaDB | `wallet_sandbox_rp_registrar` | `rp-registrar-db` |
+| EJBCA | MariaDB | `wallet_sandbox_ejbca` | `ejbca-db` |
+
+EUDIPLO používá SQLite na PVC `eudiplo-data`, ne aplikační SQL databázi. Status List a trust publikace drží data na PVC.
+
+## Veřejné adresy
+
+| Služba | Adresa |
+| --- | --- |
+| EUDIPLO UI | `https://eudiplo.sandbox.walletmap.eu` |
+| EUDIPLO API | `https://eudiplo-api.sandbox.walletmap.eu` |
+| PID Issuer | `https://pid.sandbox.walletmap.eu` |
+| Keycloak | `https://idp.sandbox.walletmap.eu` |
+| Wallet Provider | `https://wallet-provider.sandbox.walletmap.eu` |
+| Registrátor RP | `https://rp-registry.sandbox.walletmap.eu` |
+| Verifier registrátoru | `https://rp-verifier.sandbox.walletmap.eu` |
+| Stavové seznamy | `https://status.sandbox.walletmap.eu` |
+| LoTE | `https://trust.sandbox.walletmap.eu` |
+
+TLS je per host přes cert-manager a `letsencrypt-issuer`. Správa EJBCA, RC signer, Trust Validator a `eaa-provider` zůstávají interní.
+
+## Záloha
+
+Provozní záloha patří do `$HOME/wallet-sandbox/backups/sandbox/<UTC>/` na cílovém serveru. Adresář má práva `0700`, archiv `0600`.
+
+Záloha obsahuje:
+
+- dump provozních databází aplikačními účty,
+- Opaque Kubernetes Secrets z `edw-sbx` kromě Helm release Secretů,
+- PVC EUDIPLO, Status List, trust a EJBCA, pokud pody existují.
+
+Zálohu EUDIPLO samotného dál umí `eudiplo-accept.yaml` do `$HOME/wallet-sandbox/backups/eudiplo/`. Podpis APK zálohujte z `~/.config/wallet-sandbox/apk-signing/`.
+
+## Zkouška obnovy
+
+Běžný provoz zůstává v `edw-sbx`. Izolovaný namespace `edw-sbx-restore` je jen výjimka pro tuto zkoušku.
+
+1. Spusťte `stage-08.yaml` až po výslovném pokynu.
+2. Workflow zazálohuje `edw-sbx` a archiv uloží na cílový server.
+3. Stejný bootstrap s `NAMESPACE=edw-sbx-restore` založí databáze `wallet_sandbox_restore_*` a Secrets v restore namespace.
+4. Dumpy se obnoví do restore databází. Provozní databáze se nemění.
+5. Ostatní Opaque Secrets se zkopírují do `edw-sbx-restore`. Databázové Secrets zůstanou z bootstrapu.
+6. Charty se nainstalují s `ingress.enabled=false`, aby restore nepřepsal veřejné hosty.
+7. Svazky se obnoví, vybrané Deploymenty se restartují a ověří se `MASTER_SECRET` i Ready stav. Hodnoty se nevypisují.
+
+Restore namespace nesmí dostat veřejný Ingress na `*.sandbox.walletmap.eu`.
+
+## Provozní kroky
+
+Založení osoby: doplnit `keycloak/persons.json` nebo založit účet v Admin Console realmu `pid-issuer-realm` a znovu spustit `stage-04.yaml`. Hesla vznikají ve workflow a patří do Secretu `sandbox-persons`.
+
+Změna údajů: upravit atributy v Keycloaku a znovu vydat PID. Podrobnosti jsou v [07-zivotni-cyklus.md](07-zivotni-cyklus.md).
+
+Deaktivace: v Admin Console nastavit účet na disabled. Nový PID pak vzniknout nesmí. Už vydaný doklad deaktivace sama nerevokuje.
+
+Vydání dokladu: tester v APK požádá o mdoc PID nebo SD-JWT PID. EAA se vydá po ověření PID přes EUDIPLO.
+
+Revokace: PID zapisuje stav na Status List. EAA revokuje správa tenantu `sandbox`. Pokud PID Issuer revokaci jednoho dokladu veřejně neumí, doložte expiraci a deaktivaci a mezeru zapište.
+
+Registrace RP: operátor `sandbox-operator` se přihlásí PID do registrátoru a zaregistruje vydavatele i EUDIPLO.
+
+Obnova certifikátů a LoTE: znovu spusťte `pki-lote.yaml`. Číslo vydání a `NextUpdate` se posunou. APK musí mít aktuální certifikát podepisovatele LoTE.
+
+APK: sestavit `android-apk.yaml`, nainstalovat na fyzický telefon, další sestavu se stejným podpisem aktualizovat přes první.
+
+Do záznamů patří ID relace, verze APK a verze služeb. Hodnoty PID, hesla ani obsah Secretů se nezapisují.

@@ -11,13 +11,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-NAMESPACE = "edw-sbx"
+OPERATIONAL_NAMESPACE = "edw-sbx"
+RESTORE_NAMESPACE = "edw-sbx-restore"
+ALLOWED_NAMESPACES = {OPERATIONAL_NAMESPACE, RESTORE_NAMESPACE}
 PASSWORD_ALPHABET = string.ascii_letters + string.digits + "_-"
 IDENT = re.compile(r"^wallet_sandbox_[a-z0-9_]+$")
 HOST = re.compile(r"^[A-Za-z0-9._:-]+$")
 PORT = re.compile(r"^[0-9]{1,5}$")
 
-SERVICES = (
+OPERATIONAL_SERVICES = (
     {
         "engine": "POSTGRES",
         "database": "wallet_sandbox_keycloak",
@@ -49,6 +51,49 @@ SERVICES = (
         "secret": "ejbca-db",
     },
 )
+
+RESTORE_SERVICES = (
+    {
+        "engine": "POSTGRES",
+        "database": "wallet_sandbox_restore_keycloak",
+        "username": "wallet_sandbox_restore_keycloak",
+        "secret": "keycloak-db",
+    },
+    {
+        "engine": "POSTGRES",
+        "database": "wallet_sandbox_restore_pid_issuer",
+        "username": "wallet_sandbox_restore_pid_issuer",
+        "secret": "pid-issuer-db",
+    },
+    {
+        "engine": "POSTGRES",
+        "database": "wallet_sandbox_restore_wallet_provider",
+        "username": "wallet_sandbox_restore_wallet_provider",
+        "secret": "wallet-provider-db",
+    },
+    {
+        "engine": "MARIADB",
+        "database": "wallet_sandbox_restore_rp_registrar",
+        "username": "wallet_sandbox_restore_rp_registrar",
+        "secret": "rp-registrar-db",
+    },
+    {
+        "engine": "MARIADB",
+        "database": "wallet_sandbox_restore_ejbca",
+        "username": "wallet_sandbox_restore_ejbca",
+        "secret": "ejbca-db",
+    },
+)
+
+
+def current_namespace() -> str:
+    return os.environ.get("NAMESPACE", OPERATIONAL_NAMESPACE)
+
+
+def services_for(namespace: str) -> tuple[dict[str, str], ...]:
+    if namespace == RESTORE_NAMESPACE:
+        return RESTORE_SERVICES
+    return OPERATIONAL_SERVICES
 
 REQUIRED = (
     "KUBECONFIG",
@@ -110,7 +155,7 @@ def resolve_pod(engine: str) -> str:
 
 
 def secret_data(name: str) -> dict[str, str] | None:
-    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", "json"])
+    result = kubectl(["-n", current_namespace(), "get", "secret", name, "-o", "json"])
     if result.returncode:
         if "NotFound" in result.stderr or "not found" in result.stderr.lower():
             return None
@@ -134,11 +179,12 @@ def generate_password() -> str:
 
 
 def ensure_namespace() -> None:
-    result = kubectl(["get", "namespace", NAMESPACE, "-o", "name"])
+    namespace = current_namespace()
+    result = kubectl(["get", "namespace", namespace, "-o", "name"])
     if result.returncode or not result.stdout.strip():
-        created = kubectl(["create", "namespace", NAMESPACE])
+        created = kubectl(["create", "namespace", namespace])
         if created.returncode:
-            raise RuntimeError("Namespace edw-sbx nelze připravit.")
+            raise RuntimeError(f"Namespace {namespace} nelze připravit.")
 
 
 def postgres_sql(database: str, username: str, password: str) -> str:
@@ -214,7 +260,7 @@ def exec_sql(engine: str, pod: str, sql: str, database: str = "postgres") -> Non
 def create_secret(name: str, values: dict[str, str]) -> None:
     env_file = "".join(f"{key}={values[key]}\n" for key in values)
     result = kubectl(
-        ["-n", NAMESPACE, "create", "secret", "generic", name, "--from-env-file=/dev/stdin"],
+        ["-n", current_namespace(), "create", "secret", "generic", name, "--from-env-file=/dev/stdin"],
         stdin=env_file,
     )
     if result.returncode:
@@ -235,7 +281,7 @@ def bootstrap_service(service: dict[str, str], pods: dict[str, str]) -> None:
             raise RuntimeError(f"Secret {secret} neodpovídá očekávané databázi.")
         if not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", password):
             raise RuntimeError(f"Secret {secret} nemá použitelnou hodnotu hesla.")
-        print(f"Secret {NAMESPACE}/{secret} už existuje; heslo se znovu použije.")
+        print(f"Secret {current_namespace()}/{secret} už existuje; heslo se znovu použije.")
     else:
         password = generate_password()
     sql = postgres_sql(database, username, password) if engine == "POSTGRES" else mariadb_sql(database, username, password)
@@ -263,7 +309,7 @@ def bootstrap_service(service: dict[str, str], pods: dict[str, str]) -> None:
             "password": password,
         },
     )
-    print(f"Secret {NAMESPACE}/{secret} je vytvořený. Hodnoty se nevypisují.")
+    print(f"Secret {current_namespace()}/{secret} je vytvořený. Hodnoty se nevypisují.")
 
 
 def main() -> int:
@@ -274,6 +320,9 @@ def main() -> int:
         return skip("Chybí GitHub secrets nebo variables pro aplikační databáze; databáze se nemění.")
     if not Path(os.environ["KUBECONFIG"]).is_file():
         return fail("Kubeconfig nelze číst.")
+    namespace = current_namespace()
+    if namespace not in ALLOWED_NAMESPACES:
+        return fail("NAMESPACE smí být jen edw-sbx nebo edw-sbx-restore.")
     for engine in ("POSTGRES", "MARIADB"):
         if not HOST.match(os.environ[f"{engine}_HOST"]) or not PORT.match(os.environ[f"{engine}_PORT"]):
             return fail(f"Neplatný host nebo port pro {engine}.")
@@ -283,11 +332,11 @@ def main() -> int:
     try:
         ensure_namespace()
         pods = {engine: resolve_pod(engine) for engine in ("POSTGRES", "MARIADB")}
-        for service in SERVICES:
+        for service in services_for(namespace):
             bootstrap_service(service, pods)
         admin = secret_data("keycloak-admin")
         if admin:
-            print(f"Secret {NAMESPACE}/keycloak-admin už existuje; ponechávám beze změny.")
+            print(f"Secret {namespace}/keycloak-admin už existuje; ponechávám beze změny.")
         else:
             create_secret(
                 "keycloak-admin",
@@ -299,7 +348,7 @@ def main() -> int:
                     "password": generate_password(),
                 },
             )
-            print(f"Secret {NAMESPACE}/keycloak-admin je vytvořený. Hodnoty se nevypisují.")
+            print(f"Secret {namespace}/keycloak-admin je vytvořený. Hodnoty se nevypisují.")
     except RuntimeError as exc:
         return fail(str(exc))
     print("Aplikační databáze a Secrets jsou připravené.")

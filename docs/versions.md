@@ -22,4 +22,4 @@ Stabilní verze je vydání bez označení alpha, beta, rc, demo, nightly nebo s
 | LoTE SDK | `@owf/eudi-lote@0.9.0` | npm dist-tag `latest` | Nejnovější stabilní balík. Dist-tag `alpha` ukazuje na `0.9.1-alpha-…`. |
 | Trusted List Manager | `v0.2.0` | `eu-digital-identity-wallet/eudi-srv-web-trustedlist-manager-py` | Nejnovější a jediný stabilní release. Etapa 09 je přeskočená; jádro zůstává na podepsaných LoTE. |
 
-Ověřené dvojice registrátor–signer a issuer–Keycloak se zapíšou až po běhu na cíli.
+Ověřené dvojice registrátor–signer a issuer–Keycloak se zapíšou až po běhu na cíli. Etapa 08 udržuje tuto tabulku jako zdroj připnutých verzí pro runbook.

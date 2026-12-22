@@ -55,7 +55,7 @@ Nová instance neobnovuje tenanty, SQLite ani `MASTER_SECRET` z předchozí inst
 
 Záloha patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` pokud adresář na PVC už existuje, a `MASTER_SECRET` ze Secretu `eudiplo-env`. EUDIPLO adresář `uploads` vytvoří až při prvním nahrání. Umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
 
-Zálohu spouští workflow `eudiplo-accept.yaml`: zkopíruje `service.db` z PVC, `uploads` jen pokud adresář existuje, a `MASTER_SECRET` ze Secretu. Obnova zatím není automatizovaná: při obnově by gateway zastavila, data i `MASTER_SECRET` vrátila a gateway znovu spustila. Agent zálohu ze své relace na cíl nekopíruje.
+Zálohu spouští workflow `eudiplo-accept.yaml`: zkopíruje `service.db` z PVC, `uploads` jen pokud adresář existuje, a `MASTER_SECRET` ze Secretu. Úplná záloha sandboxu a zkouška obnovy do `edw-sbx-restore` patří do `stage-08.yaml`. Restore instalace EUDIPLO vypíná Ingress, aby nepřepsala veřejné hosty. Agent zálohu ze své relace na cíl nekopíruje.
 
 ## První přihlášení
 

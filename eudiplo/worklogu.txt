@@ -53,3 +53,4 @@ Adresář uploads na PVC zatím není. Záloha SQLite a MASTER_SECRET je v $HOME
 Chart eudiplo připnut na EUDIPLO 11.3.0 podle matice docs/versions.md; na clusteru zůstává nasazená 11.2.0 a upgrade se v této revizi nespouštěl.
 Připraveny šablony tenantu sandbox pro ověření mdoc PID, převod PKCS#12 a ruční workflow etapy 06; cíl se neměnil.
 Doplněny šablony SD-JWT PID a testovacího EAA a volání interního attribute provideru; cíl se neměnil.
+Chart EUDIPLO umí vypnout Ingress pro restore namespace; provozní values Ingress ponechávají zapnutý. Cíl se neměnil.

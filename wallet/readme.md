@@ -59,7 +59,7 @@ Podepsané release:
 ./gradlew :app:assembleSandboxRelease
 ```
 
-Workflow `.github/workflows/android-apk.yaml` ukládá APK jako `wallet-sandbox-<SHA>`.
+Workflow `.github/workflows/android-apk.yaml` používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a ukládá APK jako `wallet-sandbox-<SHA>`. Balík SDK `tools` se neinstaluje; Google ho už nenabízí.
 
 ## Aktualizace upstreamu
 

@@ -1,0 +1,6 @@
+{
+  "id": "eudiplo-access",
+  "usageType": "access",
+  "type": "standalone",
+  "description": "Přístupový certifikát EUDIPLO z registrátoru RP"
+}

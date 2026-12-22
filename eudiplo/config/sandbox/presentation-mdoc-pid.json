@@ -1,0 +1,40 @@
+{
+  "id": "mdoc-pid-name",
+  "description": "Ověření jména a příjmení z mdoc PID",
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "pid",
+        "format": "mso_mdoc",
+        "meta": { "doctype_value": "eu.europa.ec.eudi.pid.1" },
+        "claims": [
+          { "path": ["eu.europa.ec.eudi.pid.1", "given_name"] },
+          { "path": ["eu.europa.ec.eudi.pid.1", "family_name"] }
+        ],
+        "trusted_authorities": [
+          {
+            "type": "etsi_tl",
+            "values": [
+              {
+                "url": "https://trust.sandbox.walletmap.eu/PIDProviders.jwt",
+                "verifierX509Der": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lifeTime": 300,
+  "statusCheckMode": "strict",
+  "accessKeyChainId": "eudiplo-access",
+  "allowUntrustedIssuers": false,
+  "allowOverasking": false,
+  "registration_cert": {
+    "purpose": [
+      { "lang": "cs", "content": "Ověření jména a příjmení z PID" },
+      { "lang": "en", "content": "Verify given name and family name from PID" }
+    ],
+    "privacy_policy": "https://eudiplo.sandbox.walletmap.eu/"
+  }
+}

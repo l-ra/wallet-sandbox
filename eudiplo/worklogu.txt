@@ -51,3 +51,4 @@ Tenant sandbox už existoval. Secret eudiplo-sandbox-tenant existoval; hodnoty s
 Gateway eudiplo-api byla restartována a rollout prošel. Po restartu HTTPS vrátilo 200 na UI, /health, /api/docs a /docs, anonymní GET /api/tenant vrátil 401 a tenant sandbox zůstal dostupný.
 Adresář uploads na PVC zatím není. Záloha SQLite a MASTER_SECRET je v $HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z na cílovém serveru. Tajné hodnoty se nevypsaly.
 Chart eudiplo připnut na EUDIPLO 11.3.0 podle matice docs/versions.md; na clusteru zůstává nasazená 11.2.0 a upgrade se v této revizi nespouštěl.
+Připraveny šablony tenantu sandbox pro ověření mdoc PID, převod PKCS#12 a ruční workflow etapy 06; cíl se neměnil.

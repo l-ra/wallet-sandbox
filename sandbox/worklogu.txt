@@ -1,3 +1,4 @@
 Zapsány společné veřejné adresy sandboxu pro nové charty; TLS zůstává per host.
 Cíl se neměnil.
 Matice verzí sandboxu připnuta v docs/versions.md; cíl se neměnil.
+Připravena etapa 03: OpenSSL PKI, generátor LoTE a workflow publikace; cíl se neměnil a seznamy se nenasazovaly.

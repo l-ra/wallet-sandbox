@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# V Actions založí nebo znovu použije sandboxovou PKI, podepíše LoTE a publikuje je na trust PVC.
+# Tajné hodnoty, privátní klíče ani obsah Secretů nevypisuje.
+set +x
+set -euo pipefail
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+namespace=${NAMESPACE:-edw-sbx}
+repo_root=$(git rev-parse --show-toplevel)
+cd -- "$repo_root"
+
+command -v kubectl >/dev/null || fail 'Chybí kubectl.'
+command -v helm >/dev/null || fail 'Chybí helm.'
+command -v openssl >/dev/null || fail 'Chybí openssl.'
+command -v keytool >/dev/null || fail 'Chybí keytool.'
+command -v node >/dev/null || fail 'Chybí node.'
+
+work=${RUNNER_TEMP:-$(mktemp -d "$HOME/.cache/wallet-sandbox-pki.XXXXXX")}
+pki_dir="$work/pki"
+publish_dir="$work/publish"
+mkdir -p "$pki_dir" "$publish_dir"
+chmod 0700 "$work" "$pki_dir"
+
+if [[ -z $(kubectl get namespace "$namespace" --ignore-not-found -o name) ]]; then
+  kubectl create namespace "$namespace"
+fi
+
+helm lint trust
+helm lint trust-validator
+helm upgrade --install trust trust --namespace "$namespace"
+kubectl -n "$namespace" wait --for=jsonpath='{.status.phase}'=Bound pvc/trust-data --timeout=5m
+kubectl -n "$namespace" rollout status deployment/trust --timeout=5m
+
+secret=sandbox-pki
+if [[ -n $(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name) ]]; then
+  printf 'Secret %s/%s už existuje; klíče se znovu použijí.\n' "$namespace" "$secret"
+  mkdir -p "$pki_dir/private" "$pki_dir/public"
+  chmod 0700 "$pki_dir/private"
+  # Obnova jen do pracovního adresáře runneru. Obsah se nevypisuje.
+  python3 - "$namespace" "$secret" "$pki_dir" <<'PY'
+import base64, json, os, pathlib, subprocess, sys
+namespace, secret, pki_dir = sys.argv[1:]
+raw = subprocess.check_output(["kubectl", "-n", namespace, "get", "secret", secret, "-o", "json"])
+data = json.loads(raw)["data"]
+private = pathlib.Path(pki_dir) / "private"
+public = pathlib.Path(pki_dir) / "public"
+private.mkdir(parents=True, exist_ok=True)
+public.mkdir(parents=True, exist_ok=True)
+os.chmod(private, 0o700)
+for key, value in data.items():
+    target_dir = private if key.endswith(".key") else public
+    path = target_dir / key
+    path.write_bytes(base64.b64decode(value))
+    os.chmod(path, 0o600 if key.endswith(".key") else 0o644)
+for src, dest in (
+    ("root.crt", "root.pem"),
+    ("lote-signer.crt", "lote-signer.pem"),
+    ("wallet-ca.crt", "wallet-provider-ca.pem"),
+    ("pid-ca.crt", "pid-ca.pem"),
+):
+    source = public / src
+    target = public / dest
+    if source.exists() and not target.exists():
+        target.write_bytes(source.read_bytes())
+PY
+else
+  printf 'Secret %s/%s zatím není; PKI se vygeneruje v pracovním adresáři runneru.\n' "$namespace" "$secret"
+  PKI_DIR="$pki_dir" bash scripts/pki-generate.sh >/dev/null
+  args=()
+  for file in "$pki_dir"/private/*.key "$pki_dir"/public/*.crt "$pki_dir"/public/*.pem; do
+    args+=(--from-file="$(basename "$file")=$file")
+  done
+  kubectl -n "$namespace" create secret generic "$secret" "${args[@]}"
+  printf 'Kubernetes Secret %s/%s je založený. Obsah se nevypisuje.\n' "$namespace" "$secret"
+fi
+
+sequence=1
+if kubectl -n "$namespace" get configmap lote-publication >/dev/null 2>&1; then
+  current=$(kubectl -n "$namespace" get configmap lote-publication -o jsonpath='{.data.sequence}')
+  if [[ $current =~ ^[0-9]+$ ]]; then
+    sequence=$((current + 1))
+  fi
+fi
+
+npm ci --prefix lote --silent
+PKI_DIR="$pki_dir" LOTE_OUT="$publish_dir" LOTE_SEQUENCE="$sequence" node lote/generate.mjs >/dev/null
+PKI_DIR="$pki_dir" LOTE_OUT="$publish_dir" node lote/verify.mjs
+
+kubectl -n "$namespace" create configmap trust-lote-files --from-file="$publish_dir" --dry-run=client -o yaml |
+  kubectl apply -f -
+
+job="trust-lote-publish-${sequence}"
+kubectl -n "$namespace" delete job "$job" --ignore-not-found >/dev/null
+cat <<EOF | kubectl -n "$namespace" apply -f -
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${job}
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: publish
+          image: nginxinc/nginx-unprivileged:1.30.6-alpine
+          command: ["sh", "-c", "cp -R /publish/. /data/"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: publish
+              mountPath: /publish
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: trust-data
+        - name: publish
+          configMap:
+            name: trust-lote-files
+EOF
+kubectl -n "$namespace" wait --for=condition=complete "job/${job}" --timeout=5m
+
+kubectl -n "$namespace" create configmap lote-publication \
+  --from-literal=sequence="$sequence" --dry-run=client -o yaml |
+  kubectl apply -f -
+
+truststore_secret=trust-validator-truststore
+if [[ -z $(kubectl -n "$namespace" get secret "$truststore_secret" --ignore-not-found -o name) ]]; then
+  pass=$(openssl rand -hex 16)
+  keytool -importcert -noprompt -alias wallet-ca \
+    -file "$pki_dir/public/wallet-ca.crt" \
+    -keystore "$work/truststore.jks" -storetype JKS -storepass "$pass" >/dev/null
+  kubectl -n "$namespace" create secret generic "$truststore_secret" \
+    --from-file=truststore.jks="$work/truststore.jks" \
+    --from-literal=password="$pass"
+  printf 'Truststore Trust Validatoru je v Secretu %s. Heslo se nevypisuje.\n' "$truststore_secret"
+else
+  printf 'Secret %s už existuje; truststore se nemění.\n' "$truststore_secret"
+fi
+
+helm upgrade --install trust-validator trust-validator --namespace "$namespace"
+kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m
+printf 'PKI a LoTE jsou připravené k ověření HTTPS. Cílové ověření provede další krok workflow.\n'

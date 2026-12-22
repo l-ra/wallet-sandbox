@@ -6,7 +6,7 @@ Služba nemá veřejný Ingress.
 
 Služba zůstává interní. Veřejný Ingress se nevytváří.
 
-Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-trust-validator:v0.1.0` podle [docs/versions.md](../docs/versions.md).
+Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-trust-validator:v0.1.0` podle [docs/versions.md](../docs/versions.md). Tato stabilní verze načítá důvěru z Java KeyStore, ne z LoTE JWT. Truststore s Wallet Provider CA vzniká ve workflow etapy 03 jako Secret `trust-validator-truststore`. Heslo se do Gitu nezapisuje.
 
 Lokální kontrola bez clusteru:
 

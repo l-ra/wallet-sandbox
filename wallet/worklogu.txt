@@ -6,3 +6,4 @@ CI sestavení APK selhalo na setup-android v3, protože výchozí balík tools u
 Přidán lokální skript local-apk-signing-secrets.py pro vygenerování podpisu do domova uživatele a předání do GitHub secrets; skript se v této revizi nespouštěl a tajné hodnoty se nevytvářely.
 Workflow android-apk.yaml se spouští jen ručně přes workflow_dispatch. Cíl se neměnil a tajné hodnoty se nevypisovaly.
 Android release 2026.12.44-Demo zapsán jako připnutá matice docs/versions.md; zdroj se znovu neimportoval.
+Veřejný certifikát sandboxového podepisovatele LoTE se do APK vloží až po prvním běhu publikace etapy 03; do té doby zůstává upstream raw resource.

@@ -8,3 +8,7 @@ __pycache__/
 *.py[cod]
 wallet/android/sign
 *.apk
+lote/node_modules/
+*.jks
+*.p12
+*.key

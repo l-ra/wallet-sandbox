@@ -17,6 +17,11 @@ ingress:
   enabled: false
 
 existingSecret: trust-validator-env
+truststoreSecret: trust-validator-truststore
+truststore:
+  mountPath: /truststore
+  fileName: truststore.jks
+  keyStoreType: JKS
 
 persistence:
   enabled: false

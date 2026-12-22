@@ -4,12 +4,16 @@
 
 Peněženka a backendové služby používají důvěru řízenou naší sandboxovou PKI. Mobilní a serverové komponenty si stáhnou odpovídající veřejné seznamy přes HTTPS.
 
+## Stav této revize
+
+Git obsahuje OpenSSL bootstrap PKI, generátor LoTE nad `@owf/eudi-lote@0.9.0`, chart `trust` s publikací JWT a interní Trust Validator `v0.1.0` s Java KeyStore. Připnutá stabilní verze Trust Validatoru LoTE JWT nenačítá; důvěru Wallet Provideru bere z truststore. Workflow `.github/workflows/pki-lote.yaml` se spouští jen ručně. Tato revize cíl nemění a seznamy zatím nepublikuje. Veřejný certifikát podepisovatele LoTE se do APK vloží až po prvním běhu workflow, protože privátní klíč vzniká mimo Git.
+
 ## Práce
 
 - Připravit profily a řetězce pro podepisování PID, přístupové certifikáty, registrační certifikáty, podpis LoTE, atestace Wallet Provideru a podepisování stavových seznamů. Udržovat mapu účelů, vydavatelů, platnosti a míst uložení. TLS Ingressu dál obsluhuje cert-manager.
 - Z připnutého generátoru nad `@owf/eudi-lote` nebo ověřeného ekvivalentu publikovat `PIDProviders`, `WRPACProviders`, `WRPRCProviders` a `WalletProviders` na `trust.sandbox.walletmap.eu`. Udržovat číslo vydání a `NextUpdate`. Ověřit obsah proti profilu a podpis při načtení.
 - Do sandboxového APK vložit veřejný certifikát podepisovatele LoTE. `PIDProviders` propojit s důvěrou v PID doklad, `WRPACProviders` s podepsanými issuer metadaty a žádostmi verifierů a `WRPRCProviders` s registračními certifikáty. U EUDIPLO při připojení externího LoTE připnout certifikát podepisovatele.
-- Připravit interní Trust Validator s truststore pro Wallet Provider, který použije Keycloak ABCA i PID Issuer. Služby PKI a publikace LoTE se nasazují do existujícího namespace `edw-sbx` přes Actions. Veřejná adresa `trust.sandbox.walletmap.eu` zatím neodpovídá, dokud etapa 03 neproběhne. Závislost na etapě 01 zůstává kvůli DNS/TLS a běžícímu EUDIPLO. Stabilní HTTPS stavové adresy propojit s příslušnými signery. Veřejné mají být čtecí trasy stavových seznamů. TLS a Ingress předpoklady (`nginx`, `letsencrypt-issuer`) už kontrola přístupů ověřila.
+- Připravit interní Trust Validator s truststore pro Wallet Provider, který použije Keycloak ABCA i PID Issuer. Připnutý image `v0.1.0` ověřuje řetězce proti Java KeyStore, ne proti LoTE JWT. Služby PKI a publikace LoTE se nasazují do existujícího namespace `edw-sbx` přes Actions. Veřejná adresa `trust.sandbox.walletmap.eu` zatím neodpovídá, dokud etapa 03 neproběhne. Závislost na etapě 01 zůstává kvůli DNS/TLS a běžícímu EUDIPLO. Stabilní HTTPS stavové adresy propojit s příslušnými signery. Veřejné mají být čtecí trasy stavových seznamů. TLS a Ingress předpoklady (`nginx`, `letsencrypt-issuer`) už kontrola přístupů ověřila.
 - Umožnit bootstrap přístupových certifikátů PID Issueru a přihlašovacího verifieru přímo z naší CA ještě před prvním přihlášením do registrátoru. Identifikátor testovacího subjektu a certifikační profil sladit s pozdější registrací.
 
 ## Akceptace

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Lokální zkouška PKI a LoTE bez clusteru. Privátní klíče nevypisuje.
+set -euo pipefail
+set +x
+
+repo_root=$(git rev-parse --show-toplevel)
+cd -- "$repo_root"
+
+workdir=$(mktemp -d "$HOME/.cache/wallet-sandbox-pki-lote.XXXXXX")
+cleanup() {
+  rm -rf "$workdir"
+}
+trap cleanup EXIT
+
+export PKI_DIR="$workdir/pki"
+export LOTE_OUT="$workdir/publish"
+export LOTE_SEQUENCE=1
+
+bash scripts/pki-generate.sh >/dev/null
+# Druhý běh nesmí přepsat existující klíče.
+root_sum=$(sha256sum "$PKI_DIR/private/root.key" | awk '{print $1}')
+bash scripts/pki-generate.sh >/dev/null
+root_sum_again=$(sha256sum "$PKI_DIR/private/root.key" | awk '{print $1}')
+if [[ $root_sum != "$root_sum_again" ]]; then
+  printf 'Opakované generování změnilo kořenový klíč.\n' >&2
+  exit 1
+fi
+
+if [[ ! -f lote/package-lock.json ]]; then
+  printf 'Chybí lote/package-lock.json.\n' >&2
+  exit 1
+fi
+npm ci --prefix lote --silent
+node lote/generate.mjs >/dev/null
+node lote/verify.mjs
+
+# Cizí podepisovatel nesmí ověřit sandboxový seznam.
+foreign="$workdir/foreign"
+mkdir -p "$foreign/public"
+openssl ecparam -name prime256v1 -genkey -noout -out "$foreign/foreign.key"
+openssl req -new -x509 -key "$foreign/foreign.key" -sha256 -days 2 \
+  -subj "/C=CZ/O=Foreign/CN=Foreign LoTE" -out "$foreign/public/lote-signer.pem"
+if PKI_DIR="$foreign" LOTE_OUT="$LOTE_OUT" node lote/verify.mjs >/dev/null 2>&1; then
+  printf 'Cizí certifikát neměl ověřit sandboxový podpis.\n' >&2
+  exit 1
+fi
+
+# Truststore přijme naši Wallet Provider CA.
+pass=$(openssl rand -hex 16)
+keytool -importcert -noprompt -alias wallet-ca \
+  -file "$PKI_DIR/public/wallet-ca.crt" \
+  -keystore "$workdir/truststore.jks" -storetype JKS -storepass "$pass" >/dev/null
+keytool -list -keystore "$workdir/truststore.jks" -storepass "$pass" | grep -q wallet-ca
+
+# Přístupové certifikáty mají očekávané SAN.
+openssl x509 -in "$PKI_DIR/public/pid-access.crt" -noout -text | grep -q 'DNS:pid.sandbox.walletmap.eu'
+openssl x509 -in "$PKI_DIR/public/rp-verifier-access.crt" -noout -text | grep -q 'DNS:rp-verifier.sandbox.walletmap.eu'
+
+printf 'Lokální PKI a LoTE prošly.\n'

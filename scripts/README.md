@@ -20,6 +20,11 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-stage05.sh` | V Actions nasadí služby etapy 05; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
 | `ci-stage05.py` | V Actions připraví Secrets a schéma etapy 05; tajné hodnoty nevypisuje. |
 | `ci-stage05-verify.sh` | Po nasazení etapy 05 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
+| `test-stage06.sh` | Lokálně ověří šablony EUDIPLO a převod PKCS#12 etapy 06 bez clusteru a bez výpisu tajných hodnot. |
+| `eudiplo-p12-to-import.py` | Převede PKCS#12 na `keyPem` a `crt` pro import do EUDIPLO; tajné hodnoty nevypisuje. |
+| `ci-stage06.sh` | V Actions připraví konfiguraci tenantu `sandbox` pro ověření mdoc PID; cluster mění jen s kubeconfigem. |
+| `ci-stage06.py` | V Actions importuje přístupový klíč a šablony prezentace; tajné hodnoty nevypisuje. |
+| `ci-stage06-verify.sh` | Po přípravě etapy 06 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. |
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; na adresu Ingress nečeká. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |

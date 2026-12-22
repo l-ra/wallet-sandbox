@@ -5,3 +5,4 @@ Připravena etapa 03: OpenSSL PKI, generátor LoTE a workflow publikace; cíl se
 Etapa 09 je přeskočená; jádro důvěry zůstává na podepsaných LoTE a XML TL/LoTL se nepřipravuje.
 Připravena etapa 04: sanitizovaný realm, syntetické osoby, charty issueru a ruční workflow; cíl se neměnil.
 Připravena etapa 05: schéma registrátoru, charty EJBCA, verifieru a signeru a ruční workflow; cíl se neměnil.
+Připravena etapa 06: šablony DCQL, LoTE důvěra a ruční workflow ověření PID v EUDIPLO; cíl se neměnil.

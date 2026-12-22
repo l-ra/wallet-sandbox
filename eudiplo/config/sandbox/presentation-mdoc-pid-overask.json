@@ -1,0 +1,41 @@
+{
+  "id": "mdoc-pid-overask",
+  "description": "Oddělená testovací konfigurace mimo rozsah registrace",
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "pid",
+        "format": "mso_mdoc",
+        "meta": { "doctype_value": "eu.europa.ec.eudi.pid.1" },
+        "claims": [
+          { "path": ["eu.europa.ec.eudi.pid.1", "given_name"] },
+          { "path": ["eu.europa.ec.eudi.pid.1", "family_name"] },
+          { "path": ["eu.europa.ec.eudi.pid.1", "birth_date"] }
+        ],
+        "trusted_authorities": [
+          {
+            "type": "etsi_tl",
+            "values": [
+              {
+                "url": "https://trust.sandbox.walletmap.eu/PIDProviders.jwt",
+                "verifierX509Der": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lifeTime": 300,
+  "statusCheckMode": "strict",
+  "accessKeyChainId": "eudiplo-access",
+  "allowUntrustedIssuers": false,
+  "allowOverasking": false,
+  "registration_cert": {
+    "purpose": [
+      { "lang": "cs", "content": "Test odmítnutí žádosti mimo rozsah registrace" },
+      { "lang": "en", "content": "Test rejection of a request outside the registration scope" }
+    ],
+    "privacy_policy": "https://eudiplo.sandbox.walletmap.eu/"
+  }
+}

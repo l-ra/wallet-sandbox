@@ -27,3 +27,4 @@ Kontrola přístupů později ověřila přihlášení a privilegia bootstrap ú
 Issue #14 je uzavřené; runbook zůstává postupem opakování; tajné hodnoty se nevypsaly.
 Připraveno workflow aplikačních databází a Kubernetes Secrets pro služby etapy 02; na cíl se nespouštělo, SQL neproběhlo a tajné hodnoty se nevymýšlely ani nevypisovaly.
 Aplikační bootstrap přijímá NAMESPACE edw-sbx nebo edw-sbx-restore; restore používá databáze wallet_sandbox_restore_*; cíl se neměnil.
+PostgreSQL aplikační bootstrap zakládá databázi bez OWNER aplikační role a práva CONNECT, CREATE a TEMPORARY i schéma public udělí zvlášť; CREATE DATABASE OWNER na PostgreSQL 16 s účtem CREATEROLE selže, protože SET ROLE na novou roli ve výchozím stavu není. Cíl se z této revize neměnil a SQL na cíli neproběhlo.

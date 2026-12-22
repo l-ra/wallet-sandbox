@@ -69,5 +69,49 @@ rendered=$(helm template default eudiplo --namespace edw-sbx)
 grep -q 'OUTBOUND_URL_ALLOW_PRIVATE_NETWORK' <<<"$rendered"
 bash -n scripts/ci-stage07.sh
 bash -n scripts/ci-stage07-verify.sh
-python3 -m py_compile scripts/ci-stage07.py scripts/test-eaa-provider.py
+python3 -m py_compile scripts/ci-stage07.py scripts/test-eaa-provider.py scripts/ci-stage06.py
+
+python3 - <<'PY'
+import base64
+import importlib.util
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+stage06_path = Path("scripts/ci-stage06.py")
+spec = importlib.util.spec_from_file_location("ci_stage06", stage06_path)
+stage06 = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(stage06)
+
+payload = {
+    "data": {
+        "CLIENT_ID": base64.b64encode(b"tenant").decode(),
+        "pubeaa-ca.key": base64.b64encode(b"KEYDATA").decode(),
+        "pubeaa-ca.crt": base64.b64encode(b"CRTDATA").decode(),
+        "access.p12": base64.b64encode(b"P12DATA").decode(),
+        "access.p12.password": base64.b64encode(b"p12-pass").decode(),
+    }
+}
+
+class Result:
+    def __init__(self, stdout, returncode=0):
+        self.stdout = stdout
+        self.returncode = returncode
+        self.stderr = ""
+
+def fake_kubectl(args):
+    assert args[-2:] == ["-o", "json"]
+    assert "jsonpath" not in " ".join(args)
+    return Result(json.dumps(payload))
+
+with patch.object(stage06, "kubectl", fake_kubectl):
+    assert stage06.secret_bytes("sandbox-pki", "pubeaa-ca.key") == b"KEYDATA"
+    assert stage06.secret_bytes("sandbox-pki", "pubeaa-ca.crt") == b"CRTDATA"
+    assert stage06.secret_bytes("eudiplo-rp-registration", "access.p12") == b"P12DATA"
+    assert stage06.secret_text("eudiplo-sandbox-tenant", "CLIENT_ID") == "tenant"
+    assert stage06.secret_bytes("sandbox-pki", "missing.key") is None
+print("Čtení Secretů s tečkou v klíči bere JSON, ne jsonpath.")
+PY
+
 printf 'Lokální kontrola etapy 07 prošla.\n'

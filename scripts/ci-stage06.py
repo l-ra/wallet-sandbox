@@ -32,10 +32,15 @@ def kubectl(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def secret_bytes(name: str, key: str) -> bytes | None:
-    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", f"jsonpath={{.data['{key}']}}"])
+    # kubectl jsonpath s tečkou v klíči (pubeaa-ca.crt, access.p12) vrací prázdný řetězec.
+    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", "json"])
     if result.returncode or not result.stdout.strip():
         return None
-    return base64.b64decode(result.stdout.strip())
+    payload = json.loads(result.stdout)
+    value = (payload.get("data") or {}).get(key)
+    if not value:
+        return None
+    return base64.b64decode(value)
 
 
 def secret_text(name: str, key: str) -> str | None:

@@ -24,6 +24,8 @@ spec:
             capabilities:
               drop: [ALL]
           env:
+            - name: TRUST_VALIDATOR_DSS_CACHE_LOCATION
+              value: {{ .Values.dss.cacheLocation | quote }}
             - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_LOCATION
               value: {{ printf "file:%s/%s" .Values.truststore.mountPath .Values.truststore.fileName | quote }}
             - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_KEY_STORE_TYPE

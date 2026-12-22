@@ -74,6 +74,10 @@ bash scripts/helm-lint.sh pid-issuer pid-issuer edw-sbx
 bash scripts/helm-lint.sh wallet-provider wallet-provider edw-sbx
 bash scripts/helm-lint.sh status-list status-list edw-sbx
 bash scripts/helm-lint.sh trust-validator trust-validator edw-sbx
+rendered_tv=$(helm template trust-validator trust-validator --namespace edw-sbx)
+grep -q 'TRUST_VALIDATOR_DSS_CACHE_LOCATION' <<<"$rendered_tv"
+grep -q '/tmp/dss-cache' <<<"$rendered_tv"
+grep -q 'path: /actuator/health' <<<"$rendered_tv"
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm.json' <<<"$rendered"

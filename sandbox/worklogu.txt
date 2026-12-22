@@ -8,3 +8,4 @@ Připravena etapa 05: schéma registrátoru, charty EJBCA, verifieru a signeru a
 Připravena etapa 06: šablony DCQL, LoTE důvěra a ruční workflow ověření PID v EUDIPLO; cíl se neměnil.
 Připravena etapa 07: SD-JWT PID, životní cyklus, testovací EAA a interní attribute provider; cíl se neměnil.
 Připravena etapa 08: runbook, předávací test a izolovaná zkouška obnovy v edw-sbx-restore; cíl se neměnil.
+Etapy 06 a 07 čtou klíče Kubernetes Secretů z JSON; kubectl jsonpath s tečkou v názvu klíče vracel prázdný obsah a etapa 07 hlásila chybějící pubeaa-ca. Cíl se z této revize neměnil.

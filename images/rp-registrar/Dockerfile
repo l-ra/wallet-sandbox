@@ -1,11 +1,28 @@
-FROM python:3.9.22-slim-bullseye
+FROM python:3.9.22-slim-bookworm
 ARG VERSION=v0.2.2
-RUN apt-get update && apt-get install -y --no-install-recommends wget unzip \
-    && rm -rf /var/lib/apt/lists/* \
-    && wget -q "https://github.com/eu-digital-identity-wallet/eudi-srv-web-relyingparty-registration-py/archive/refs/tags/${VERSION}.zip" -O /tmp/app.zip \
-    && unzip -q /tmp/app.zip -d /tmp \
-    && mv /tmp/eudi-srv-web-relyingparty-registration-py-* /app \
-    && rm /tmp/app.zip
+ENV VERSION=${VERSION}
+RUN python - <<'PY'
+import io
+import os
+import pathlib
+import shutil
+import urllib.request
+import zipfile
+
+version = os.environ["VERSION"]
+url = (
+    "https://github.com/eu-digital-identity-wallet/"
+    f"eudi-srv-web-relyingparty-registration-py/archive/refs/tags/{version}.zip"
+)
+with urllib.request.urlopen(url) as response:
+    payload = response.read()
+with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+    archive.extractall("/tmp")
+matches = sorted(pathlib.Path("/tmp").glob("eudi-srv-web-relyingparty-registration-py-*"))
+if len(matches) != 1:
+    raise SystemExit("Archiv registrátoru RP nemá očekávaný kořenový adresář.")
+shutil.move(str(matches[0]), "/app")
+PY
 WORKDIR /app
 RUN python -m pip install --upgrade pip \
     && pip install --no-cache-dir -r app/requirements.txt

@@ -12,22 +12,37 @@ a bezpečným předáním deploy přístupů do GitHub secrets.
 
 ## Předpoklady
 
-Pro Actions správce poskytne názvy namespace, podů a kontejnerů sdílených databází.
-Lokální varianta pomůže vyhledáním kandidátů z metadat; výběr potvrzuje uživatel.
+Databáze už existují a běží jako StatefulSety. Správa najde Ready pod
+pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec` v tomto podu.
+Pro Actions správce poskytne názvy namespace, StatefulSetů a kontejnerů.
+Lokální varianta vypíše StatefulSety a jejich odvozené pody; výběr potvrzuje uživatel.
 Kubernetes Secrets se nečtou ani v jedné variantě. V kontejneru
 PostgreSQL musí být `sh` a `psql`, v MariaDB `sh` a `mariadb`. Obě databáze musí
 přijímat TCP spojení na `127.0.0.1` na standardním portu. Administrátorské účty musí
 mít příslušná oprávnění a možnost připojení touto cestou. Kubeconfig sám neposkytuje
-SQL oprávnění; potřebuje přístup na oba pody a `pods/exec`. GitHub runner musí mít
+SQL oprávnění; potřebuje čtení StatefulSetů a podů a `pods/exec`. GitHub runner musí mít
 síťový přístup ke Kubernetes API. Skript neinstaluje žádné Kubernetes prostředky,
 proto nevytváří Helm chart.
 
+Pod vybere `scripts/resolve-statefulset-pod.py`. Když je Ready právě jeden pod
+StatefulSetu, použije se ten. Když je Ready více podů, použije se `{StatefulSet}-0`,
+pokud je Ready. Starší lokální env s hotovým názvem podu lze ještě použít k opakování.
+
 ### GitHub Actions variables
 
-- `POSTGRES_NAMESPACE`, `POSTGRES_POD`, `POSTGRES_CONTAINER`
-- `MARIADB_NAMESPACE`, `MARIADB_POD`, `MARIADB_CONTAINER`
-- `MARIADB_ACCOUNT_HOST`: host účtu povolený pro připojení z podů sandboxu, například
-  správcem potvrzená IP/maska. Nepoužívat `%` bez posouzení síťového omezení.
+- `POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`
+- `MARIADB_NAMESPACE`, `MARIADB_STATEFULSET`, `MARIADB_CONTAINER`
+- `MARIADB_ACCOUNT_HOST`: historický klíč konfigurace. Bootstrap účet MariaDB se
+  zakládá jako `'wallet_sandbox_deploy'@'%'` a přijímá připojení ze všech adres,
+  včetně TCP `127.0.0.1` v podu StatefulSetu. Hodnota `%` je očekávaná. Starší
+  maska v tomto klíči už zdroj připojení neomezuje.
+
+Názvy a postup nastavení jsou v [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze).
+Hodnoty doplní operátor přes `scripts/gh-variable-set.sh` nebo
+`scripts/gh-secrets-setup.sh`. Skript názvy StatefulSetů neodhaduje.
+Opakovaný běh v Actions používá tyto variables, najde aktuální Ready pod a SQL
+spustí přes `kubectl exec`. Starší `POSTGRES_POD` a `MARIADB_POD` slouží jen
+k opakování dřívějšího lokálního env.
 
 ### GitHub secrets
 
@@ -38,8 +53,9 @@ proto nevytváří Helm chart.
   bezpečně uložit. Každé musí mít 24–128 znaků z abecedy `A-Z a-z 0-9 _ -`.
   Skript hesla negeneruje ani neukládá zpět do GitHubu.
 
-Administrátorská hesla nesmějí obsahovat nový řádek. Hodnoty se vkládají existujícím
-`scripts/gh-secret-set.sh NÁZEV`, ne na příkazové řádce. Pro pozdější aplikační
+Administrátorská hesla nesmějí obsahovat nový řádek. Hodnoty secretů se vkládají
+`scripts/gh-secret-set.sh NÁZEV`, variables přes `scripts/gh-variable-set.sh NÁZEV`,
+ne na příkazové řádce. Pro pozdější aplikační
 nasazení nastavte také `POSTGRES_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_USER` na
 `wallet_sandbox_deploy` a připojovací hosty/porty podle
 [github-secrets.md](github-secrets.md). Tyto připojovací adresy nelze bez znalosti
@@ -62,6 +78,27 @@ Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript exist
 granty ani členství v rolích; existující účty proto musí před prvním použitím
 zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými nebezpečnými
 atributy. Nejde o univerzální nástroj pro odebírání starých oprávnění.
+
+MariaDB účet se vždy srovná na hostitele `%`. Kontrola přístupů i bootstrap se
+z podu připojují přes TCP na `127.0.0.1`, proto účet s omezenou maskou, například
+`172.16.0.0/255.240.0.0`, přihlášení z localhostu odmítne chybou 1045.
+
+### Převod existujícího MariaDB účtu na `%`
+
+Postup je opakovatelný a heslo zůstává v secretu nebo v soukromém env, ne v Gitu.
+
+1. Použít reviewovanou revizi, která zakládá `'wallet_sandbox_deploy'@'%'`.
+2. Heslo bootstrapu neměnit: vzít stejné `MARIADB_BOOTSTRAP_PASSWORD` z GitHub
+   secretu nebo ze zachovaného `bootstrap.env`.
+3. Spustit stejný bootstrap znovu: workflow `db-deploy-bootstrap.yaml` z připnuté
+   revize, nebo lokální `apply` se stejným env. Operátor potvrdí cíl a skrytě
+   zadá administrátorské údaje.
+4. Skript založí nebo srovná `'wallet_sandbox_deploy'@'%'`, nastaví heslo ze
+   secretu, doplní granty a odstraní ostatní hostitele téhož jména.
+5. Ověřit, že účet přijímá TCP `127.0.0.1` v podu MariaDB. Access check to
+   provede bez výpisu hesla.
+
+Samotná změna Git variable bez nového běhu bootstrapu účet na serveru nepřevede.
 
 Oba enginy se nemění atomicky. PostgreSQL používá transakci; MariaDB DDL může při
 chybě zůstat částečně provedené. Opakování se stejnými secrety doplní chybějící stav.
@@ -89,9 +126,10 @@ ověření grantů nebo aplikační konektivity. Lokální testy používají n�
 ### 1. Přístup a dohledání
 
 Operátor poskytne lokální kubeconfig a odsouhlasí konkrétní kontext a rozsah čtení.
-Přístup musí umožnit čtení podů a Services a následně `pods/exec` pouze v potřebném
-rozsahu. Agent nesmí číst Secrets, logy ani proměnné prostředí podů. Správcovská
-SQL hesla nejsou součástí kubeconfigu a dodá je operátor samostatně.
+Přístup musí umožnit čtení StatefulSetů, jejich podů a Services a následně
+`pods/exec` pouze v potřebném rozsahu. Agent nesmí číst Secrets, logy ani
+proměnné prostředí podů. Správcovská SQL hesla nejsou součástí kubeconfigu a
+dodá je operátor samostatně.
 
 ```sh
 python3 scripts/local-bootstrap-db-deploy.py discover \
@@ -100,12 +138,10 @@ python3 scripts/local-bootstrap-db-deploy.py discover \
 ```
 
 Bez `--namespace` se čtou metadata všech namespace; i tento rozsah musí uživatel
-odsouhlasit. Nástroj vypíše kandidátní kontejnery podle image a metadata Services.
-Nejde o spolehlivou detekci enginu nebo primární instance: vlastní image mohou
-chybět a repliky nelze automaticky vybrat. Uživatel potvrdí primární zapisovatelnou
-instanci, správný kontejner a připojovací Service podle selectorů/labels a znalosti
-provozu. Port a host pro aplikace nejsou odvozovány z IP podu. Nejasný výběr znamená
-zastavení, ne zkoušení SQL na více instancích.
+odsouhlasit. Nástroj vypíše StatefulSety, jejich odvozené pody a metadata Services.
+Uživatel potvrdí namespace a název StatefulSetu, správný kontejner a připojovací
+Service podle selectorů a znalosti provozu. Port a host pro aplikace se z IP
+podu neodvozují. Nejasný výběr znamená zastavení.
 
 ### 2. Konfigurace a vytvoření soukromého env
 
@@ -117,22 +153,23 @@ Mimo checkout vytvořte JSON s přesně následujícími klíči (všechny hodno
   "KUBECONFIG": "/bezpecna/cesta/config",
   "BOOTSTRAP_CONTEXT": "POTVRZENY_KONTEXT",
   "POSTGRES_NAMESPACE": "POSTGRES_NAMESPACE",
-  "POSTGRES_POD": "PRIMARNI_POSTGRES_POD",
+  "POSTGRES_STATEFULSET": "POSTGRES_STATEFULSET",
   "POSTGRES_CONTAINER": "POSTGRES_CONTAINER",
   "POSTGRES_HOST": "POSTGRES_SERVICE.POSTGRES_NAMESPACE.svc",
   "POSTGRES_PORT": "5432",
   "MARIADB_NAMESPACE": "MARIADB_NAMESPACE",
-  "MARIADB_POD": "PRIMARNI_MARIADB_POD",
+  "MARIADB_STATEFULSET": "MARIADB_STATEFULSET",
   "MARIADB_CONTAINER": "MARIADB_CONTAINER",
   "MARIADB_HOST": "MARIADB_SERVICE.MARIADB_NAMESPACE.svc",
   "MARIADB_PORT": "3306",
-  "MARIADB_ACCOUNT_HOST": "POTVRZENA_IP_NEBO_MASKA"
+  "MARIADB_ACCOUNT_HOST": "%"
 }
 ```
 
-`MARIADB_ACCOUNT_HOST` není host databázového serveru, ale omezení zdroje připojení
-účtu. Musí odpovídat skutečnému provozu ze sandboxových podů (včetně případného
-SNAT). `%` vyžaduje zvláštní posouzení síťového omezení. Exec používá uvnitř obou
+`MARIADB_ACCOUNT_HOST` není host databázového serveru. Bootstrap účet se zakládá
+s hostitelem `%`, aby šlo připojení ze všech adres včetně TCP localhostu v podu.
+Starší env s maskou lze dál použít k opakování; SQL hostitele `%` použije vždy a
+ostatní hostitele jména `wallet_sandbox_deploy` odstraní. Exec používá uvnitř obou
 kontejnerů TCP localhost na standardním portu; jiná konfigurace vyžaduje úpravu
 skriptu a review, nikoli odhadování.
 
@@ -157,7 +194,7 @@ přikládání do issue. Skript ho parsuje jako data, nespouští jeho obsah.
 python3 scripts/local-bootstrap-db-deploy.py apply
 ```
 
-Nástroj ukáže kontext a vybrané kontejnery. Operátor sám zadá `ANO`; agent potvrzení
+Nástroj ukáže kontext, StatefulSet, nalezený pod a kontejner. Operátor sám zadá `ANO`; agent potvrzení
 nesmí simulovat. Poté operátor zadá skrytě správcovská jména a hesla. Alternativou
 je bezpečně předané prostředí `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
 `MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD`; nikdy hodnoty na příkazové řádce
@@ -166,8 +203,9 @@ nemá bezpečný způsob předání interaktivního vstupu operátorovi, `apply`
 operátor ve vlastním terminálu; agent potvrzení ani hesla nepřebírá přes chat.
 
 Všechny operace používají explicitní uložený kontext, ne aktuální kontext kubectl.
-Společný skript nejprve ověří dostupnost obou podů a pak provede PostgreSQL a
-MariaDB SQL. Nemění Kubernetes Secrets, Services ani aplikace. Existující účty
+Společný skript nejprve najde Ready pod každého StatefulSetu, ověří jeho
+dostupnost a pak přes `kubectl exec` provede PostgreSQL a MariaDB SQL.
+Nemění Kubernetes Secrets, Services ani aplikace. Existující účty
 musí být předem správcem zkontrolovány dle oddílu o oprávněních. Při částečném
 selhání opakujte `apply` se stejným env. Přístupové údaje do aplikací a síťovou
 dostupnost z jejich podů tento krok ještě neověřuje.
@@ -178,7 +216,10 @@ Do `database-bootstrap/worklogu.txt` zapište revizi, odsouhlasený rozsah, výs
 a neprovedené kontroly, bez hesel. Po ověření lze hosty/porty a deploy přístupy
 předat do odpovídajících GitHub secrets podle
 [lokálního runbooku](local-bootstrap-runbook.md): `scripts/local-gh-secrets.py`
-připraví soukromý `all.env` a odděleným příkazem jej předá přes stdin do `gh`.
+připraví soukromý `all.env` a příkazem `upload --repo OWNER/REPO` společně předá
+secrets z `all.env` i sedm databázových variables z `bootstrap-config.json`
+přes stdin do `gh`. Před prvním zápisem ověří oba vstupy; pro lokální kontrolu
+bez zápisu slouží stejný příkaz s `--dry-run`.
 Samotný `local-bootstrap-db-deploy.py` do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
 rozhodne operátor až po předání přístupů; automaticky se nemaže.
 
@@ -190,5 +231,6 @@ Lokální kontrola bez clusteru:
 ```sh
 python3 scripts/test-db-deploy-bootstrap.py
 python3 scripts/test-local-db-deploy-bootstrap.py
+python3 scripts/test-resolve-statefulset-pod.py
 bash -n scripts/ci-bootstrap-db-deploy.sh
 ```

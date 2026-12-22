@@ -27,13 +27,13 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         env:
           POSTGRES_NAMESPACE: ${{ vars.POSTGRES_NAMESPACE }}
-          POSTGRES_POD: ${{ vars.POSTGRES_POD }}
+          POSTGRES_STATEFULSET: ${{ vars.POSTGRES_STATEFULSET }}
           POSTGRES_CONTAINER: ${{ vars.POSTGRES_CONTAINER }}
           POSTGRES_ADMIN_USER: ${{ secrets.POSTGRES_ADMIN_USER }}
           POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
           POSTGRES_BOOTSTRAP_PASSWORD: ${{ secrets.POSTGRES_BOOTSTRAP_PASSWORD }}
           MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
-          MARIADB_POD: ${{ vars.MARIADB_POD }}
+          MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
           MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
           MARIADB_ACCOUNT_HOST: ${{ vars.MARIADB_ACCOUNT_HOST }}
           MARIADB_ADMIN_USER: ${{ secrets.MARIADB_ADMIN_USER }}

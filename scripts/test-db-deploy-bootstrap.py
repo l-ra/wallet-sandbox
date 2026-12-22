@@ -19,7 +19,18 @@ class BootstrapTest(unittest.TestCase):
             mock.write_text('''#!/bin/sh
 printf '%s\\n' "$*" >> "$MOCK_ARGS"
 case " $* " in
-  *" exec "*) cat >> "$MOCK_SQL"; exit "${MOCK_FAIL:-0}" ;;
+  *" get statefulset postgres "*) printf '%s\\n' '{"spec":{"selector":{"matchLabels":{"app":"postgres"}}}}' ;;
+  *" get statefulset mariadb "*) printf '%s\\n' '{"spec":{"selector":{"matchLabels":{"app":"mariadb"}}}}' ;;
+  *" get pods "*"app=postgres"*) printf '%s\\n' '{"items":[{"metadata":{"name":"postgres-0","ownerReferences":[{"kind":"StatefulSet","name":"postgres"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}]}' ;;
+  *" get pods "*"app=mariadb"*) printf '%s\\n' '{"items":[{"metadata":{"name":"mariadb-0","ownerReferences":[{"kind":"StatefulSet","name":"mariadb"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}]}' ;;
+  *" exec "*)
+    sql=$(cat)
+    printf '%s\\n' "$sql" >> "$MOCK_SQL"
+    case "$sql" in
+      *"SELECT Host FROM mysql.user"*) printf '%s\\n' '10.0.0.0/255.255.0.0' ;;
+    esac
+    exit "${MOCK_FAIL:-0}"
+    ;;
 esac
 ''')
             mock.chmod(0o700)
@@ -29,7 +40,7 @@ esac
                        MARIADB_ACCOUNT_HOST='10.0.0.0/255.255.0.0')
             for engine in ('POSTGRES', 'MARIADB'):
                 for name, value in {
-                    'NAMESPACE': 'db', 'POD': engine.lower(), 'CONTAINER': 'db',
+                    'NAMESPACE': 'db', 'STATEFULSET': engine.lower(), 'CONTAINER': 'db',
                     'ADMIN_USER': 'admin', 'ADMIN_PASSWORD': 'local-test-admin',
                     'BOOTSTRAP_PASSWORD': 'test_only_' + 'a' * 24,
                 }.items():
@@ -58,8 +69,20 @@ esac
             self.assertIn('NOSUPERUSER NOREPLICATION NOBYPASSRLS', sql)
             self.assertIn('`wallet\\_sandbox\\_%`.*', sql)
             self.assertIn('GRANT CREATE USER ON *.*', sql)
+            self.assertIn("'wallet_sandbox_deploy'@'%'", sql)
+            self.assertIn("Host <> '%'", sql)
+            self.assertIn("DROP USER IF EXISTS 'wallet_sandbox_deploy'@'10.0.0.0/255.255.0.0'", sql)
+            self.assertNotIn("CREATE USER IF NOT EXISTS 'wallet_sandbox_deploy'@'10.0.0.0/255.255.0.0'", sql)
             self.assertNotIn('ALL PRIVILEGES', sql)
+            args = (root / 'args').read_text()
+            self.assertIn('get statefulset postgres', args)
+            self.assertIn('exec -i postgres-0', args)
+            self.assertIn('exec -i mariadb-0', args)
             self.assertNotEqual(run(MOCK_FAIL='1').returncode, 0)
+            result = run(POSTGRES_STATEFULSET='', MARIADB_STATEFULSET='',
+                         POSTGRES_POD='postgres-0', MARIADB_POD='mariadb-0')
+            self.assertEqual(result.returncode, 0)
+            self.assertIn('POSTGRES_STATEFULSET', result.stdout)
 
 
 if __name__ == '__main__':

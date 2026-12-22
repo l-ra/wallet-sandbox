@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Lokální testy přípravy a předání secrets, bez clusteru a GitHubu."""
+"""Lokální testy přípravy a předání secrets i variables, bez clusteru a GitHubu."""
 import argparse
 import contextlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -21,6 +22,10 @@ class SecretsTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.env = self.root / 'all.env'
+        self.config = self.root / 'bootstrap-config.json'
+        self.config_values = {key: 'config-value' for key in module.CONFIG_KEYS}
+        self.config.write_text(json.dumps(self.config_values))
+        self.config.chmod(0o600)
         self.values = {key: 'test-value' for key in module.CORE}
         self.values['KUBECONFIG'] = 'apiVersion: v1\n# test\nvalue: "quoted"\n'
 
@@ -87,25 +92,33 @@ class SecretsTest(unittest.TestCase):
 
     def test_upload_stdin_and_dry_run(self):
         self.write_env(self.env, self.values)
-        args = argparse.Namespace(env=self.env, repo='owner/repo', dry_run=True)
+        args = argparse.Namespace(env=self.env, config=self.config, repo='owner/repo', dry_run=True)
         output = io.StringIO()
         with patch.object(module.subprocess, 'run') as run, contextlib.redirect_stdout(output):
             module.upload(args)
             run.assert_not_called()
         self.assertNotIn('test-value', output.getvalue())
+        self.assertNotIn('config-value', output.getvalue())
+        for key in self.values.keys() | module.VARIABLES:
+            self.assertIn(key, output.getvalue())
         args.dry_run = False
         with patch.object(module.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)) as run:
             with contextlib.redirect_stdout(io.StringIO()):
                 module.upload(args)
-        self.assertEqual(run.call_count, len(self.values))
+        self.assertEqual(run.call_count, len(self.values) + len(module.VARIABLES))
+        expected = dict(self.values, **{key: self.config_values[key] for key in module.VARIABLES})
         for call in run.call_args_list:
             command = call.args[0]
-            self.assertEqual(command[:3], ['gh', 'secret', 'set'])
+            kind = 'secret' if command[3] in self.values else 'variable'
+            self.assertEqual(command[:3], ['gh', kind, 'set'])
             self.assertEqual(command[4:], ['--repo', 'owner/repo'])
-            self.assertEqual(call.kwargs['input'], self.values[command[3]])
+            self.assertEqual(call.kwargs['input'], expected[command[3]])
+            self.assertTrue(call.kwargs['capture_output'])
+        self.assertEqual(module.load(self.env), self.values)
+        self.assertEqual(json.loads(self.config.read_text()), self.config_values)
 
     def test_reject_admin_missing_duplicate_and_failure(self):
-        args = argparse.Namespace(env=self.env, repo='owner/repo', dry_run=False)
+        args = argparse.Namespace(env=self.env, config=self.config, repo='owner/repo', dry_run=False)
         for values in (dict(self.values, POSTGRES_ADMIN_PASSWORD='forbidden'), {'KUBECONFIG': 'only'}):
             if self.env.exists():
                 self.env.unlink()
@@ -123,6 +136,74 @@ class SecretsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 module.upload(args)
             self.assertEqual(run.call_count, 1)
+
+    def test_invalid_config_blocks_all_writes(self):
+        self.write_env(self.env, self.values)
+        args = argparse.Namespace(env=self.env, config=self.config, repo='owner/repo', dry_run=False)
+        invalid = [
+            '{}', '[]', 'invalid-json',
+            json.dumps(dict(self.config_values, POSTGRES_POD='old-pod')),
+            json.dumps({key: value for key, value in self.config_values.items()
+                        if key != 'POSTGRES_STATEFULSET'}),
+            json.dumps(dict(self.config_values, MARIADB_ACCOUNT_HOST='')),
+            json.dumps(dict(self.config_values, POSTGRES_CONTAINER=123)),
+            json.dumps(dict(self.config_values, POSTGRES_CONTAINER='bad\nvalue')),
+            json.dumps(self.config_values)[:-1] + ', "POSTGRES_CONTAINER": "duplicate"}',
+        ]
+        for content in invalid:
+            with self.subTest(content=content):
+                self.config.write_text(content)
+                with patch.object(module.subprocess, 'run') as run:
+                    with self.assertRaises(ValueError):
+                        module.upload(args)
+                    run.assert_not_called()
+        self.config.write_text(json.dumps(self.config_values))
+        self.config.chmod(0o644)
+        with patch.object(module.subprocess, 'run') as run:
+            with self.assertRaises(ValueError):
+                module.upload(args)
+            run.assert_not_called()
+        self.config.unlink()
+        with patch.object(module.subprocess, 'run') as run:
+            with self.assertRaises(OSError):
+                module.upload(args)
+            run.assert_not_called()
+        target = self.root / 'target.json'
+        target.write_text(json.dumps(self.config_values))
+        target.chmod(0o600)
+        self.config.symlink_to(target)
+        with patch.object(module.subprocess, 'run') as run:
+            with self.assertRaises(OSError):
+                module.upload(args)
+            run.assert_not_called()
+
+    def test_partial_variable_failure_and_repeat(self):
+        self.write_env(self.env, self.values)
+        args = argparse.Namespace(env=self.env, config=self.config, repo='owner/repo', dry_run=False)
+        completed = subprocess.CompletedProcess([], 0)
+        failure = subprocess.CompletedProcess([], 1, 'secret-output', 'secret-error')
+        output = io.StringIO()
+        with patch.object(module.subprocess, 'run',
+                          side_effect=[completed] * (len(self.values) + 2) + [failure]) as run:
+            with contextlib.redirect_stdout(output), self.assertRaises(ValueError):
+                module.upload(args)
+            self.assertEqual(run.call_count, len(self.values) + 3)
+        self.assertNotIn('secret-output', output.getvalue())
+        self.assertNotIn('secret-error', output.getvalue())
+        with patch.object(module.subprocess, 'run', return_value=completed) as run:
+            with contextlib.redirect_stdout(io.StringIO()):
+                module.upload(args)
+            self.assertEqual(run.call_count, len(self.values) + len(module.VARIABLES))
+        self.assertEqual(module.load(self.env), self.values)
+        self.assertEqual(json.loads(self.config.read_text()), self.config_values)
+
+    def test_upload_cli_defaults_and_override(self):
+        for options, config in (([], module.DEFAULT_DIR / 'bootstrap-config.json'),
+                                (['--config', str(self.config)], self.config)):
+            with patch('sys.argv', ['tool', 'upload', '--repo', 'owner/repo', *options]):
+                with patch.object(module, 'upload') as upload:
+                    self.assertEqual(module.main(), 0)
+                    self.assertEqual(upload.call_args.args[0].config, config)
 
 
 if __name__ == '__main__':

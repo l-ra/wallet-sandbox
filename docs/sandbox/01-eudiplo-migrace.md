@@ -1,21 +1,21 @@
-# 01 Přesun EUDIPLO na sandbox.walletmap.eu
+# 01 Čistá instalace EUDIPLO na sandbox.walletmap.eu
 
 ## Výsledek
 
-Stávající instance EUDIPLO 11.2.0 se stejnými tenanty je dostupná na novém UI a API hostname. Nadále používá existující cluster, release a datové úložiště.
+EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a dostupné na UI a API hostname z [plánu](../plan.md). Předchozí instalace na `*.apps2.r73.info` už neběží. Data, tenanty, PVC ani `MASTER_SECRET` ze starého nasazení se nemigrují. Nová instance začíná s čistým SQLite, novým PVC a novým Secret `eudiplo-env`.
 
 ## Práce
 
-1. Ověřit přístup ke správě DNS a k aktuálnímu Kubernetes kontextu. Zapsat aktuální release, verze image, Ingress, PVC a umístění zálohy. Zálohovat SQLite konzistentní metodou, nahrané soubory a `MASTER_SECRET`.
-2. Připravit DNS pro služby v [plánu](../plan.md). Nasadit TLS přes stávající cert-manager a `letsencrypt-issuer`. Pokud se zvolí jeden wildcard certifikát, použít ACME DNS-01.
-3. Upravit hodnoty v `eudiplo/` pro nové `apiHost` a `webHost`. Propagovat API origin do `PUBLIC_URL` a `API_BASE_URL` a UI origin do `CORS_ORIGINS`. Podle aktuálních hodnot ověřit, že přechod zachová namespace `eudiplo`, release `default`, PVC a secret. Před nasazením provést lint a render chartu.
-4. Prověřit uložené konfigurace, issuer identifikátory, callbacky, QR odkazy a stavové seznamy s původním hostname. Aktivní relace nechat doběhnout nebo obnovit na novém hostname. Zkušební doklady závislé na původní URL podle potřeby vydat znovu.
-5. Ponechat původní DNS a TLS po přechodnou dobu. Při chybě obnovit předchozí hodnoty Ingressu a veřejných URL. Původní adresy vyřadit po ověření nové konfigurace a potřebných odkazů. Aktualizovat `eudiplo/readme.md` podle skutečného nasazení.
+1. Ověřit přístup ke správě DNS pro `*.sandbox.walletmap.eu` a k cílovému Kubernetes kontextu. Zapsat plánovaný release, verze image, Ingress, PVC a umístění zálohy. Předchozí data, tenanty ani `MASTER_SECRET` ze staré instalace se neobnovují.
+2. Připravit DNS pro služby v [plánu](../plan.md). Nasadit TLS přes cert-manager a `letsencrypt-issuer`. Pokud se zvolí jeden wildcard certifikát, použít ACME DNS-01.
+3. Ověřit, že `eudiplo/values.yaml` má `apiHost` `eudiplo-api.sandbox.walletmap.eu` a `webHost` `eudiplo.sandbox.walletmap.eu`. Chart propaguje API origin do `PUBLIC_URL` a `API_BASE_URL` a UI origin do `CORS_ORIGINS`. Nasazení patří do namespace `edw-sbx`. Release může zůstat `default`, pokud v tomto namespace nekoliduje. Před nasazením provést lint a render chartu. Instalaci na cíl spouští jen GitHub Actions.
+4. Po prvním startu založit testovací tenant a administračního klienta. Issuer identifikátory, callbacky, QR odkazy a stavové seznamy nastavit na nové hostname. Staré adresy `*.apps2.r73.info` se nepoužívají.
+5. Aktualizovat `eudiplo/readme.md` podle skutečného nasazení. Zálohu SQLite, nahraných souborů a `MASTER_SECRET` připravit až po prvním úspěšném startu nové instance.
 
 ## Akceptace
 
-- UI, `/health`, `/api/docs` a `/docs` odpovídají přes nové HTTPS adresy.
-- Anonymní požadavek na správu tenantů je odmítnut. Root a klient stávajícího tenantu se přihlásí a vidí očekávaná data.
-- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Záloha a postup návratu jsou zdokumentované.
+- UI, `/health`, `/api/docs` a `/docs` odpovídají přes `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
+- Anonymní požadavek na správu tenantů je odmítnut. Root klient se přihlásí a lze založit testovací tenant.
+- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Záloha a postup obnovy nové instance jsou zdokumentované.
 
-[Stávající postup nasazení EUDIPLO](../../eudiplo/readme.md)
+[Postup nasazení EUDIPLO](../../eudiplo/readme.md)

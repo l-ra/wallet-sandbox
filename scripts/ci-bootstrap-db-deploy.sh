@@ -11,9 +11,9 @@ if [[ ${GITHUB_ACTIONS:-} != true ]]; then
   fi
   kubectl_cmd+=(--context "$BOOTSTRAP_CONTEXT")
 fi
-required=(KUBECONFIG POSTGRES_NAMESPACE POSTGRES_POD POSTGRES_CONTAINER
+required=(KUBECONFIG POSTGRES_NAMESPACE POSTGRES_CONTAINER
   POSTGRES_ADMIN_USER POSTGRES_ADMIN_PASSWORD POSTGRES_BOOTSTRAP_PASSWORD
-  MARIADB_NAMESPACE MARIADB_POD MARIADB_CONTAINER MARIADB_ADMIN_USER
+  MARIADB_NAMESPACE MARIADB_CONTAINER MARIADB_ADMIN_USER
   MARIADB_ADMIN_PASSWORD MARIADB_BOOTSTRAP_PASSWORD MARIADB_ACCOUNT_HOST)
 for name in "${required[@]}"; do
   if [[ -z ${!name:-} ]]; then
@@ -24,6 +24,34 @@ done
 [[ -r $KUBECONFIG ]] || { printf 'Kubeconfig nelze číst.\n' >&2; exit 1; }
 command -v kubectl >/dev/null
 command -v python3 >/dev/null
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+resolver="$script_dir/resolve-statefulset-pod.py"
+
+resolve_pod() {
+  local engine=$1
+  local ns_var="${engine}_NAMESPACE" sts_var="${engine}_STATEFULSET" pod_var="${engine}_POD"
+  if [[ -n ${!sts_var:-} ]]; then
+    local resolved
+    local resolver_args=(--namespace "${!ns_var}" --statefulset "${!sts_var}")
+    if [[ -n ${KUBECONFIG:-} ]]; then
+      resolver_args+=(--kubeconfig "$KUBECONFIG")
+    fi
+    if [[ ${GITHUB_ACTIONS:-} != true && -n ${BOOTSTRAP_CONTEXT:-} ]]; then
+      resolver_args+=(--context "$BOOTSTRAP_CONTEXT")
+    fi
+    if ! resolved=$(python3 "$resolver" "${resolver_args[@]}"); then
+      printf 'Pod StatefulSetu pro %s není dostupný.\n' "$engine" >&2
+      exit 1
+    fi
+    printf -v "$pod_var" '%s' "$resolved"
+  elif [[ ${GITHUB_ACTIONS:-} != true && -n ${!pod_var:-} ]]; then
+    # Jen opakování staršího lokálního env s hotovým názvem podu.
+    :
+  else
+    printf 'Chybí %s; databáze se nemění.\n' "$sts_var"
+    exit 0
+  fi
+}
 
 # Pevný název účtu; omezená abeceda hesel umožní bezpečné SQL v obou enginech.
 for name in POSTGRES_BOOTSTRAP_PASSWORD MARIADB_BOOTSTRAP_PASSWORD; do
@@ -38,14 +66,17 @@ for name in POSTGRES_ADMIN_PASSWORD MARIADB_ADMIN_PASSWORD; do
     exit 1
   fi
 done
-# Konkrétní host nebo IP/maska podle síťového uspořádání; ne libovolný SQL text.
+# Účet se zakládá s hostitelem %. Starší MARIADB_ACCOUNT_HOST se jen ověří
+# jako bezpečný řetězec; SQL ho už k omezení zdroje nepoužívá.
 if [[ ! $MARIADB_ACCOUNT_HOST =~ ^[a-zA-Z0-9.%:/_-]+$ ]]; then
   printf 'Neplatný MARIADB_ACCOUNT_HOST.\n' >&2
   exit 1
 fi
 
+# Pod se bere z pojmenovaného StatefulSetu. Starší env s hotovým názvem podu zůstává.
 # Preflight obou podů ještě před první změnou. Výstup API se záměrně neloguje.
 for engine in POSTGRES MARIADB; do
+  resolve_pod "$engine"
   ns="${engine}_NAMESPACE"; pod="${engine}_POD"
   if ! "${kubectl_cmd[@]}" -n "${!ns}" get pod "${!pod}" -o name >/dev/null 2>&1; then
     printf 'Pod pro %s není dostupný.\n' "$engine" >&2
@@ -79,7 +110,7 @@ PY
 mariadb_sql() {
   python3 - <<'PY'
 import os
-account = "'wallet_sandbox_deploy'@'" + os.environ['MARIADB_ACCOUNT_HOST'] + "'"
+account = "'wallet_sandbox_deploy'@'%'"
 password = os.environ['MARIADB_BOOTSTRAP_PASSWORD']
 print(f"CREATE USER IF NOT EXISTS {account} IDENTIFIED BY '{password}';")
 print(f"ALTER USER {account} IDENTIFIED BY '{password}';")
@@ -90,6 +121,34 @@ print("GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER, "
       "ALTER ROUTINE, EXECUTE, EVENT, CREATE TEMPORARY TABLES "
       f"ON `wallet\\_sandbox\\_%`.* TO {account} WITH GRANT OPTION;")
 PY
+}
+
+mariadb_admin() {
+  "${kubectl_cmd[@]}" -n "$MARIADB_NAMESPACE" exec -i "$MARIADB_POD" -c "$MARIADB_CONTAINER" -- \
+    sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch --skip-column-names' \
+    sh "$MARIADB_ADMIN_USER"
+}
+
+# Existující účet se stejným jménem a jiným hostitelem se převede na %.
+# Heslo zůstává v prostředí. Výstup klienta se neloguje.
+convert_mariadb_hosts() {
+  local hosts host
+  if ! hosts=$(printf '%s\n%s\n' "$MARIADB_ADMIN_PASSWORD" \
+      "SELECT Host FROM mysql.user WHERE User = 'wallet_sandbox_deploy' AND Host <> '%';" |
+      mariadb_admin 2>/dev/null); then
+    return 1
+  fi
+  while IFS= read -r host; do
+    [[ -z $host ]] && continue
+    if [[ ! $host =~ ^[a-zA-Z0-9.%:/_-]+$ ]]; then
+      return 1
+    fi
+    if ! printf '%s\n%s\n' "$MARIADB_ADMIN_PASSWORD" \
+        "DROP USER IF EXISTS 'wallet_sandbox_deploy'@'${host}';" |
+        mariadb_admin >/dev/null 2>&1; then
+      return 1
+    fi
+  done <<<"$hosts"
 }
 
 # Heslo administrátora přečte shell uvnitř podu. Klienti se připojí TCP na localhost.
@@ -103,10 +162,12 @@ if ! { printf '%s\n' "$POSTGRES_ADMIN_PASSWORD"; postgres_sql; } |
 fi
 printf 'Účet PostgreSQL byl připraven.\n'
 if ! { printf '%s\n' "$MARIADB_ADMIN_PASSWORD"; mariadb_sql; } |
-  "${kubectl_cmd[@]}" -n "$MARIADB_NAMESPACE" exec -i "$MARIADB_POD" -c "$MARIADB_CONTAINER" -- \
-    sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch' \
-    sh "$MARIADB_ADMIN_USER" >/dev/null 2>&1; then
+  mariadb_admin >/dev/null 2>&1; then
   printf 'Bootstrap MariaDB selhal; PostgreSQL už mohl být změněn. Opakujte se stejnými secrety.\n' >&2
+  exit 1
+fi
+if ! convert_mariadb_hosts; then
+  printf 'Převod MariaDB účtu na hostitele %% selhal; opakujte se stejnými secrety.\n' >&2
   exit 1
 fi
 printf 'Účet MariaDB byl připraven.\n'

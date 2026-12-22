@@ -14,7 +14,7 @@ on:
       namespace:
         description: Kubernetes namespace
         required: true
-        default: eudiplo
+        default: edw-sbx
 
 permissions:
   contents: read

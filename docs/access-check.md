@@ -1,0 +1,36 @@
+# Kontrola přístupů
+
+Workflow `.github/workflows/access-check.yaml` ověřuje, že požadované přístupy jsou dosažitelné a mají odpovídající oprávnění. Nestačí existence názvu secretu. Kontrola používá GitHub secrets a variables v Actions, nenasazuje služby a tajné hodnoty nevypisuje.
+
+Skript: `scripts/ci-access-check.sh`.
+
+Databáze už na clusteru běží. Správa a ověření bootstrapových účtů proto najde Ready pod pojmenovaného StatefulSetu a příkazy spustí přes `kubectl exec`. Dočasný klientský pod v `edw-sbx` se k databázi nepřipojuje. Host a port zůstávají údaji pro pozdější připojení aplikací.
+
+## Co se ověřuje
+
+- Povinné secrety z [github-secrets.md](github-secrets.md): `KUBECONFIG`, přístup k cílovému serveru, hodnoty EUDIPLO a bootstrapové účty PostgreSQL i MariaDB.
+- Povinné variables: `POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`, `MARIADB_NAMESPACE`, `MARIADB_STATEFULSET`, `MARIADB_CONTAINER`.
+- Kubernetes API je dosažitelné. Účet smí vytvářet namespace a v `edw-sbx` Secrets, pody, Deploymenty, Services, PVC a Ingress. Existují `IngressClass` `nginx` a `ClusterIssuer` `letsencrypt-issuer`.
+- SSH na cílový server s dodaným klíčem uspěje.
+- V namespace `POSTGRES_NAMESPACE` se najde Ready pod StatefulSetu `POSTGRES_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet PostgreSQL přihlásí v tomto podu a má `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `SUPERUSER`, `REPLICATION` a `BYPASSRLS`.
+- V namespace `MARIADB_NAMESPACE` se najde Ready pod StatefulSetu `MARIADB_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet MariaDB přihlásí v tomto podu přes TCP `127.0.0.1`. Účet musí mít hostitele `%`, `CREATE USER`, `CREATE` pro sandboxové databáze a `GRANT OPTION`, bez `SUPER`. Účet omezený na jinou masku se z localhostu nepřihlásí.
+
+Výběr podu provádí `scripts/resolve-statefulset-pod.py`. Čte jen metadata StatefulSetu a jeho podů. Když je Ready právě jeden pod, použije se ten. Když je Ready více podů, použije se `{StatefulSet}-0`, pokud je Ready. Jinak kontrola skončí chybou.
+
+Chybí-li secret nebo variable, běh skončí chybou se seznamem názvů. Hodnoty se nevypisují.
+Variables se nastaví postupem v [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze). Názvy StatefulSetů se neodhadují. Dokud variables nejsou v GitHubu, kontrola databázové účty neověří.
+Když se bootstrapový účet v podu nepřihlásí, kontrola vypíše řádek `FAIL` bez hesla a bez výstupu klienta.
+
+Kontrola nezakládá namespace `edw-sbx`, kontrolní Secret ani klientské pody. Helm release se neinstaluje.
+
+## Spuštění
+
+Ručně: workflow `Access check` (`workflow_dispatch`) z připnuté revize. Na pull requestu běží stejná kontrola. Agent workflow spouští jen na výslovný pokyn; i pak jde o Actions.
+
+Lokálně bez clusteru:
+
+```sh
+python3 scripts/test-access-check.py
+python3 scripts/test-resolve-statefulset-pod.py
+bash -n scripts/ci-access-check.sh
+```

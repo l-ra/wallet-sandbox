@@ -34,3 +34,6 @@ PVC eudiplo-data je Bound. Rollout deployment eudiplo-api a eudiplo-web prošel.
 Ověření v workflow selhalo: Ingress eudiplo zatím nemá adresu. DNS vůči Ingress, HTTPS, přihlášení root klienta a kontrola po restartu ve workflow neproběhly.
 Mimo workflow veřejné HTTPS vrátilo 200 na UI, /health, /api/docs a /docs; anonymní GET /api/tenant vrátil 401. Certifikáty Let's Encrypt jsou vystavené zvlášť pro eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu.
 Přihlášení root klienta, založení testovacího tenantu, restart gateway a záloha se v tomto běhu neověřovaly. Tajné hodnoty se nevypsaly.
+Znovu ověřeno veřejné DNS a HTTPS: hosty eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu jsou CNAME na hamp.r73.info s adresou 188.245.185.250. UI, /health, /api/docs a /docs vracejí 200; anonymní GET /api/tenant vrací 401. Certifikáty Let's Encrypt platí zvlášť pro každý host.
+Předchozí helm-install 51093315142 spadl, protože Ingress eudiplo ještě neměl adresu. Veřejné HTTPS přitom už odpovídalo. Clusterový stav release default a adresu Ingress z této relace nelze číst; ověří je Access check v PR.
+Kontrola ve workflow teď na adresu Ingress eudiplo čeká až 5 minut. helm-install se znovu nespouští, protože ověření restartuje gateway a k restartu, tenantu ani záloze není rozhodnutí. Cíl se z této revize nemění.

@@ -32,13 +32,15 @@ kubectl -n "$namespace" wait --for=condition=Ready "certificate/${api_tls_secret
 kubectl -n "$namespace" wait --for=condition=Ready "certificate/${web_tls_secret}" --timeout=10m
 printf 'PVC je Bound, oba Deploymenty jsou dostupné a certifikáty pro jednotlivé hosty jsou Ready.\n'
 
+printf 'Čekám na adresu Ingress eudiplo.\n'
 ingress_ips=
-for attempt in 1 2 3 4 5 6 7 8 9 10; do
+for attempt in $(seq 1 50); do
   ingress_ips=$(kubectl -n "$namespace" get ingress eudiplo -o jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{"\n"}{.hostname}{"\n"}{end}' | awk 'NF' | sort -u)
   [[ -n $ingress_ips ]] && break
   sleep 6
 done
 [[ -n $ingress_ips ]] || fail 'Ingress eudiplo zatím nemá adresu.'
+printf 'Ingress eudiplo má adresu.\n'
 
 resolved_ingress_ips=()
 while IFS= read -r item; do

@@ -110,6 +110,7 @@ need_can_i create deployments.apps
 need_can_i create services
 need_can_i create persistentvolumeclaims
 need_can_i create ingresses.networking.k8s.io
+need_can_i get ingresses.networking.k8s.io
 if ! kubectl auth can-i get ingressclasses | grep -qx yes; then
   fail 'KUBECONFIG nemá oprávnění get ingressclasses.'
 fi
@@ -120,6 +121,27 @@ if ! kubectl get clusterissuer letsencrypt-issuer >/dev/null 2>&1; then
   fail 'ClusterIssuer letsencrypt-issuer není dostupný.'
 fi
 printf 'Oprávnění Kubernetes pro namespace edw-sbx a Ingress/TLS předpoklady jsou v pořádku.\n'
+
+if command -v helm >/dev/null; then
+  if helm status default --namespace edw-sbx >/dev/null 2>&1; then
+    helm status default --namespace edw-sbx | awk '/^NAME:|^LAST DEPLOYED:|^NAMESPACE:|^STATUS:|^REVISION:/'
+  else
+    printf 'Helm release default v namespace edw-sbx zatím není.\n'
+  fi
+else
+  printf 'Helm není k dispozici; stav release default se neověřil.\n'
+fi
+
+if kubectl -n edw-sbx get ingress eudiplo >/dev/null 2>&1; then
+  ingress_addr=$(kubectl -n edw-sbx get ingress eudiplo -o jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{" "}{.hostname}{" "}{end}' | awk '{$1=$1; print}')
+  if [[ -n $ingress_addr ]]; then
+    printf 'Ingress eudiplo má adresu: %s\n' "$ingress_addr"
+  else
+    printf 'Ingress eudiplo zatím nemá adresu ve status.loadBalancer.\n'
+  fi
+else
+  printf 'Ingress eudiplo v namespace edw-sbx zatím není.\n'
+fi
 
 ssh_opts=(-i "$ssh_key_path" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
 if ! ssh "${ssh_opts[@]}" -- "${TARGET_SERVER_USER}@${TARGET_SERVER_HOST}" true >/dev/null 2>"$workdir/ssh.err"; then

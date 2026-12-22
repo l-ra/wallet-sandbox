@@ -16,3 +16,4 @@ Access check na PR s výpisem EUDIPLO doběhl úspěšně. Release default v edw
 Kontrola přístupů odmítne MariaDB grant s escapovaným vzorem wallet_sandbox_ a vyžaduje GRANT OPTION na wallet_sandbox_%. Cíl se z této revize neměnil a tajné hodnoty se nevypsaly.
 Access check na PR #41 rozpoznal na cíli escapovaný MariaDB grant a skončil chybou; Helm lint prošel. Služby se nenasazovaly a tajné hodnoty se nevypsaly.
 Na pull requestu kontrola nesoulad MariaDB grantu jen vypíše, aby neopravený cíl neblokoval PR. Na main a při ručním spuštění stejný nesoulad kontrolu ukončí. Grant se z této revize znovu neaplikoval.
+Access check na PR #41 na revizi 7e3b13c doběhl úspěšně. MariaDB grant na cíli je stále escapovaný; kontrola to vypsala jako WARN a neselhala. Helm lint prošel. Služby se nenasazovaly a tajné hodnoty se nevypsaly.

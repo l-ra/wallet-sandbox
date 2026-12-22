@@ -39,13 +39,15 @@ expect_ok() {
 expect_ok "https://${host}/"
 expect_ok "https://${host}/lote-signer.pem"
 curl --silent --show-error --fail --max-time 30 "https://${host}/lote-signer.pem" >"$workdir/lote-signer.pem"
+# OpenSSL 3 neumí číst veřejný klíč z PEM certifikátu přes dgst -verify.
+openssl x509 -in "$workdir/lote-signer.pem" -pubkey -noout -out "$workdir/lote-signer.pub.pem"
 
 for file in PIDProviders.jwt WRPACProviders.jwt WRPRCProviders.jwt WalletProviders.jwt PubEAAProviders.jwt; do
   expect_ok "https://${host}/${file}"
   curl --silent --show-error --fail --max-time 30 "https://${host}/${file}" >"$workdir/$file"
-  python3 - "$workdir/$file" "$workdir/lote-signer.pem" <<'PY'
+  python3 - "$workdir/$file" "$workdir/lote-signer.pub.pem" <<'PY'
 import base64, json, pathlib, subprocess, sys, tempfile
-jwt_path, cert_path = sys.argv[1:]
+jwt_path, pubkey_path = sys.argv[1:]
 jws = pathlib.Path(jwt_path).read_text().strip()
 parts = jws.split(".")
 if len(parts) != 3:
@@ -57,7 +59,7 @@ payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=="))
 info = payload["LoTE"]["ListAndSchemeInformation"]
 if not info.get("LoTESequenceNumber") or not info.get("NextUpdate"):
     raise SystemExit(f"{jwt_path} nemá číslo vydání nebo NextUpdate.")
-# Podpis ověří openssl přes veřejný klíč podepisovatele.
+# Podpis ověří openssl přes veřejný klíč vytažený z certifikátu podepisovatele.
 sig = base64.urlsafe_b64decode(parts[2] + "==")
 # Převod IEEE P1363 na DER pro openssl.
 if len(sig) != 64:
@@ -74,7 +76,7 @@ der = b"\x30" + bytes([len(body)]) + body
 with tempfile.NamedTemporaryFile() as sigfile, tempfile.NamedTemporaryFile() as datafile:
     sigfile.write(der); sigfile.flush()
     datafile.write(f"{parts[0]}.{parts[1]}".encode()); datafile.flush()
-    subprocess.check_call(["openssl", "dgst", "-sha256", "-verify", cert_path, "-signature", sigfile.name, datafile.name], stdout=subprocess.DEVNULL)
+    subprocess.check_call(["openssl", "dgst", "-sha256", "-verify", pubkey_path, "-signature", sigfile.name, datafile.name], stdout=subprocess.DEVNULL)
 print(f"{jwt_path} má platný podpis a použitelné údaje vydání.")
 PY
 done

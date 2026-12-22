@@ -57,4 +57,14 @@ keytool -list -keystore "$workdir/truststore.jks" -storepass "$pass" | grep -q w
 openssl x509 -in "$PKI_DIR/public/pid-access.crt" -noout -text | grep -q 'DNS:pid.sandbox.walletmap.eu'
 openssl x509 -in "$PKI_DIR/public/rp-verifier-access.crt" -noout -text | grep -q 'DNS:rp-verifier.sandbox.walletmap.eu'
 
+# OpenSSL 3 ověří podpis jen proti veřejnému klíči vytaženému z certifikátu.
+openssl x509 -in "$PKI_DIR/public/lote-signer.pem" -pubkey -noout -out "$workdir/lote-signer.pub.pem"
+grep -q 'BEGIN PUBLIC KEY' "$workdir/lote-signer.pub.pem"
+printf 'lote-verify' >"$workdir/lote-verify.txt"
+openssl dgst -sha256 -sign "$PKI_DIR/private/lote-signer.key" -out "$workdir/lote-verify.sig" "$workdir/lote-verify.txt"
+openssl dgst -sha256 -verify "$workdir/lote-signer.pub.pem" -signature "$workdir/lote-verify.sig" "$workdir/lote-verify.txt" >/dev/null
+bash -n scripts/ci-pki-verify.sh
+bash -n scripts/ci-pki-lote.sh
+bash -n scripts/ci-rollout-diagnose.sh
+
 printf 'Lokální PKI a LoTE prošly.\n'

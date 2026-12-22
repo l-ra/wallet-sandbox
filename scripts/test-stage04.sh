@@ -78,6 +78,8 @@ rendered_tv=$(helm template trust-validator trust-validator --namespace edw-sbx)
 grep -q 'TRUST_VALIDATOR_DSS_CACHE_LOCATION' <<<"$rendered_tv"
 grep -q '/tmp/dss-cache' <<<"$rendered_tv"
 grep -q 'path: /actuator/health' <<<"$rendered_tv"
+bash -n scripts/ci-stage04.sh
+bash -n scripts/ci-rollout-diagnose.sh
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm.json' <<<"$rendered"

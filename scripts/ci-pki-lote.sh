@@ -157,5 +157,8 @@ else
 fi
 
 helm upgrade --install trust-validator trust-validator --namespace "$namespace"
-kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m
+if ! kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/trust-validator || true
+  fail 'Rollout Trust Validatoru selhal. Stav a ne-tajné logy jsou výše.'
+fi
 printf 'PKI a LoTE jsou připravené k ověření HTTPS. Cílové ověření provede další krok workflow.\n'

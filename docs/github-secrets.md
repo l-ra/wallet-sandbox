@@ -2,7 +2,17 @@
 
 Tajné hodnoty do tohoto souboru, do Gitu, do PR ani do logů nepatří. Níže jsou jen **názvy** secretů, které skripty a workflow očekávají.
 
-Nastavení secretů: `scripts/gh-secrets-setup.sh` (všechny očekávané názvy secretů i variables) nebo `scripts/gh-secret-set.sh NÁZEV` (jeden secret). Nastavení jedné variable: `scripts/gh-variable-set.sh NÁZEV`. Hodnota se bere ze stejnojmenné proměnné prostředí, jinak z výzvy. Secret se čte bez echa. Skripty hodnotu nevypisují a nedávají ji na příkazovou řádku.
+Společné předání existujících secrets a databázových variables:
+`python3 scripts/local-gh-secrets.py upload --repo OWNER/REPO`.
+Výchozí vstupy jsou soukromé `~/.config/wallet-sandbox/all.env` (secrets) a
+`~/.config/wallet-sandbox/bootstrap-config.json` (variables); oba s právy `0600`.
+Nejprve přidejte `--dry-run` pro lokální validaci obou souborů a výpis pouze názvů.
+Lze použít vlastní cesty přes `--env` a `--config`. Příkaz lokální hodnoty nemění,
+v GitHubu přepisuje stejnojmenné položky, nic automaticky nemaže a nespouští workflow.
+Při částečném selhání opakujte se stejnými soubory; zápis není atomický.
+Podrobnosti jsou v [lokálním runbooku](local-bootstrap-runbook.md).
+
+Ruční nastavení secretů: `scripts/gh-secrets-setup.sh` (všechny očekávané názvy secretů i variables) nebo `scripts/gh-secret-set.sh NÁZEV` (jeden secret). Nastavení jedné variable: `scripts/gh-variable-set.sh NÁZEV`. Hodnota se bere ze stejnojmenné proměnné prostředí, jinak z výzvy. Secret se čte bez echa. Skripty hodnotu nevypisují a nedávají ji na příkazovou řádku.
 
 Před prvním zásahem na cíl požádejte uživatele o přístup k cílovému serveru. Souřadnice a přihlašovací údaje pak uložte jako GitHub secrets. Výjimkou je výslovně odsouhlasený lokální databázový bootstrap: dočasný soukromý env mimo checkout podle [database-bootstrap.md](database-bootstrap.md) a pravidel v `AGENTS.md`.
 
@@ -39,7 +49,9 @@ Tyto názvy nejsou secrety. Workflow je čte jako repository variables. Hodnoty 
 | `MARIADB_CONTAINER` | Kontejner v podu MariaDB, ve kterém je `mariadb`. |
 | `MARIADB_ACCOUNT_HOST` | Host účtu MariaDB pro připojení z podů sandboxu. |
 
-Nastavení, dokud variables v GitHubu nejsou:
+Společný `local-gh-secrets.py upload` nastaví všech sedm variables z potvrzené
+konfigurace, bez ručního přepisování hodnot. Nepatří do `all.env`, aby se
+neodesílaly jako secrets. Alternativní ruční nastavení:
 
 ```sh
 scripts/gh-variable-set.sh POSTGRES_NAMESPACE
@@ -48,6 +60,7 @@ scripts/gh-variable-set.sh POSTGRES_CONTAINER
 scripts/gh-variable-set.sh MARIADB_NAMESPACE
 scripts/gh-variable-set.sh MARIADB_STATEFULSET
 scripts/gh-variable-set.sh MARIADB_CONTAINER
+scripts/gh-variable-set.sh MARIADB_ACCOUNT_HOST
 ```
 
 Nebo najednou přes `scripts/gh-secrets-setup.sh`, pokud jsou stejnojmenné proměnné prostředí nastavené. Bez nich a bez terminálu skript název přeskočí. Do Gitu hodnoty variables nepatří.
@@ -69,9 +82,10 @@ vypíše StatefulSety a jejich pody, připraví soukromý env s deploy přístup
 potvrzení operátorem zavolá stejné SQL. Administrátorské údaje se neukládají.
 Předání deploy přístupů z lokálního env zajišťuje oddělený
 `scripts/local-gh-secrets.py`: `prepare` vytvoří soukromý `all.env` včetně obsahu
-kubeconfigu, `upload --repo OWNER/REPO --dry-run` ověří názvy a
-`upload --repo OWNER/REPO` předá hodnoty do `gh` přes stdin. Administrátorské
-klíče odmítá. Úplný postup, opakování a omezení popisuje
+kubeconfigu, `upload --repo OWNER/REPO --dry-run` ověří oba vstupy a názvy a
+`upload --repo OWNER/REPO` předá secrets z `all.env` i variables z
+`bootstrap-config.json` do `gh` přes stdin. Administrátorské klíče v `all.env`
+odmítá a hodnoty obou lokálních souborů zachovává. Úplný postup, opakování a omezení popisuje
 [lokální runbook](local-bootstrap-runbook.md). Nepoužívat `source all.env`.
 
 ## Databáze na cílovém serveru

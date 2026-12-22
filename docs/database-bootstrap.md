@@ -192,7 +192,10 @@ Do `database-bootstrap/worklogu.txt` zapište revizi, odsouhlasený rozsah, výs
 a neprovedené kontroly, bez hesel. Po ověření lze hosty/porty a deploy přístupy
 předat do odpovídajících GitHub secrets podle
 [lokálního runbooku](local-bootstrap-runbook.md): `scripts/local-gh-secrets.py`
-připraví soukromý `all.env` a odděleným příkazem jej předá přes stdin do `gh`.
+připraví soukromý `all.env` a příkazem `upload --repo OWNER/REPO` společně předá
+secrets z `all.env` i sedm databázových variables z `bootstrap-config.json`
+přes stdin do `gh`. Před prvním zápisem ověří oba vstupy; pro lokální kontrolu
+bez zápisu slouží stejný příkaz s `--dry-run`.
 Samotný `local-bootstrap-db-deploy.py` do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
 rozhodne operátor až po předání přístupů; automaticky se nemaže.
 

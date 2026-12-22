@@ -5,7 +5,8 @@ Zadání: [issue #14](https://github.com/l-ra/wallet-sandbox/issues/14), návazn
 
 Cíl: opakovatelně připravit deploy účty, zachovat jejich hesla v soukromém
 `~/.config/wallet-sandbox/bootstrap.env`, vytvořit `~/.config/wallet-sandbox/all.env`
-a předat jeho hodnoty do zvoleného GitHub repozitáře. Další nasazování aplikací
+a jedním příkazem předat jeho secrets i databázové variables z
+`bootstrap-config.json` do zvoleného GitHub repozitáře. Další nasazování aplikací
 probíhá jen přes Actions. Tento postup sám instalaci nespouští.
 
 ## Co je doloženo a co ne
@@ -162,15 +163,23 @@ substituce příkazů ani čtení souboru z cesty uvedené jako hodnota secretu.
 U starého ručně vytvořeného env skript bezpečně odmítne nevyhovující formát;
 není dovoleno jej místo toho spouštět přes `source`.
 
-## 4. Kontrola názvů a předání do GitHubu
+## 4. Kontrola názvů a společné předání secrets i variables
 
-Operátor nejprve provede lokální validaci (vypíše pouze názvy, ne hodnoty):
+`upload` čte secrets z `~/.config/wallet-sandbox/all.env` a sedm databázových
+variables (namespace, StatefulSet a kontejner obou enginů a `MARIADB_ACCOUNT_HOST`)
+z `~/.config/wallet-sandbox/bootstrap-config.json`. Oba soubory musí mít `0600`,
+být běžné soubory vlastněné aktuálním uživatelem, nikoli symlinky. Konfigurace musí
+odpovídat aktuálnímu schématu se StatefulSety; staré klíče `*_POD` nejsou přípustné.
+Existující lokální hodnoty ani hesla se nemění a `prepare` se znovu nespouští.
+
+Operátor nejprve provede lokální validaci obou souborů (vypíše pouze názvy
+secrets a variables, ne hodnoty; nevolá GitHub ani cluster):
 
 ```sh
 python3 scripts/local-gh-secrets.py upload --repo l-ra/wallet-sandbox --dry-run
 ```
 
-Tento krok ověřuje formát, vlastníka, `0600` a povolené/povinné klíče, nikoli
+Tento krok ověřuje formát, vlastníka, `0600` a povolené/povinné klíče obou souborů, nikoli
 platnost přístupů, obsah kubeconfigu nebo přihlášení do GitHubu. U staršího
 `all.env` musí operátor zajistit, že `KUBECONFIG` obsahuje skutečnou konfiguraci,
 ne cestu. Nepřikládá soubor agentovi k posouzení.
@@ -180,19 +189,28 @@ Na výslovný pokyn operátora:
 ```sh
 python3 scripts/local-gh-secrets.py upload --repo l-ra/wallet-sandbox
 gh secret list --repo l-ra/wallet-sandbox
+gh variable list --repo l-ra/wallet-sandbox --json name --jq '.[].name'
 ```
 
-Každá hodnota jde přes stdin do `gh secret set`, nikdy jako argument příkazu.
-Nevypisují se hodnoty ani stderr podprocesů. Vypisují se jen názvy nastavených
-secretů. Nahrání přepisuje stejnojmenné repository secrets a není atomické;
-při selhání opakujte se stejným env. `local-gh-secrets.py` GitHub variables nenastavuje. Variables
-`POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`,
-`MARIADB_NAMESPACE`, `MARIADB_STATEFULSET` a `MARIADB_CONTAINER` nastaví
-operátor přes `scripts/gh-variable-set.sh` nebo `scripts/gh-secrets-setup.sh`
-podle [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze).
+Oba soubory se celé validují před prvním zápisem. Nejprve se nahrají secrets,
+potom variables; každá hodnota jde přes stdin do `gh secret set` nebo
+`gh variable set`, nikdy jako argument příkazu. Nevypisují se hodnoty ani stderr
+podprocesů, jen druh a názvy nastavených položek. Nahrání přepisuje stejnojmenné
+repository secrets i variables a není atomické; při selhání se zastaví a opakuje
+se celý příkaz se stejnými dvěma soubory. Již zapsané položky se nevracejí zpět.
+Chybějící volitelné secrets ani staré položky v GitHubu automaticky nemaže.
 Názvy StatefulSetů se neodhadují. Environment secrets se nenastavují a workflow
-se samo nespouští. Chybějící volitelné secrets nemaže ani nenastavuje.
-Jiný soubor lze vybrat pomocí `--env /bezpecna/cesta/all.env`.
+se samo nespouští. Ruční alternativou zůstávají `scripts/gh-variable-set.sh`
+a `scripts/gh-secrets-setup.sh` podle
+[github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze).
+
+Jiné vstupní soubory lze vybrat společně:
+
+```sh
+python3 scripts/local-gh-secrets.py upload --repo l-ra/wallet-sandbox \
+  --env /bezpecna/cesta/all.env \
+  --config /bezpecna/cesta/bootstrap-config.json --dry-run
+```
 
 Pro běžná nasazení není třeba do GitHubu ukládat SQL administrátorské účty:
 první bootstrap už proběhl lokálně. Pro případný samostatný bootstrap přes
@@ -219,8 +237,9 @@ git diff --check
 
 Akceptace automatizace: zachování deploy hesel, explicitní kontext při lokálním
 exportu kubeconfigu, víceřádkové hodnoty, odmítnutí přepisu/symlinku a chybných
-práv, zákaz administrátorských klíčů, hodnoty pouze přes stdin a opakování
-částečného předání. Testy používají náhrady podprocesů, ne skutečné přístupy.
+práv, zákaz administrátorských klíčů, validace obou vstupů před zápisem, oddělení
+secrets od sedmi variables, hodnoty pouze přes stdin a opakování částečného
+předání včetně selhání během zápisu variables. Testy používají náhrady podprocesů, ne skutečné přístupy.
 Skutečné granty, přihlášení deploy účtů, vytvoření testovací databáze a aplikační
 konektivita vyžadují zvláštní schválenou provozní akceptaci; nejsou součástí tohoto
 lokálního předání secrets.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Připraví soukromý all.env nebo předá jeho hodnoty do GitHub secrets bez source."""
+"""Připraví all.env nebo předá secrets i variables do GitHubu bez source."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shlex
@@ -14,15 +15,26 @@ CORE = {'KUBECONFIG'} | {f'{engine}_{key}' for engine in ('POSTGRES', 'MARIADB')
 EXTRA = {'TARGET_SERVER_HOST', 'TARGET_SERVER_USER', 'TARGET_SERVER_SSH_KEY',
          'EUDIPLO_MASTER_SECRET', 'EUDIPLO_AUTH_CLIENT_ID', 'EUDIPLO_AUTH_CLIENT_SECRET'}
 
+VARIABLES = {'MARIADB_ACCOUNT_HOST'} | {
+    f'{engine}_{key}' for engine in ('POSTGRES', 'MARIADB')
+    for key in ('NAMESPACE', 'STATEFULSET', 'CONTAINER')}
+CONFIG_KEYS = VARIABLES | {'KUBECONFIG', 'BOOTSTRAP_CONTEXT'} | {
+    f'{engine}_{key}' for engine in ('POSTGRES', 'MARIADB')
+    for key in ('HOST', 'PORT')}
 
-def load(path):
+
+def private_read(path):
     fd = os.open(path.expanduser(), os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd) as stream:
         info = os.fstat(stream.fileno())
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
                 or stat.S_IMODE(info.st_mode) != 0o600):
             raise ValueError('Soubor musí mít vlastníka aktuálního uživatele a práva 0600.')
-        tokens = shlex.split(stream.read(), comments=True)
+        return stream.read()
+
+
+def load(path):
+    tokens = shlex.split(private_read(path), comments=True)
     values = {}
     for token in tokens:
         if token == 'export':
@@ -69,21 +81,44 @@ def prepare(args):
     print('Soukromý all.env vytvořen; deploy hesla zůstala beze změny.')
 
 
+def config_pairs(pairs):
+    values = {}
+    for key, value in pairs:
+        if key in values:
+            raise ValueError('Duplicitní klíč konfigurace.')
+        values[key] = value
+    return values
+
+
+def load_variables(path):
+    config = json.loads(private_read(path), object_pairs_hook=config_pairs)
+    if (not isinstance(config, dict) or set(config) != CONFIG_KEYS
+            or any(not isinstance(value, str) or not value.strip()
+                   or any(char in value for char in ('\n', '\r', '\0'))
+                   for value in config.values())):
+        raise ValueError('Konfigurace neodpovídá aktuálnímu schématu bootstrapu.')
+    return {key: config[key] for key in VARIABLES}
+
+
 def upload(args):
     values = load(args.env)
     if not CORE <= values.keys() or not values.keys() <= CORE | EXTRA:
         raise ValueError('Chybějící nebo nepovolené klíče; administrátorské údaje se nenahrávají.')
+    variables = load_variables(args.config)
+    groups = (('secret', values), ('variable', variables))
     if args.dry_run:
-        print('Vybrané názvy (bez hodnot):')
-        print('\n'.join(sorted(values)))
+        for kind, selected in groups:
+            print(f'Vybrané názvy {kind} (bez hodnot):')
+            print('\n'.join(sorted(selected)))
         return
-    # Veškerá lokální validace proběhla před prvním zápisem. GH není atomické.
-    for key, value in sorted(values.items()):
-        result = subprocess.run(['gh', 'secret', 'set', key, '--repo', args.repo],
-                                input=value, text=True, capture_output=True)
-        if result.returncode:
-            raise ValueError('Nahrání selhalo; opakujte se stejným env.')
-        print('Nastaveno:', key)
+    # Oba soubory jsou ověřené před prvním zápisem. GH není atomické.
+    for kind, selected in groups:
+        for key, value in sorted(selected.items()):
+            result = subprocess.run(['gh', kind, 'set', key, '--repo', args.repo],
+                                    input=value, text=True, capture_output=True)
+            if result.returncode:
+                raise ValueError('Nahrání selhalo; opakujte se stejnými soubory.')
+            print(f'Nastaveno {kind}:', key)
 
 
 def main():
@@ -95,6 +130,8 @@ def main():
     preparation.add_argument('--env', type=Path, default=DEFAULT_DIR / 'all.env')
     uploading = sub.add_parser('upload')
     uploading.add_argument('--env', type=Path, default=DEFAULT_DIR / 'all.env')
+    uploading.add_argument('--config', type=Path, default=DEFAULT_DIR / 'bootstrap-config.json',
+                           help='Soukromá konfigurace s databázovými variables.')
     uploading.add_argument('--repo', required=True)
     uploading.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
@@ -103,7 +140,7 @@ def main():
     except (ValueError, OSError, KeyError):
         # Výjimka ani stderr podprocesu se nevypisují: mohou obsahovat tajné hodnoty.
         print('Operace nedokončena: ověřte formát, klíče, práva 0600, nástroje a přístup. '
-              'Existující env nepřepisujte; při částečném nahrání použijte stejný soubor.',
+              'Existující soubory nepřepisujte; při částečném nahrání použijte stejné soubory.',
               file=sys.stderr)
         return 1
     return 0

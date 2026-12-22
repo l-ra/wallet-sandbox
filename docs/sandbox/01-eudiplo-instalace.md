@@ -25,12 +25,14 @@ EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a veřejně dostupné 
 
 DNS `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info` (`188.245.185.250`). HTTP přesměruje na HTTPS. Veřejné HTTPS vrací 200 na UI, `/health`, `/api/docs` a `/docs`. Anonymní `GET /api/tenant` vrací 401. Certifikáty Let's Encrypt platí zvlášť pro každý host.
 
-Workflow [Helm install 51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142) release `default` nainstalovalo. PVC bylo Bound, rollout obou Deploymentů prošel a certifikáty byly Ready. Ověření spadlo, protože čekalo na adresu Ingress `eudiplo`. Infrastruktura adresu ve `status.loadBalancer` nenastavuje. Kontrola proto ověřuje veřejné HTTPS requesty na hostname a na adresu Ingress nečeká. Access check potvrdil release `default` ve stavu `deployed`, revision 1. Testovací tenant `sandbox`, restart gateway a záloha jdou workflow `eudiplo-accept.yaml`.
+Workflow [Helm install 51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142) release `default` nainstalovalo. PVC bylo Bound, rollout obou Deploymentů prošel a certifikáty byly Ready. Ověření spadlo, protože čekalo na adresu Ingress `eudiplo`. Infrastruktura adresu ve `status.loadBalancer` nenastavuje. Kontrola proto ověřuje veřejné HTTPS requesty na hostname a na adresu Ingress nečeká. Access check potvrdil release `default` ve stavu `deployed`, revision 1.
+
+Workflow [EUDIPLO accept 51111639082](https://github.com/l-ra/wallet-sandbox/actions/runs/51111639082) z `main` založilo tenant `sandbox` a klienta `sandbox-admin`. Client Secret je v Kubernetes Secretu `eudiplo-sandbox-tenant`; hodnota se nevypisuje. Restart gateway prošel. Po restartu HTTPS znovu vrátilo 200 a tenant zůstal dostupný. Záloha selhala, protože `/app/data/uploads` na PVC ještě neexistuje. SQLite a `MASTER_SECRET` se na cílový server nezkopírovaly.
 
 ## Akceptace
 
 - UI, `/health`, `/api/docs` a `/docs` odpovídají přes `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
 - Anonymní požadavek na správu tenantů je odmítnut. Root klient se přihlásí a lze založit testovací tenant.
-- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Záloha a postup obnovy nové instance jsou zdokumentované.
+- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Tenant `sandbox` a restart jsou ověřené. Záloha ještě na cílovém serveru není; skript ji zopakuje po opravě chybějícího adresáře `uploads`. Postup obnovy nové instance je zdokumentovaný.
 
 [Postup nasazení EUDIPLO](../../eudiplo/readme.md)

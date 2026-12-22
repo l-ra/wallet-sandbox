@@ -240,7 +240,7 @@ PY
 }
 
 backup_instance() {
-  local stamp backup_root remote_dir pod
+  local stamp backup_root remote_dir pod members
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   backup_root='wallet-sandbox/backups/eudiplo'
   remote_dir="${backup_root}/${stamp}"
@@ -248,9 +248,18 @@ backup_instance() {
   [[ -n $pod ]] || fail 'Pod gateway EUDIPLO není dostupný.'
 
   mkdir -p "$workdir/backup"
-  kubectl -n "$namespace" exec "$pod" -c api -- tar -C /app/data -cf - service.db uploads >"$workdir/backup/eudiplo-data.tar"
+  # EUDIPLO vytvoří /app/data/uploads až při prvním nahrání. service.db musí být vždy.
+  members=(service.db)
+  if kubectl -n "$namespace" exec "$pod" -c api -- tar -C /app/data -cf /dev/null uploads >/dev/null 2>&1; then
+    members+=(uploads)
+    printf 'Adresář uploads na PVC existuje a půjde do zálohy.\n'
+  else
+    printf 'Adresář uploads na PVC zatím není; záloha obsahuje SQLite.\n'
+  fi
+  kubectl -n "$namespace" exec "$pod" -c api -- tar -C /app/data -cf - "${members[@]}" >"$workdir/backup/eudiplo-data.tar"
   kubectl -n "$namespace" get secret eudiplo-env -o jsonpath='{.data.MASTER_SECRET}' | base64 -d >"$workdir/backup/MASTER_SECRET"
   [[ -s $workdir/backup/eudiplo-data.tar ]] || fail 'Záloha SQLite a uploads je prázdná.'
+  tar -tf "$workdir/backup/eudiplo-data.tar" | grep -qx 'service.db' || fail 'V záloze chybí service.db.'
   [[ -s $workdir/backup/MASTER_SECRET ]] || fail 'MASTER_SECRET v záloze chybí. Hodnota se nevypisuje.'
   chmod 600 "$workdir/backup/MASTER_SECRET" "$workdir/backup/eudiplo-data.tar"
 

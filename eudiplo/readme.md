@@ -40,6 +40,7 @@ helm lint eudiplo
 helm template default eudiplo --namespace edw-sbx >/dev/null
 bash scripts/helm-lint.sh eudiplo default edw-sbx
 bash -n scripts/ci-eudiplo-verify.sh
+bash -n scripts/ci-eudiplo-accept.sh
 ```
 
 Instalaci nebo upgrade spouští ruční workflow `.github/workflows/helm-install.yaml` s chartem `eudiplo`, release `default` a namespace `edw-sbx`. Bez GitHub secret `KUBECONFIG` se cluster nemění. Workflow před instalací připraví chybějící Secret `eudiplo-env` z GitHub secrets `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a `EUDIPLO_AUTH_CLIENT_SECRET`. Existující Secret nemění. Po instalaci počká na PVC, rollout obou Deploymentů a Ready certifikáty a ověří veřejné HTTPS requesty, odmítnutí anonymní správy tenantů a přihlášení root klienta. Na adresu Ingress nečeká. Tajné hodnoty nevypisuje.
@@ -52,9 +53,9 @@ Nová instance neobnovuje tenanty, SQLite ani `MASTER_SECRET` z předchozí inst
 
 ## Záloha a obnova
 
-Záloha patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` a `MASTER_SECRET` ze Secretu `eudiplo-env`. Umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
+Záloha patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` pokud adresář na PVC už existuje, a `MASTER_SECRET` ze Secretu `eudiplo-env`. EUDIPLO adresář `uploads` vytvoří až při prvním nahrání. Umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
 
-Zálohu spouští workflow `eudiplo-accept.yaml`: zkopíruje data z PVC a `MASTER_SECRET` ze Secretu. Obnova zatím není automatizovaná: při obnově by gateway zastavila, data i `MASTER_SECRET` vrátila a gateway znovu spustila. Agent zálohu ze své relace na cíl nekopíruje.
+Zálohu spouští workflow `eudiplo-accept.yaml`: zkopíruje `service.db` z PVC, `uploads` jen pokud adresář existuje, a `MASTER_SECRET` ze Secretu. Obnova zatím není automatizovaná: při obnově by gateway zastavila, data i `MASTER_SECRET` vrátila a gateway znovu spustila. Agent zálohu ze své relace na cíl nekopíruje.
 
 ## První přihlášení
 
@@ -75,4 +76,4 @@ Bootstrap ukládá `MASTER_SECRET`, `AUTH_CLIENT_ID` a `AUTH_CLIENT_SECRET` jen 
 
 - Web a `/health` musí přes HTTPS vrátit 200; anonymní `GET /api/tenant` musí vrátit 401. Po získání tokenu z `POST /api/oauth2/token` musí autorizovaný `GET /api/tenant` jako root uspět.
 - S testovacím tenantem a syntetickými údaji připravte zkušební doklad, přijměte jej v testovací peněžence, potom jej prezentujte zpět a ověřte výsledek relace. Viz [First credential](https://docs.eudiplo.dev/cookbooks/first-credential/) a [First presentation](https://docs.eudiplo.dev/cookbooks/first-presentation/).
-- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověří `helm-install.yaml`. Testovací tenant `sandbox`, restart gateway a záloha ověří `eudiplo-accept.yaml`. Test s peněženkou zatím neproběhl.
+- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověřil `helm-install.yaml`. Workflow `eudiplo-accept.yaml` založilo tenant `sandbox` a restartovalo gateway. Záloha v běhu [51111639082](https://github.com/l-ra/wallet-sandbox/actions/runs/51111639082) selhala, protože adresář `uploads` na PVC ještě není. Test s peněženkou zatím neproběhl.

@@ -13,3 +13,6 @@ Na žádost uživatele vyzvednut počáteční Client Secret pro eudiplo-admin; 
 Prověřena interoperabilita s EU Reference Wallet: dokumentace Android/iOS Demo/Dev omezuje zdroje nabídek a používá vývojové LoTE. EUDIPLO v11.2.0 dokumentuje externí access certifikáty, důvěru ve wallet attestations a konfiguraci OID4VCI/OID4VP. Ověřen veřejný /health; bez změn v clusteru.
 Prověřen německý EUDI Wallet Ecosystem Sandbox: přihláška, kick-off, přístup ke Closed Beta a Sandbox Registrar; zahraniční účastníci mohou testovat interoperabilitu. Nebyla odeslána přihláška ani měněn cluster.
 Prověřeny veřejné informace k ELSTER a CGI Deutschland: CGI uvádí Handelsregister AG Stuttgart HRA 732235; registrace ani existence firemního ELSTER certifikátu veřejně neověřena.
+Předchozí instalace EUDIPLO na hostech eudiplo.apps2.r73.info a eudiplo-api.apps2.r73.info už podle zadání neběží a v této revizi se neověřuje ani nepřesouvá.
+Chart, values a dokumentace v Gitu se upravují na nové nasazení v namespace edw-sbx s hosty eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu; release default v tomto namespace nekoliduje s názvem chartu.
+Cluster ani server se v této revizi nemění; nové nasazení, DNS, TLS ani Secret na cíli se nevytvářejí.

@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "$0")"
 kube=(kubectl --cache-dir "$PWD/.cache/kube")
-namespace=eudiplo
+namespace=edw-sbx
 secret=eudiplo-env
 
 if [[ -z $("${kube[@]}" get namespace "$namespace" --ignore-not-found -o name) ]]; then

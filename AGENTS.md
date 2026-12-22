@@ -29,7 +29,7 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 
 - Instalace do Kubernetes jdou přes Helm.
 - Vzor clusterové infrastruktury je `eudiplo/`: chart, `values.yaml`, namespace, release, Ingress, PVC, odkazy na Kubernetes Secrets, `helm lint` a `helm template` před instalací.
-- Nové služby dostanou chart po vzoru `eudiplo/`. Společné veřejné adresy jsou v `docs/plan.md`.
+- Nové služby dostanou chart po vzoru `eudiplo/`. Společné veřejné adresy jsou v `docs/plan.md`. Sandboxové služby patří do namespace `edw-sbx`.
 - Helm values obsahují parametry připojení a názvy Kubernetes Secrets. Tajné hodnoty do values, chartu ani Gitu nepatří.
 - Před instalací nebo upgradem: lint a render chartu. Instalaci na cíl spouští jen GitHub Actions.
 

@@ -5,11 +5,11 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | Soubor | Účel |
 | --- | --- |
 | `ci-bootstrap-db-deploy.sh` | Zakládá nebo sjednocuje deploy účty `wallet_sandbox_deploy` v PostgreSQL a MariaDB; běží v Actions nebo přes schválený lokální bootstrap. |
-| `ci-eudiplo-secret.sh` | V Actions připraví namespace `eudiplo` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |
+| `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |
 | `ci-require-kubeconfig.sh` | V Actions uloží kubeconfig do soukromého souboru a nastaví výstup `ready`; bez konfigurace umožní přeskočit zásah do clusteru. |
 | `gh-secret-set.sh` | Nastaví jeden GitHub secret přes `gh`; hodnotu načte z prostředí nebo skrytého vstupu a nevypisuje ji. |
 | `gh-secrets-setup.sh` | Projde očekávané GitHub secrets a nabídne jejich nastavení pomocí `gh-secret-set.sh`. |
-| `helm-lint.sh` | Lokálně spustí `helm lint` a `helm template` pro zvolený chart, bez připojení ke clusteru. |
+| `helm-lint.sh` | Lokálně spustí `helm lint` a `helm template` pro zvolený chart v namespace `edw-sbx`, bez připojení ke clusteru. |
 | `local-bootstrap-db-deploy.py` | Zajišťuje schválený lokální bootstrap: výpis metadat, přípravu soukromého env mimo checkout a změnu deploy účtů po potvrzení operátorem. |
 | `local-gh-secrets.py` | Z bootstrap.env připraví soukromý all.env s obsahem kubeconfigu a odděleně předá povolené secrets do gh přes stdin, bez source. |
 | `test-local-gh-secrets.py` | Ověří lokální přípravu a předání secrets s náhradami podprocesů, bez clusteru nebo GitHubu. |

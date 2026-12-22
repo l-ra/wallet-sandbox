@@ -8,12 +8,13 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 
 ## Výchozí stav a rozhodnutí
 
-- Stávající [Helm chart EUDIPLO](../eudiplo/) obsahuje gateway a webový klient verze 11.2.0, NGINX Ingress, cert-manager a SQLite s PVC. Při průzkumu vrátily UI, health endpoint i obě API dokumentace HTTP 200. Akceptace na telefonu patří do etap 04 až 06.
+- Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. [Helm chart EUDIPLO](../eudiplo/) v repozitáři zůstává definicí nového nasazení verze 11.2.0: gateway, webový klient, NGINX Ingress, cert-manager a SQLite s PVC. Nové nasazení patří do namespace `edw-sbx` a na hosty z tabulky veřejných adres. Akceptace na telefonu patří do etap 04 až 06.
 - Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s kandidátem `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí se připne až po ověření kompatibility.
 - Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. XML LoTL se přidá při potřebě testovat agregaci národních TL nebo QEAA.
 - Pracujeme se syntetickými osobami, sandboxovou PKI, jednou replikou na službu podle potřeby a vlastními testovacími přístupy. Privátní klíče a přístupové údaje patří do Kubernetes Secrets a do chráněné zálohy.
+- Všechny sandboxové služby se nasazují do Kubernetes namespace `edw-sbx`. Veřejné adresy jsou výhradně pod `*.sandbox.walletmap.eu`.
 
 ## Veřejné adresy
 
@@ -55,7 +56,7 @@ Bootstrapový účet proto potřebuje globálně `CREATE USER`, `CREATE` (kvůli
 
 GitHub secrets drží vstup pro Actions: host a port obou enginů a bootstrapové účty `POSTGRES_BOOTSTRAP_USER`, `POSTGRES_BOOTSTRAP_PASSWORD`, `MARIADB_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_PASSWORD`. Názvy popisuje [github-secrets.md](github-secrets.md).
 
-Vygenerované přihlašovací údaje aplikačních účtů workflow zapíše jen do Kubernetes Secrets v namespace služby. Aplikace čtou tyto Kubernetes Secrets. Do GitHub secrets se vygenerovaná aplikační hesla nezapisují: vznikají až při nasazení na cíli, Helm na ně odkazuje názvem Kubernetes Secretu a zápis zpět do GitHub secrets by vyžadoval další oprávnění, které současný model Actions nemá. Bootstrapové účty zůstávají jen v GitHub secrets a do aplikačních Kubernetes Secretů se nekopírují.
+Vygenerované přihlašovací údaje aplikačních účtů workflow zapíše jen do Kubernetes Secrets v namespace `edw-sbx`. Aplikace čtou tyto Kubernetes Secrets. Do GitHub secrets se vygenerovaná aplikační hesla nezapisují: vznikají až při nasazení na cíli, Helm na ně odkazuje názvem Kubernetes Secretu a zápis zpět do GitHub secrets by vyžadoval další oprávnění, které současný model Actions nemá. Bootstrapové účty zůstávají jen v GitHub secrets a do aplikačních Kubernetes Secretů se nekopírují.
 
 Při nasazení GitHub Actions, před Helm instalací služby:
 
@@ -75,7 +76,7 @@ Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a bui
 
 | Etapa | Předpoklad | Výsledek |
 | --- | --- | --- |
-| [01 Přesun EUDIPLO](sandbox/01-eudiplo-migrace.md) | — | Nové hosty, HTTPS a ověřené zachování dat a přístupu |
+| [01 Nasazení EUDIPLO](sandbox/01-eudiplo-migrace.md) | — | Nové hosty `*.sandbox.walletmap.eu`, HTTPS a ověřené nasazení v namespace `edw-sbx` |
 | [02 Build a nasazení služeb](sandbox/02-build-a-nasazeni.md) | — | Reprodukovatelný build APK, Helm struktura a ověřené připojení ke stávajícím DB |
 | [03 PKI a LoTE](sandbox/03-pki-a-lote.md) | 01, 02 | Sandboxové certifikáty a publikované podepsané seznamy |
 | [04 Evidence osob a první PID](sandbox/04-osoby-a-pid.md) | 03 | Dva syntetické účty a vydání mdoc PID na vlastním APK |

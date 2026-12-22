@@ -2,7 +2,7 @@
 # Vytvoří nebo ponechá Kubernetes Secret eudiplo-env. Hodnoty bere z prostředí, nevypisuje je.
 set -euo pipefail
 
-namespace=eudiplo
+namespace=edw-sbx
 secret=eudiplo-env
 
 if [[ -z $(kubectl get namespace "$namespace" --ignore-not-found -o name) ]]; then

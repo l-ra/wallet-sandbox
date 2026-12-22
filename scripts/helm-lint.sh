@@ -4,7 +4,7 @@ set -euo pipefail
 
 chart=${1:-eudiplo}
 release=${2:-default}
-namespace=${3:-$chart}
+namespace=${3:-edw-sbx}
 
 repo_root=$(git rev-parse --show-toplevel)
 cd -- "$repo_root"

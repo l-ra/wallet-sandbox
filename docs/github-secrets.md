@@ -17,7 +17,7 @@ Před prvním zásahem na cíl požádejte uživatele o přístup k cílovému s
 
 ## EUDIPLO
 
-Workflow umí předat tyto hodnoty do Kubernetes Secretu `eudiplo-env`. Když v GitHub secrets chybí, instalace existující Secret v clusteru nemění; pokud Secret v namespace ještě není, běh skončí chybou.
+Workflow umí předat tyto hodnoty do Kubernetes Secretu `eudiplo-env` v namespace `edw-sbx`. Když v GitHub secrets chybí, instalace existující Secret v clusteru nemění; pokud Secret v namespace ještě není, běh skončí chybou.
 
 | Název | Klíč v `eudiplo-env` |
 | --- | --- |

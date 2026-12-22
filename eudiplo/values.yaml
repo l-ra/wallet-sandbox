@@ -1,5 +1,5 @@
-apiHost: eudiplo-api.apps2.r73.info
-webHost: eudiplo.apps2.r73.info
+apiHost: eudiplo-api.sandbox.walletmap.eu
+webHost: eudiplo.sandbox.walletmap.eu
 existingSecret: eudiplo-env
 
 ingress:

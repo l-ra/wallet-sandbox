@@ -6,7 +6,7 @@ Etapu spustit po potvrzení případu, který vyžaduje ETSI TS 119 612, napří
 
 ## Práce
 
-- Nasadit referenční Trusted List Manager. Při nasazení nechat bootstrap podle [plánu](../plan.md#databáze-a-bootstrap) založit na stávající MariaDB na `hamp.r73.info` vlastní databázi a aplikační účet a zapsat aplikační údaje do Kubernetes Secretu. Připravit roli operátora, sandboxový XML podpisový certifikát a potřebné přihlášení.
+- Nasadit referenční Trusted List Manager do namespace `edw-sbx`. Při nasazení nechat bootstrap podle [plánu](../plan.md#databáze-a-bootstrap) založit na stávající MariaDB na `hamp.r73.info` vlastní databázi a aplikační účet a zapsat aplikační údaje do Kubernetes Secretu. Připravit roli operátora, sandboxový XML podpisový certifikát a potřebné přihlášení.
 - Vytvořit testovací národní XML TL a sandboxovou LoTL s odkazem na ni. Publikovat je pod `trust.sandbox.walletmap.eu` a připnout důvěryhodné podpisové certifikáty v cílovém konzumentovi.
 - Zdokumentovat verze a obnovu seznamů. Podle zvoleného scénáře ověřit načtení a aktualizaci TL přes LoTL.
 

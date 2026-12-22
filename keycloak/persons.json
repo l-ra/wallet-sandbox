@@ -1,0 +1,59 @@
+{
+  "realm": "pid-issuer-realm",
+  "persons": [
+    {
+      "username": "sandbox-operator",
+      "firstName": "Jana",
+      "lastName": "Novakova",
+      "email": "jana.novakova@sandbox.walletmap.eu",
+      "enabled": true,
+      "operator": true,
+      "attributes": {
+        "birthdate": ["1990-04-12"],
+        "nationality": ["CZ"],
+        "birth_given_name": ["Jana"],
+        "birth_family_name": ["Novakova"],
+        "birth_place": ["Praha"],
+        "birth_city": ["Praha"],
+        "birth_country": ["CZ"],
+        "street": ["Testovaci 1"],
+        "locality": ["Praha"],
+        "region": ["Praha"],
+        "postal_code": ["11000"],
+        "country": ["CZ"],
+        "formatted": ["Testovaci 1, 11000 Praha, CZ"],
+        "gender": ["2"],
+        "personal_administrative_number": ["SANDBOX-OP-0001"],
+        "administrative_validity_start_date": ["2026-01-01"],
+        "administrative_validity_end_date": ["2031-01-01"]
+      }
+    },
+    {
+      "username": "sandbox-tester",
+      "firstName": "Petr",
+      "lastName": "Svoboda",
+      "email": "petr.svoboda@sandbox.walletmap.eu",
+      "enabled": true,
+      "operator": false,
+      "attributes": {
+        "birthdate": ["1988-11-03"],
+        "nationality": ["CZ"],
+        "birth_given_name": ["Petr"],
+        "birth_family_name": ["Svoboda"],
+        "birth_place": ["Brno"],
+        "birth_city": ["Brno"],
+        "birth_country": ["CZ"],
+        "street": ["Ukazkova 8"],
+        "locality": ["Brno"],
+        "region": ["Jihomoravsky"],
+        "postal_code": ["60200"],
+        "country": ["CZ"],
+        "formatted": ["Ukazkova 8, 60200 Brno, CZ"],
+        "gender": ["1"],
+        "personal_administrative_number": ["SANDBOX-TE-0002"],
+        "administrative_validity_start_date": ["2026-01-01"],
+        "administrative_validity_end_date": ["2031-01-01"]
+      }
+    }
+  ]
+}

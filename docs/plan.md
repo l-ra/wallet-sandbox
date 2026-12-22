@@ -17,7 +17,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 - Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s připnutým release `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí je v [docs/versions.md](versions.md) podle pravidla nejnovější stabilní, jinak nejnovější vydaná verze; úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Kompatibilita sestavy na cíli zatím ověřená není.
-- Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. XML LoTL se přidá při potřebě testovat agregaci národních TL nebo QEAA. Git etapy 03 připravuje PKI a generátor LoTE; publikace na `trust.sandbox.walletmap.eu` čeká na merge a ruční workflow.
+- Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. Etapa 09 je přeskočená: XML TL a LoTL se nepřidávají a jádro zůstává na podepsaných LoTE. Git etapy 03 připravuje PKI a generátor LoTE; publikace na `trust.sandbox.walletmap.eu` čeká na ruční workflow.
 - Pracujeme se syntetickými osobami, sandboxovou PKI, jednou replikou na službu podle potřeby a vlastními testovacími přístupy. Privátní klíče a přístupové údaje patří do Kubernetes Secrets a do chráněné zálohy.
 - Všechny sandboxové služby se nasazují do Kubernetes namespace `edw-sbx`. Veřejné adresy jsou výhradně pod `*.sandbox.walletmap.eu`.
 - Pravidla práce, včetně Helm, GHCR, secrets, Actions, větví a PR, jsou v [AGENTS.md](../AGENTS.md).
@@ -34,7 +34,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 | Registrátor RP | `https://rp-registry.sandbox.walletmap.eu` |
 | Verifier pro přihlášení do registrátoru | `https://rp-verifier.sandbox.walletmap.eu` |
 | Veřejné stavové seznamy | `https://status.sandbox.walletmap.eu` |
-| Podepsané LoTE a případné TL/LoTL | `https://trust.sandbox.walletmap.eu` |
+| Podepsané LoTE | `https://trust.sandbox.walletmap.eu` |
 
 Aplikace se připojí z Kubernetes ke stávajícím databázím na serveru přes interní síť. Helm values budou obsahovat parametry připojení a odkazy na Kubernetes Secrets. Správa EJBCA, Registration RC Signer a Trust Validator využijí interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
 
@@ -96,7 +96,7 @@ Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a bui
 | [06 Ověření PID v EUDIPLO](sandbox/06-overeni-pid.md) | [#6](https://github.com/l-ra/wallet-sandbox/issues/6) | 05 | Registrovaná prezentace mdoc PID přes OpenID4VP |
 | [07 Druhý formát, životní cyklus a EAA](sandbox/07-zivotni-cyklus-a-eaa.md) | [#7](https://github.com/l-ra/wallet-sandbox/issues/7) | 06 | SD-JWT PID, operace s vydanými doklady a vlastní EAA |
 | [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Ověřený runbook od nasazení po výsledky ověření |
-| [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | [#9](https://github.com/l-ra/wallet-sandbox/issues/9) | 03 a potvrzený scénář | Agregace a ověření vlastního XML seznamu |
+| [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | [#9](https://github.com/l-ra/wallet-sandbox/issues/9) | přeskočeno | Etapa se nespouští; jádro zůstává na podepsaných LoTE |
 
 Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) je uzavřené (lokální bootstrap a předání secrets; runbook zůstává v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutá matice verzí v [docs/versions.md](versions.md); kompatibilita na cíli se ověří později).
 

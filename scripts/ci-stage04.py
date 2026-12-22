@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Připraví Secrets, schéma a syntetické osoby etapy 04. Tajné hodnoty nevypisuje."""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import secrets
+import string
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+NAMESPACE = "edw-sbx"
+PASSWORD_ALPHABET = string.ascii_letters + string.digits
+API_KEY_ALPHABET = string.ascii_letters + string.digits
+
+
+def fail(message: str) -> None:
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def kubectl(args: list[str], stdin: str | bytes | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(
+        ["kubectl", *args],
+        input=stdin,
+        capture_output=True,
+        text=not isinstance(stdin, bytes),
+    )
+    if check and result.returncode:
+        fail("Příkaz kubectl selhal. Výstup se kvůli možným tajným hodnotám nevypisuje.")
+    return result
+
+
+def secret_exists(name: str) -> bool:
+    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", "name"], check=False)
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def secret_data(name: str) -> dict[str, str]:
+    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", "json"])
+    payload = json.loads(result.stdout)
+    decoded: dict[str, str] = {}
+    for key, value in (payload.get("data") or {}).items():
+        decoded[key] = base64.b64decode(value).decode("utf-8", "surrogateescape")
+    return decoded
+
+
+def secret_bytes(name: str) -> dict[str, bytes]:
+    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", "json"])
+    payload = json.loads(result.stdout)
+    return {key: base64.b64decode(value) for key, value in (payload.get("data") or {}).items()}
+
+
+def apply_secret(name: str, literals: dict[str, str] | None = None, files: dict[str, Path] | None = None) -> None:
+    payload = {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "metadata": {"name": name, "namespace": NAMESPACE},
+        "type": "Opaque",
+        "data": {},
+    }
+    for key, value in (literals or {}).items():
+        payload["data"][key] = base64.b64encode(value.encode()).decode()
+    for key, path in (files or {}).items():
+        payload["data"][key] = base64.b64encode(path.read_bytes()).decode()
+    kubectl(["apply", "-f", "-"], stdin=json.dumps(payload))
+    print(f"Kubernetes Secret {name} je založený. Obsah se nevypisuje.")
+
+
+def rand(length: int, alphabet: str = PASSWORD_ALPHABET) -> str:
+    return "".join(secrets.choice(alphabet) for _ in range(length))
+
+
+def restore_pki(pki_dir: Path) -> None:
+    if not secret_exists("sandbox-pki"):
+        fail("Chybí Kubernetes Secret sandbox-pki. Nejprve spusťte workflow etapy 03.")
+    data = secret_bytes("sandbox-pki")
+    private = pki_dir / "private"
+    public = pki_dir / "public"
+    private.mkdir(parents=True, exist_ok=True)
+    public.mkdir(parents=True, exist_ok=True)
+    os.chmod(private, 0o700)
+    for key, value in data.items():
+        target_dir = private if key.endswith(".key") else public
+        path = target_dir / key
+        path.write_bytes(value)
+        os.chmod(path, 0o600 if key.endswith(".key") else 0o644)
+
+
+def run(args: list[str], env: dict[str, str] | None = None) -> None:
+    result = subprocess.run(args, capture_output=True, text=True, env=env)
+    if result.returncode:
+        fail("Příprava klíčů selhala. Tajné hodnoty se nevypisují.")
+
+
+def pkcs12_to_jks(p12: Path, jks: Path, alias: str, password: str) -> None:
+    run(
+        [
+            "keytool",
+            "-importkeystore",
+            "-srckeystore",
+            str(p12),
+            "-srcstoretype",
+            "PKCS12",
+            "-srcstorepass",
+            password,
+            "-destkeystore",
+            str(jks),
+            "-deststoretype",
+            "JKS",
+            "-deststorepass",
+            password,
+            "-alias",
+            alias,
+            "-noprompt",
+        ]
+    )
+
+
+def import_alias(jks: Path, password: str, alias: str, key: Path, cert: Path, chain: Path, work: Path) -> None:
+    p12 = work / f"{alias}.p12"
+    run(
+        [
+            "openssl",
+            "pkcs12",
+            "-export",
+            "-inkey",
+            str(key),
+            "-in",
+            str(cert),
+            "-certfile",
+            str(chain),
+            "-name",
+            alias,
+            "-out",
+            str(p12),
+            "-passout",
+            f"pass:{password}",
+        ]
+    )
+    pkcs12_to_jks(p12, jks, alias, password)
+    p12.unlink(missing_ok=True)
+
+
+def gen_ec_alias(jks: Path, password: str, alias: str) -> None:
+    run(
+        [
+            "keytool",
+            "-genkeypair",
+            "-alias",
+            alias,
+            "-keyalg",
+            "EC",
+            "-groupname",
+            "secp256r1",
+            "-keystore",
+            str(jks),
+            "-storetype",
+            "JKS",
+            "-storepass",
+            password,
+            "-keypass",
+            password,
+            "-dname",
+            f"CN={alias}",
+            "-validity",
+            "825",
+        ]
+    )
+
+
+def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
+    passwords: dict[str, str] = {}
+    if secret_exists("pid-issuer-keys") and secret_exists("wallet-provider-keys") and secret_exists("status-list-keys"):
+        print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
+        if secret_exists("pid-issuer-env"):
+            passwords["pid"] = secret_data("pid-issuer-env").get("ISSUER_KEYSTORE_PASSWORD", "")
+        if secret_exists("wallet-provider-env"):
+            passwords["wallet"] = secret_data("wallet-provider-env").get("SIGNINGKEY_KEYSTOREPASSWORD", "")
+        return passwords
+
+    pid_pass = rand(32)
+    wallet_pass = rand(32)
+    passwords["pid"] = pid_pass
+    passwords["wallet"] = wallet_pass
+    pid_jks = work / "issuer-keys.jks"
+    wallet_jks = work / "wallet-provider.jks"
+    import_alias(
+        pid_jks,
+        pid_pass,
+        "issuance",
+        pki_dir / "private" / "pid-issuer.key",
+        pki_dir / "public" / "pid-issuer.crt",
+        pki_dir / "public" / "pid-ca.crt",
+        work,
+    )
+    import_alias(
+        pid_jks,
+        pid_pass,
+        "access-certificate",
+        pki_dir / "private" / "pid-access.key",
+        pki_dir / "public" / "pid-access.crt",
+        pki_dir / "public" / "wrpac-ca.crt",
+        work,
+    )
+    gen_ec_alias(pid_jks, pid_pass, "request-encryption")
+    gen_ec_alias(pid_jks, pid_pass, "nonce-encryption")
+    import_alias(
+        wallet_jks,
+        wallet_pass,
+        "wallet-provider",
+        pki_dir / "private" / "wallet-provider.key",
+        pki_dir / "public" / "wallet-provider.crt",
+        pki_dir / "public" / "wallet-ca.crt",
+        work,
+    )
+    status_pem = work / "CZ.pem"
+    status_der = work / "CZ.der"
+    status_pem.write_bytes((pki_dir / "private" / "pid-status.key").read_bytes())
+    os.chmod(status_pem, 0o600)
+    run(
+        [
+            "openssl",
+            "x509",
+            "-in",
+            str(pki_dir / "public" / "pid-status.crt"),
+            "-outform",
+            "DER",
+            "-out",
+            str(status_der),
+        ]
+    )
+    if not secret_exists("pid-issuer-keys"):
+        apply_secret("pid-issuer-keys", files={"issuer-keys.jks": pid_jks})
+    if not secret_exists("wallet-provider-keys"):
+        apply_secret("wallet-provider-keys", files={"wallet-provider.jks": wallet_jks})
+    if not secret_exists("status-list-keys"):
+        apply_secret("status-list-keys", files={"CZ.pem": status_pem, "CZ.der": status_der})
+    return passwords
+
+
+def ensure_admin() -> dict[str, str]:
+    if secret_exists("keycloak-admin"):
+        print("Secret keycloak-admin už existuje; správcovské heslo se nemění.")
+        return secret_data("keycloak-admin")
+    data = {"username": "sandbox-admin", "password": rand(32)}
+    apply_secret("keycloak-admin", literals=data)
+    return data
+
+
+def ensure_status_config() -> str:
+    if secret_exists("status-list-config"):
+        print("Secret status-list-config už existuje; API klíč se nemění.")
+        text = secret_data("status-list-config")["config_statuslist.yaml"]
+        for line in text.splitlines():
+            if line.startswith("api_key:"):
+                return line.split(":", 1)[1].strip()
+        fail("Secret status-list-config neobsahuje api_key.")
+    api_key = rand(48, API_KEY_ALPHABET)
+    config = f"""service_url: https://status.sandbox.walletmap.eu/
+api_key: {api_key}
+debug: false
+status_list_dir: /var/opt/status_lists
+backup_dir: /var/opt/status_list_backup
+logging:
+  path: /var/log/status_lists/status_lists.log
+  log_level: INFO
+countries:
+  CZ:
+    private_key_path: /etc/statuslist_keys/CZ.pem
+    certificate_path: /etc/statuslist_keys/CZ.der
+"""
+    path = Path(tempfile.mkdtemp(prefix="status-list-config-")) / "config_statuslist.yaml"
+    path.write_text(config)
+    os.chmod(path, 0o600)
+    apply_secret("status-list-config", files={"config_statuslist.yaml": path})
+    path.unlink(missing_ok=True)
+    return api_key
+
+
+def ensure_env_secrets(passwords: dict[str, str], api_key: str, admin: dict[str, str], client_secret: str) -> None:
+    pid_pass = passwords.get("pid") or ""
+    wallet_pass = passwords.get("wallet") or ""
+    if not secret_exists("pid-issuer-env"):
+        if not pid_pass:
+            fail("Chybí heslo keystore PID Issueru.")
+        apply_secret(
+            "pid-issuer-env",
+            literals={
+                "ISSUER_KEYSTORE_PASSWORD": pid_pass,
+                "ISSUER_CREDENTIALREQUESTENCRYPTION_JWKS_PASSWORD": pid_pass,
+                "ISSUER_NONCE_ENCRYPTIONKEY_PASSWORD": pid_pass,
+                "ISSUER_PID_MSO_MDOC_SIGNING_KEY_PASSWORD": pid_pass,
+                "ISSUER_PID_SD_JWT_VC_SIGNING_KEY_PASSWORD": pid_pass,
+                "ISSUER_MDL_SIGNING_KEY_PASSWORD": pid_pass,
+                "ISSUER_LEARNINGCREDENTIAL_SIGNING_KEY_PASSWORD": pid_pass,
+                "ISSUER_ACCESSCERTIFICATE_PASSWORD": pid_pass,
+                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_OPAQUETOKEN_CLIENTID": "pid-issuer-srv",
+                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_OPAQUETOKEN_CLIENTSECRET": client_secret,
+                "ISSUER_KEYCLOAK_USERNAME": admin["username"],
+                "ISSUER_KEYCLOAK_PASSWORD": admin["password"],
+                "ISSUER_STATUSLIST_SERVICE_APIKEY": api_key,
+            },
+        )
+    if not secret_exists("wallet-provider-env"):
+        if not wallet_pass:
+            fail("Chybí heslo keystore Wallet Provideru.")
+        apply_secret(
+            "wallet-provider-env",
+            literals={
+                "SIGNINGKEY_KEYSTOREPASSWORD": wallet_pass,
+                "SIGNINGKEY_KEYPASSWORD": wallet_pass,
+                "TOKENSTATUSLISTSERVICE_APIKEY": api_key,
+            },
+        )
+
+
+def resolve_postgres_pod() -> str:
+    script = Path(__file__).with_name("resolve-statefulset-pod.py")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--namespace",
+            os.environ["POSTGRES_NAMESPACE"],
+            "--statefulset",
+            os.environ["POSTGRES_STATEFULSET"],
+            "--kubeconfig",
+            os.environ["KUBECONFIG"],
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        fail("Ready pod PostgreSQL StatefulSetu není dostupný.")
+    return result.stdout.strip()
+
+
+def apply_schema(database: str, secret: str, sql_path: Path) -> None:
+    creds = secret_data(secret)
+    pod = resolve_postgres_pod()
+    container = os.environ["POSTGRES_CONTAINER"]
+    sql = sql_path.read_text()
+    env_prefix = f"PGPASSWORD={creds['password']}"
+    result = subprocess.run(
+        [
+            "kubectl",
+            "-n",
+            os.environ["POSTGRES_NAMESPACE"],
+            "exec",
+            "-i",
+            pod,
+            "-c",
+            container,
+            "--",
+            "env",
+            env_prefix,
+            "psql",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            creds["username"],
+            "-d",
+            database,
+        ],
+        input=sql,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        fail(f"Inicializace schématu {database} selhala. Tajné hodnoty se nevypisují.")
+    print(f"Schéma databáze {database} je připravené.")
+
+
+def http_json(url: str, data: bytes | None = None, headers: dict[str, str] | None = None, method: str | None = None) -> tuple[int, bytes]:
+    request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def admin_token(admin: dict[str, str]) -> str:
+    body = urllib.parse.urlencode(
+        {
+            "grant_type": "password",
+            "client_id": "admin-cli",
+            "username": admin["username"],
+            "password": admin["password"],
+        }
+    ).encode()
+    last_error = "Keycloak zatím nevydal správcovský token."
+    for _ in range(18):
+        status, payload = http_json(
+            "https://idp.sandbox.walletmap.eu/realms/master/protocol/openid-connect/token",
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        if status == 200:
+            token = json.loads(payload.decode()).get("access_token")
+            if token:
+                return token
+        last_error = f"Správcovský token Keycloaku zatím není dostupný (HTTP {status})."
+        time.sleep(10)
+    fail(last_error)
+    raise AssertionError
+
+
+def ensure_client_secret(token: str) -> str:
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    status, payload = http_json(
+        "https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/clients?clientId=pid-issuer-srv",
+        headers=headers,
+    )
+    if status != 200:
+        fail("Klienta pid-issuer-srv se nepodařilo načíst.")
+    clients = json.loads(payload.decode())
+    if not clients:
+        fail("Realm pid-issuer-realm neobsahuje klienta pid-issuer-srv.")
+    client_id = clients[0]["id"]
+    status, payload = http_json(
+        f"https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/clients/{client_id}/client-secret",
+        headers=headers,
+    )
+    if status != 200:
+        fail("Klientský secret pid-issuer-srv se nepodařilo načíst.")
+    secret = json.loads(payload.decode()).get("value")
+    if not secret:
+        status, payload = http_json(
+            f"https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/clients/{client_id}/client-secret",
+            headers=headers,
+            data=b"{}",
+            method="POST",
+        )
+        if status != 200:
+            fail("Klientský secret pid-issuer-srv se nepodařilo vygenerovat.")
+        secret = json.loads(payload.decode()).get("value")
+    if not secret:
+        fail("Klientský secret pid-issuer-srv chybí.")
+    print("Klientský secret pid-issuer-srv je připravený. Hodnota se nevypisuje.")
+    return secret
+
+
+def ensure_persons(token: str) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    persons = json.loads((repo / "keycloak" / "persons.json").read_text())["persons"]
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    stored: dict[str, str] = {}
+    if secret_exists("sandbox-persons"):
+        stored = secret_data("sandbox-persons")
+        print("Secret sandbox-persons už existuje; hesla osob se znovu použijí.")
+    else:
+        stored = {f"{person['username']}-password": rand(24) for person in persons}
+        apply_secret("sandbox-persons", literals=stored)
+    for person in persons:
+        username = person["username"]
+        status, payload = http_json(
+            "https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/users?username="
+            + urllib.parse.quote(username)
+            + "&exact=true",
+            headers=headers,
+        )
+        if status != 200:
+            fail(f"Účet {username} se nepodařilo ověřit.")
+        existing = json.loads(payload.decode())
+        body = {
+            "username": username,
+            "enabled": person["enabled"],
+            "email": person["email"],
+            "emailVerified": True,
+            "firstName": person["firstName"],
+            "lastName": person["lastName"],
+            "attributes": person["attributes"],
+        }
+        if existing:
+            user_id = existing[0]["id"]
+            status, _ = http_json(
+                f"https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/users/{user_id}",
+                data=json.dumps(body).encode(),
+                headers=headers,
+                method="PUT",
+            )
+            if status not in (204, 200):
+                fail(f"Účet {username} se nepodařilo srovnat.")
+        else:
+            status, _ = http_json(
+                "https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/users",
+                data=json.dumps(body).encode(),
+                headers=headers,
+                method="POST",
+            )
+            if status not in (201, 204):
+                fail(f"Účet {username} se nepodařilo založit.")
+            status, payload = http_json(
+                "https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/users?username="
+                + urllib.parse.quote(username)
+                + "&exact=true",
+                headers=headers,
+            )
+            existing = json.loads(payload.decode())
+            if not existing:
+                fail(f"Účet {username} po založení chybí.")
+            user_id = existing[0]["id"]
+        password = stored[f"{username}-password"]
+        status, _ = http_json(
+            f"https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/users/{user_id}/reset-password",
+            data=json.dumps({"type": "password", "value": password, "temporary": False}).encode(),
+            headers=headers,
+            method="PUT",
+        )
+        if status not in (204, 200):
+            fail(f"Heslo účtu {username} se nepodařilo nastavit.")
+        print(f"Syntetický účet {username} je připravený.")
+
+
+def require_env() -> None:
+    needed = (
+        "KUBECONFIG",
+        "POSTGRES_NAMESPACE",
+        "POSTGRES_STATEFULSET",
+        "POSTGRES_CONTAINER",
+        "POSTGRES_HOST",
+        "POSTGRES_PORT",
+    )
+    missing = [name for name in needed if not os.environ.get(name)]
+    if missing:
+        fail("Chybí " + ", ".join(missing) + ". Cíl se nemění.")
+
+
+def main() -> int:
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    repo = Path(__file__).resolve().parents[1]
+    if command == "prepare-secrets":
+        require_env()
+        work = Path(os.environ.get("RUNNER_TEMP") or tempfile.mkdtemp(prefix="stage04-"))
+        pki_dir = work / "pki"
+        restore_pki(pki_dir)
+        if not secret_exists("trust-validator-truststore"):
+            fail("Chybí Secret trust-validator-truststore. Nejprve spusťte workflow etapy 03.")
+        passwords = ensure_keystores(pki_dir, work)
+        admin = ensure_admin()
+        api_key = ensure_status_config()
+        Path(work / "stage04-passwords.json").write_text(json.dumps({"passwords": passwords, "api_key": api_key, "admin": admin}))
+        os.chmod(work / "stage04-passwords.json", 0o600)
+        print("Secrets etapy 04 jsou připravené. Tajné hodnoty se nevypisují.")
+        return 0
+    if command == "schema":
+        require_env()
+        apply_schema("wallet_sandbox_pid_issuer", "pid-issuer-db", repo / "pid-issuer" / "schema" / "V1.sql")
+        apply_schema("wallet_sandbox_wallet_provider", "wallet-provider-db", repo / "wallet-provider" / "schema" / "V1.sql")
+        return 0
+    if command == "realm":
+        require_env()
+        work = Path(os.environ.get("RUNNER_TEMP") or tempfile.mkdtemp(prefix="stage04-"))
+        state = json.loads((work / "stage04-passwords.json").read_text())
+        token = admin_token(state["admin"])
+        client_secret = ensure_client_secret(token)
+        ensure_env_secrets(state["passwords"], state["api_key"], state["admin"], client_secret)
+        ensure_persons(token)
+        (work / "stage04-passwords.json").unlink(missing_ok=True)
+        print("Realm, klienti a syntetické osoby jsou připravené. Tajné hodnoty se nevypisují.")
+        return 0
+    fail("Použití: ci-stage04.py prepare-secrets|schema|realm")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -20,6 +20,6 @@ Stabilní verze je vydání bez označení alpha, beta, rc, demo, nightly nebo s
 | RC signer | commit `c0ab35cd21b59fe93567ed450e4582eb0918ed40` | Dockerfile `images/rprc-signer/` | Release ani tag neexistuje. Připnutý je aktuální commit výchozí větve, tedy nejnovější dostupný zdroj. |
 | NGINX unprivileged | `1.30.6-alpine` | `nginxinc/nginx-unprivileged:1.30.6-alpine` | Řada 1.30 je aktuální stabilní NGINX. 1.31 je mainline. Nejnovější patch stabilní řady je 1.30.6. |
 | LoTE SDK | `@owf/eudi-lote@0.9.0` | npm dist-tag `latest` | Nejnovější stabilní balík. Dist-tag `alpha` ukazuje na `0.9.1-alpha-…`. |
-| Trusted List Manager | `v0.2.0` | `eu-digital-identity-wallet/eudi-srv-web-trustedlist-manager-py` | Nejnovější a jediný stabilní release. Etapa 09 se nespouští, dokud není potvrzený scénář. |
+| Trusted List Manager | `v0.2.0` | `eu-digital-identity-wallet/eudi-srv-web-trustedlist-manager-py` | Nejnovější a jediný stabilní release. Etapa 09 je přeskočená; jádro zůstává na podepsaných LoTE. |
 
 Ověřené dvojice registrátor–signer a issuer–Keycloak se zapíšou až po běhu na cíli.

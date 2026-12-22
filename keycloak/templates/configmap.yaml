@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+data:
+  pid-issuer-realm.json: |
+    {{- .Files.Get "realms/pid-issuer-realm.json" | nindent 4 }}

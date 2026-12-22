@@ -28,6 +28,7 @@ database:
   existingSecret: wallet-provider-db
 
 existingSecret: wallet-provider-env
+keysSecret: wallet-provider-keys
 
 persistence:
   enabled: false

@@ -26,6 +26,8 @@ spec:
           env:
             - name: ISSUER_PUBLICURL
               value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            - name: CLIENTID
+              value: eudiw-abca
             - name: DATABASE_URL
               value: {{ printf "r2dbc:pool:postgresql://%s:%s/%s" .Values.database.host .Values.database.port .Values.database.name | quote }}
             - name: DATABASE_USERNAME
@@ -38,10 +40,25 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.database.existingSecret | quote }}
                   key: password
+            - name: SIGNINGKEY_KEYSTOREFILE
+              value: /keys/wallet-provider.jks
+            - name: SIGNINGKEY_KEYSTORETYPE
+              value: JKS
+            - name: SIGNINGKEY_KEYALIAS
+              value: wallet-provider
+            - name: SIGNINGKEY_ALGORITHM
+              value: ES256
+            - name: TOKENSTATUSLISTSERVICE_SERVICEURL
+              value: "http://status-list:5000/token_status_list/take"
+            - name: TOKENSTATUSLISTSERVICE_COUNTRY
+              value: CZ
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
-                optional: true
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: http
@@ -56,6 +73,10 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: keys
+          secret:
+            secretName: {{ .Values.keysSecret | quote }}
 ---
 apiVersion: v1
 kind: Service

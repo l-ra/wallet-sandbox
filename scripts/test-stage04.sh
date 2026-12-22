@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Lokální kontrola etapy 04 bez clusteru a bez výpisu tajných hodnot.
+set +x
+set -euo pipefail
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+repo_root=$(git rev-parse --show-toplevel)
+cd -- "$repo_root"
+
+command -v python3 >/dev/null || fail 'Chybí python3.'
+command -v helm >/dev/null || fail 'Chybí helm.'
+command -v openssl >/dev/null || fail 'Chybí openssl.'
+command -v keytool >/dev/null || fail 'Chybí keytool.'
+
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+realm = json.loads(Path("keycloak/realms/pid-issuer-realm.json").read_text())
+assert realm["realm"] == "pid-issuer-realm"
+assert realm.get("users") == []
+assert realm.get("registrationAllowed") is False
+text = Path("keycloak/realms/pid-issuer-realm.json").read_text()
+for needle in (
+    "zIKAV9DIIIaJCzHCVBPlySgU8KgY68U2",
+    "tneal",
+    "oauthdebugger",
+    "localhost",
+    "BEGIN PRIVATE",
+    "BEGIN RSA PRIVATE",
+):
+    assert needle not in text, needle
+clients = {client["clientId"]: client for client in realm["clients"]}
+for name in ("eudiw", "eudiw-abca", "pid-issuer-srv"):
+    assert name in clients, name
+    assert "secret" not in clients[name]
+assert clients["eudiw-abca"]["redirectUris"] == ["eu.europa.ec.euidi://authorization"]
+assert clients["eudiw-abca"]["attributes"]["trustValidator.serviceUrl"] == "http://trust-validator:8080"
+assert clients["eudiw-abca"]["attributes"]["dpop.bound.access.tokens"] == "true"
+assert clients["pid-issuer-srv"]["redirectUris"] == ["https://pid.sandbox.walletmap.eu/*"]
+
+persons = json.loads(Path("keycloak/persons.json").read_text())
+assert len(persons["persons"]) == 2
+usernames = {person["username"] for person in persons["persons"]}
+assert usernames == {"sandbox-operator", "sandbox-tester"}
+assert any(person.get("operator") for person in persons["persons"])
+blob = Path("keycloak/persons.json").read_text().lower()
+assert "password" not in blob
+for person in persons["persons"]:
+    attrs = person["attributes"]
+    for required in ("birthdate", "nationality"):
+        assert required in attrs
+    assert person["firstName"] and person["lastName"]
+
+for path in (
+    Path("pid-issuer/schema/V1.sql"),
+    Path("wallet-provider/schema/V1.sql"),
+):
+    sql = path.read_text()
+    assert "CREATE TABLE" in sql
+print("Realm, osoby a SQL etapy 04 neobsahují tajné hodnoty.")
+PY
+
+if grep -R --exclude-dir=.git --exclude='*.md' -n 'api_key:' status-list >/dev/null; then
+  fail 'Chart status-list nesmí obsahovat api_key.'
+fi
+
+bash scripts/helm-lint.sh keycloak keycloak edw-sbx
+bash scripts/helm-lint.sh pid-issuer pid-issuer edw-sbx
+bash scripts/helm-lint.sh wallet-provider wallet-provider edw-sbx
+bash scripts/helm-lint.sh status-list status-list edw-sbx
+bash scripts/helm-lint.sh trust-validator trust-validator edw-sbx
+
+rendered=$(helm template keycloak keycloak --namespace edw-sbx)
+grep -q 'pid-issuer-realm.json' <<<"$rendered"
+grep -q -- '--import-realm' <<<"$rendered"
+grep -q 'dpop,passkeys' <<<"$rendered"
+
+mkdir -p "$HOME/.cache"
+work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage04.XXXXXX")
+cleanup() { rm -rf "$work"; }
+trap cleanup EXIT
+chmod 0700 "$work"
+PKI_DIR="$work/pki" bash scripts/pki-generate.sh >/dev/null
+pass=$(openssl rand -hex 16)
+openssl pkcs12 -export \
+  -inkey "$work/pki/private/pid-issuer.key" \
+  -in "$work/pki/public/pid-issuer.crt" \
+  -certfile "$work/pki/public/pid-ca.crt" \
+  -name issuance \
+  -out "$work/issuance.p12" \
+  -passout "pass:$pass" >/dev/null
+keytool -importkeystore \
+  -srckeystore "$work/issuance.p12" -srcstoretype PKCS12 -srcstorepass "$pass" \
+  -destkeystore "$work/issuer-keys.jks" -deststoretype JKS -deststorepass "$pass" \
+  -alias issuance -noprompt >/dev/null 2>&1
+keytool -list -keystore "$work/issuer-keys.jks" -storepass "$pass" >/dev/null 2>&1
+printf 'Lokální příprava JKS etapy 04 prošla. Heslo se nevypisuje.\n'

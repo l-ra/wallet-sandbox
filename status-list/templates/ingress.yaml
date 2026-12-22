@@ -16,7 +16,14 @@ spec:
     - host: {{ .Values.ingress.host | quote }}
       http:
         paths:
-          - path: /
+          - path: /token_status_list
+            pathType: Prefix
+            backend:
+              service:
+                name: status-list
+                port:
+                  name: http
+          - path: /identifier_list
             pathType: Prefix
             backend:
               service:

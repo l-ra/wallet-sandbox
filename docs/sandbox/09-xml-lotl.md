@@ -1,17 +1,11 @@
 # 09 Volitelná XML TL a LoTL
 
-## Podmínka zahájení
+## Rozhodnutí
 
-Etapu spustit po potvrzení případu, který vyžaduje ETSI TS 119 612, například test agregace národních TL nebo důvěry QEAA. Zaznamenat cílového konzumenta a scénář do tohoto souboru. Podmínka dokončení jádra používá podepsané LoTE podle ETSI TS 119 602. Etapa se nespouští, dokud není potvrzený scénář. Nic z této etapy zatím není nasazené.
+Etapa 09 je přeskočená. Jádro sandboxu zůstává na podepsaných LoTE podle ETSI TS 119 602. XML TL a LoTL podle ETSI TS 119 612 se nenasazují a Trusted List Manager se nespouští.
 
-## Práce
+Důvod: uživatel etapu 09 vyřadil. Podmínka dokončení jádra používá `PIDProviders`, `WRPACProviders`, `WRPRCProviders`, `WalletProviders` a `PubEAAProviders` na `https://trust.sandbox.walletmap.eu/`. Agregace národních XML TL ani důvěra QEAA přes LoTL do tohoto rozsahu nepatří.
 
-- Nasadit referenční Trusted List Manager do namespace `edw-sbx`. Při nasazení nechat bootstrap podle [plánu](../plan.md#databáze-a-bootstrap) založit na stávající MariaDB na `hamp.r73.info` vlastní databázi a aplikační účet a zapsat aplikační údaje do Kubernetes Secretu. Připravit roli operátora, sandboxový XML podpisový certifikát a potřebné přihlášení.
-- Vytvořit testovací národní XML TL a sandboxovou LoTL s odkazem na ni. Publikovat je pod `trust.sandbox.walletmap.eu` a připnout důvěryhodné podpisové certifikáty v cílovém konzumentovi.
-- Zdokumentovat verze a obnovu seznamů. Podle zvoleného scénáře ověřit načtení a aktualizaci TL přes LoTL.
+## Stav
 
-## Akceptace
-
-Cílový konzument ověří podpisy vlastní LoTL a zahrnuté TL a podle předem popsaného scénáře přijme očekávanou důvěryhodnou službu.
-
-[Referenční Trusted List Provider](https://github.com/eu-digital-identity-wallet/eudi-docs-site/blob/main/docs/build/supporting-ecosystem-services/trusted-list-service.md)
+Nic z této etapy není v Gitu připravené k nasazení a na cíli nic z ní neběží. Případný pozdější návrat vyžaduje nové zadání a samostatnou etapu. Do té doby se chart, databáze ani publikace XML seznamů nepřipravují.

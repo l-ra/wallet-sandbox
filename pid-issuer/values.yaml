@@ -28,6 +28,7 @@ database:
   existingSecret: pid-issuer-db
 
 existingSecret: pid-issuer-env
+keysSecret: pid-issuer-keys
 
 persistence:
   enabled: false

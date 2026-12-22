@@ -4,7 +4,7 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 Veřejný host je `status.sandbox.walletmap.eu` s vlastním TLS secretem `status-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
 
-Připnutý image tag je `0.10.0` (bez prefixu `v`). Compose PID Issueru `v0.11.3` stále staví status list `v0.9.0`. API klíč a podpisové klíče patří do Secretu; zápisové cesty `/take` a `/set` vyžadují `X-Api-Key`.
+Připnutý image tag je `0.10.0` (bez prefixu `v`). Compose PID Issueru `v0.11.3` stále staví status list `v0.9.0`. API klíč a konfigurace patří do Secretu `status-list-config`, podpisové klíče země CZ do `status-list-keys`. Veřejný Ingress zveřejňuje jen čtecí cesty. Zápis `/take` a `/set` vyžaduje `X-Api-Key` a zůstává uvnitř clusteru.
 
 Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-statuslist-py:0.10.0` podle [docs/versions.md](../docs/versions.md).
 

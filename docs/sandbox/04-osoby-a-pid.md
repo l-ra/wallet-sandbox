@@ -4,15 +4,21 @@
 
 Správce udržuje syntetické osoby v Keycloaku. Referenční PID Issuer z těchto údajů vydá PID do vlastního Android APK.
 
+## Stav této revize
+
+Git obsahuje sanitizovaný import realmu `pid-issuer-realm`, dvě syntetické osoby bez hesel, doplněné charty Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator, SQL schémata a ruční workflow `.github/workflows/stage-04.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat Secret `sandbox-pki` a `trust-validator-truststore` z etapy 03. Veřejný certifikát podepisovatele LoTE se do APK vloží až po publikaci etapy 03.
+
 ## Práce
 
-- Nasadit PID Issuer, Keycloak s ABCA rozšířením, Wallet Provider, interní Trust Validator a stavovou službu do namespace `edw-sbx` na adresách z [plánu](../plan.md). Deploy účty už existují. Aplikační databáze vzniknou až workflow etapy 02. Při nasazení nechat bootstrap podle [plánu](../plan.md#databáze-a-bootstrap) založit na stávajícím PostgreSQL na `hamp.r73.info` samostatné databáze a aplikační účty pro PID Issuer, Keycloak a Wallet Provider a zapsat aplikační údaje do Kubernetes Secrets. Názvy databází musí používat prefix `wallet_sandbox_`. Připojit služby přes tyto Secrets a spustit příslušné inicializace nebo migrace schémat. Připravit import realmu a oprávnění správce sandboxové evidence. Zajistit zálohu sandboxových databází a perzistenci ostatních stavových služeb.
-- Připravit dvě syntetické osoby, z nichž jedna může být operátorem registrátoru. Popsat založení, změnu a deaktivaci účtu. Zmapovat povinné údaje PID, zejména jméno, příjmení a `birthdate`, a podle testovacího profilu státní příslušnost, adresu a další atributy. Údaje poskytuje přihlášený účet podle stabilní identity v Keycloaku.
-- Nastavit OpenID4VCI Authorization Code, DPoP, odpovídající klientské ID a přesnou návratovou URI Android varianty. Ověřit metadata, nonce, WIA/KA a důvěru k Wallet Provideru na straně Keycloak ABCA i PID Issueru.
-- Nejprve povolit wallet-initiated vydání `mso_mdoc` s `docType` `eu.europa.ec.eudi.pid.1`. Zkusit také issuer-initiated nabídku s Authorization Code, pokud je součástí ověřeného profilu. Pro první operátorský PID ponechat výchozí nastavení kontroly registrací v APK. Podepsaná metadata a důvěra v PID se ověřují už v bootstrapu.
+- Nasadit PID Issuer, Keycloak s ABCA rozšířením, Wallet Provider, interní Trust Validator a stavovou službu do namespace `edw-sbx` na adresách z [plánu](../plan.md). Aplikační databáze a Kubernetes Secrets založí bootstrap. Schéma PID Issueru a Wallet Provideru je v `pid-issuer/schema/V1.sql` a `wallet-provider/schema/V1.sql`; `spring.sql.init.mode` zůstává `never`.
+- Import realmu je v `keycloak/realms/pid-issuer-realm.json`. Demo uživatelé, klientské secrety a importované privátní klíče v něm nejsou. Klient `eudiw-abca` používá návratovou URI `eu.europa.ec.euidi://authorization`, DPoP a Trust Validator `http://trust-validator:8080`. Keycloak startuje s `--import-realm --features=dpop,passkeys`.
+- Dvě syntetické osoby jsou v `keycloak/persons.json`: `sandbox-operator` (Jana Novakova, může být operátorem registrátoru) a `sandbox-tester` (Petr Svoboda). Povinné údaje PID jsou jméno, příjmení a `birthdate`; dále státní příslušnost, adresa a místo narození. Hesla vznikají až ve workflow a patří jen do Secretu `sandbox-persons`.
+- Založení: workflow založí účet a nastaví heslo. Změna: upravit atributy v Keycloak Admin Console nebo znovu spustit workflow po změně `persons.json`. Deaktivace: v Admin Console nastavit účet na disabled; deaktivovaný účet nesmí získat nový PID.
+- OpenID4VCI Authorization Code, DPoP, klient `eudiw-abca`. První vydání je wallet-initiated `mso_mdoc` s `docType` `eu.europa.ec.eudi.pid.1`. Kontrola registrací v APK zůstává ve výchozím nastavení. WRPAC a `ISSUER_WRPRC` doplní etapa 05.
+- Keystore PID Issueru a Wallet Provideru i podpisové klíče stavových seznamů vznikají ve workflow z `sandbox-pki`. Do Gitu nepatří. Veřejný Ingress stavových seznamů zveřejňuje jen čtecí cesty `/token_status_list` a `/identifier_list`. Zápis `/take` a `/set` zůstává uvnitř clusteru a vyžaduje `X-Api-Key`.
 
 ## Akceptace
 
-Oba účty získají na telefonu PID se svými údaji. Po deaktivaci účtu nelze získat nový PID. První operátorský PID lze použít k přihlášení do registrátoru v etapě 05.
+Oba účty získají na telefonu PID se svými údaji. Po deaktivaci účtu nelze získat nový PID. První operátorský PID lze použít k přihlášení do registrátoru v etapě 05. Akceptace na telefonu čeká na ruční workflow po merge a na publikované LoTE.
 
 [PID Issuer v0.11.3](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/tree/v0.11.3) · [Mapování údajů z Keycloaku](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/blob/v0.11.3/src/main/kotlin/eu/europa/ec/eudi/pidissuer/adapter/out/attestation/pid/GetPidDataFromKeyCloak.kt) · [Keycloak ABCA](https://github.com/eu-digital-identity-wallet/keycloak-client-attestation-auth-ext)

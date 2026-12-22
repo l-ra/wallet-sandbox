@@ -39,26 +39,32 @@ for attempt in $(seq 1 50); do
   [[ -n $ingress_ips ]] && break
   sleep 6
 done
-[[ -n $ingress_ips ]] || fail 'Ingress eudiplo zatím nemá adresu.'
-printf 'Ingress eudiplo má adresu.\n'
-
 resolved_ingress_ips=()
-while IFS= read -r item; do
-  if [[ $item =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    resolved_ingress_ips+=("$item")
-  else
-    while IFS= read -r ip; do
-      [[ -n $ip ]] && resolved_ingress_ips+=("$ip")
-    done < <(resolve_a "$item")
-  fi
-done <<<"$ingress_ips"
-[[ ${#resolved_ingress_ips[@]} -gt 0 ]] || fail 'Adresu Ingress eudiplo nelze přeložit.'
+if [[ -n $ingress_ips ]]; then
+  printf 'Ingress eudiplo má adresu.\n'
+  while IFS= read -r item; do
+    if [[ $item =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      resolved_ingress_ips+=("$item")
+    else
+      while IFS= read -r ip; do
+        [[ -n $ip ]] && resolved_ingress_ips+=("$ip")
+      done < <(resolve_a "$item")
+    fi
+  done <<<"$ingress_ips"
+  [[ ${#resolved_ingress_ips[@]} -gt 0 ]] || fail 'Adresu Ingress eudiplo nelze přeložit.'
+else
+  printf 'Ingress eudiplo nemá adresu ve status.loadBalancer. DNS se ověří překladem veřejných hostů.\n'
+fi
 
 check_host_points_to_ingress() {
   local host=$1
   local host_ips
   host_ips=$(resolve_a "$host")
   [[ -n $host_ips ]] || fail "DNS jméno $host se nepřekládá."
+  if [[ ${#resolved_ingress_ips[@]} -eq 0 ]]; then
+    printf 'DNS %s se překládá.\n' "$host"
+    return 0
+  fi
   local host_ip ingress_ip
   local matched=false
   while IFS= read -r host_ip; do

@@ -25,7 +25,7 @@ EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a veřejně dostupné 
 
 DNS `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info` (`188.245.185.250`). HTTP přesměruje na HTTPS. Veřejné HTTPS vrací 200 na UI, `/health`, `/api/docs` a `/docs`. Anonymní `GET /api/tenant` vrací 401. Certifikáty Let's Encrypt platí zvlášť pro každý host.
 
-Workflow [Helm install 51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142) release `default` nainstalovalo. PVC bylo Bound, rollout obou Deploymentů prošel a certifikáty byly Ready. Ověření spadlo, protože Ingress `eudiplo` ještě neměl adresu. Workflow proto nedokončilo kontrolu DNS vůči Ingress, HTTPS ani přihlášení root klienta. Kontrola v `scripts/ci-eudiplo-verify.sh` teď na adresu Ingress čeká až 5 minut. Založení testovacího tenantu, restart gateway a záloha zůstávají otevřené, dokud k nim není rozhodnutí.
+Workflow [Helm install 51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142) release `default` nainstalovalo. PVC bylo Bound, rollout obou Deploymentů prošel a certifikáty byly Ready. Ověření spadlo, protože Ingress `eudiplo` ještě neměl adresu. Workflow proto nedokončilo kontrolu DNS vůči Ingress, HTTPS ani přihlášení root klienta. Access check později potvrdil release `default` ve stavu `deployed`, revision 1. Ingress `eudiplo` adresu ve `status.loadBalancer` stále nemá. Kontrola v `scripts/ci-eudiplo-verify.sh` na adresu Ingress čeká až 5 minut. Když adresa ani potom není, ověří překlad veřejných hostů a pokračuje HTTPS. Založení testovacího tenantu, restart gateway a záloha zůstávají otevřené, dokud k nim není rozhodnutí.
 
 ## Akceptace
 

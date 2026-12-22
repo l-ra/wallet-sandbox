@@ -14,7 +14,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |
 | `resolve-statefulset-pod.py` | Z metadat vypíše Ready pod pojmenovaného StatefulSetu; tajné hodnoty nečte. |
 | `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |
-| `ci-eudiplo-verify.sh` | Po Helm instalaci EUDIPLO počká na PVC, rollout, certifikáty jednotlivých hostů a adresu Ingress a ověří DNS, HTTPS a přihlášení root klienta; tajné hodnoty nevypisuje. |
+| `ci-eudiplo-verify.sh` | Po Helm instalaci EUDIPLO počká na PVC, rollout, certifikáty jednotlivých hostů a adresu Ingress. Když Ingress adresu ve status nemá, ověří překlad veřejných hostů a pokračuje HTTPS a přihlášením root klienta; tajné hodnoty nevypisuje. |
 | `ci-require-kubeconfig.sh` | V Actions uloží kubeconfig do soukromého souboru a nastaví výstup `ready`; bez konfigurace umožní přeskočit zásah do clusteru. |
 | `gh-secret-set.sh` | Nastaví jeden GitHub secret přes `gh`; hodnotu načte z prostředí nebo skrytého vstupu a nevypisuje ji. |
 | `gh-variable-set.sh` | Nastaví jednu GitHub variable přes `gh`; hodnotu načte z prostředí nebo výzvy, nedá ji na argv a nevypíše ji. |

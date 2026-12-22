@@ -27,7 +27,7 @@ Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresá
 
 Veřejná DNS jména `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info` (`188.245.185.250`). HTTP přesměruje na HTTPS. Certifikáty Let's Encrypt jsou vystavené zvlášť pro každý host. UI, `/health`, `/api/docs` a `/docs` vracejí 200. Anonymní `GET /api/tenant` vrací 401.
 
-První běh `helm-install.yaml` ([51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142)) release nainstaloval, rollout i certifikáty prošly. Ověření ve workflow spadlo, protože Ingress `eudiplo` ještě neměl adresu ve `status.loadBalancer`. DNS, HTTPS a přihlášení root klienta proto workflow nedokončilo. Kontrola teď na adresu Ingress čeká až 5 minut.
+První běh `helm-install.yaml` ([51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142)) release nainstaloval, rollout i certifikáty prošly. Ověření ve workflow spadlo, protože Ingress `eudiplo` ještě neměl adresu ve `status.loadBalancer`. DNS, HTTPS a přihlášení root klienta proto workflow nedokončilo. Access check na tomto PR potvrdil release `default` ve stavu `deployed`, revision 1. Ingress `eudiplo` adresu ve `status.loadBalancer` stále nemá. Kontrola teď na adresu Ingress čeká až 5 minut. Když adresa ani potom není, ověří překlad veřejných hostů a pokračuje HTTPS.
 
 ## Nastavení a instalace
 

@@ -45,3 +45,8 @@ Workflow ověřilo HTTPS, přihlásilo root klienta, založilo tenant sandbox a 
 Gateway eudiplo-api byla restartována a rollout prošel. Po restartu HTTPS znovu vrátilo 200 na UI, /health, /api/docs a /docs, anonymní GET /api/tenant vrátil 401 a tenant sandbox zůstal dostupný.
 Záloha selhala: tar v podu nenašel /app/data/uploads. SQLite a MASTER_SECRET se na cílový server nezkopírovaly. Tajné hodnoty se nevypsaly.
 Oprava zálohy zahrne uploads jen pokud adresář na PVC existuje. Cíl se z této revize znovu nemění.
+PR 27 sloučen do main, revize 61d27b7. CI na PR prošlo; první Android APK spadl na Maven HTTP 429 a opakování uspělo.
+Na výslovný pokyn znovu spuštěn eudiplo-accept.yaml z main, běh 51116348628, revize 61d27b7.
+Tenant sandbox už existoval. Secret eudiplo-sandbox-tenant existoval; hodnoty se nevypsaly.
+Gateway eudiplo-api byla restartována a rollout prošel. Po restartu HTTPS vrátilo 200 na UI, /health, /api/docs a /docs, anonymní GET /api/tenant vrátil 401 a tenant sandbox zůstal dostupný.
+Adresář uploads na PVC zatím není. Záloha SQLite a MASTER_SECRET je v $HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z na cílovém serveru. Tajné hodnoty se nevypsaly.

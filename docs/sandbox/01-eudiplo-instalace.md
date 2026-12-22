@@ -29,10 +29,12 @@ Workflow [Helm install 51093315142](https://github.com/l-ra/wallet-sandbox/actio
 
 Workflow [EUDIPLO accept 51111639082](https://github.com/l-ra/wallet-sandbox/actions/runs/51111639082) z `main` založilo tenant `sandbox` a klienta `sandbox-admin`. Client Secret je v Kubernetes Secretu `eudiplo-sandbox-tenant`; hodnota se nevypisuje. Restart gateway prošel. Po restartu HTTPS znovu vrátilo 200 a tenant zůstal dostupný. Záloha selhala, protože `/app/data/uploads` na PVC ještě neexistuje. SQLite a `MASTER_SECRET` se na cílový server nezkopírovaly.
 
+Po opravě zálohy doběhlo workflow [EUDIPLO accept 51116348628](https://github.com/l-ra/wallet-sandbox/actions/runs/51116348628). Tenant `sandbox` zůstal, restart prošel. Adresář `uploads` na PVC zatím není. Záloha SQLite a `MASTER_SECRET` je v `$HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z`. Tajné hodnoty se nevypsaly.
+
 ## Akceptace
 
 - UI, `/health`, `/api/docs` a `/docs` odpovídají přes `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
 - Anonymní požadavek na správu tenantů je odmítnut. Root klient se přihlásí a lze založit testovací tenant.
-- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Tenant `sandbox` a restart jsou ověřené. Záloha ještě na cílovém serveru není; skript ji zopakuje po opravě chybějícího adresáře `uploads`. Postup obnovy nové instance je zdokumentovaný.
+- Po restartu gateway zůstávají tenant, klíče a přihlášení funkční. Tenant `sandbox` a restart jsou ověřené. Záloha SQLite a `MASTER_SECRET` je v `$HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z`. Adresář `uploads` na PVC zatím není. Postup obnovy nové instance je zdokumentovaný.
 
 [Postup nasazení EUDIPLO](../../eudiplo/readme.md)

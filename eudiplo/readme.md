@@ -23,7 +23,7 @@ Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresá
 | TLS | certifikát pro každý host: Secret `eudiplo-web-tls` a `eudiplo-api-tls`, cert-manager, ClusterIssuer `letsencrypt-issuer`, ACME HTTP-01. Wildcard se nepoužívá. |
 | PVC | `eudiplo-data`, 2Gi, StorageClass `local-path` |
 | Secret | `eudiplo-env` |
-| Záloha | `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster. `$HOME` je home účtu `TARGET_SERVER_USER`; přihlašovací jméno v Gitu není, hodnota secretu se nevypisuje. Cesta je schválená. Záloha vznikne jen přes GitHub Actions. |
+| Záloha | `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster. `$HOME` je home účtu `TARGET_SERVER_USER`; přihlašovací jméno v Gitu není, hodnota secretu se nevypisuje. Cesta je schválená. Záloha vznikla přes GitHub Actions v `$HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z`. |
 
 Veřejná DNS jména `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info` (`188.245.185.250`). HTTP přesměruje na HTTPS. Certifikáty Let's Encrypt jsou vystavené zvlášť pro každý host. UI, `/health`, `/api/docs` a `/docs` vracejí 200. Anonymní `GET /api/tenant` vrací 401.
 
@@ -76,4 +76,4 @@ Bootstrap ukládá `MASTER_SECRET`, `AUTH_CLIENT_ID` a `AUTH_CLIENT_SECRET` jen 
 
 - Web a `/health` musí přes HTTPS vrátit 200; anonymní `GET /api/tenant` musí vrátit 401. Po získání tokenu z `POST /api/oauth2/token` musí autorizovaný `GET /api/tenant` jako root uspět.
 - S testovacím tenantem a syntetickými údaji připravte zkušební doklad, přijměte jej v testovací peněžence, potom jej prezentujte zpět a ověřte výsledek relace. Viz [First credential](https://docs.eudiplo.dev/cookbooks/first-credential/) a [First presentation](https://docs.eudiplo.dev/cookbooks/first-presentation/).
-- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověřil `helm-install.yaml`. Workflow `eudiplo-accept.yaml` založilo tenant `sandbox` a restartovalo gateway. Záloha v běhu [51111639082](https://github.com/l-ra/wallet-sandbox/actions/runs/51111639082) selhala, protože adresář `uploads` na PVC ještě není. Test s peněženkou zatím neproběhl.
+- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověřil `helm-install.yaml`. Workflow `eudiplo-accept.yaml` založilo tenant `sandbox` a restartovalo gateway. Záloha v běhu [51116348628](https://github.com/l-ra/wallet-sandbox/actions/runs/51116348628) je v `$HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z`. Adresář `uploads` na PVC zatím není. Test s peněženkou zatím neproběhl.

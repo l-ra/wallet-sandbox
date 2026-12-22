@@ -43,7 +43,10 @@ helm upgrade --install status-list status-list --namespace "$namespace"
 helm upgrade --install keycloak keycloak --namespace "$namespace" \
   --set-string "database.host=${POSTGRES_HOST}" \
   --set-string "database.port=${POSTGRES_PORT}"
-kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m
+if ! kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/trust-validator || true
+  fail 'Rollout Trust Validatoru selhal. Stav a ne-tajné logy jsou výše.'
+fi
 kubectl -n "$namespace" rollout status deployment/status-list --timeout=5m
 kubectl -n "$namespace" rollout status deployment/keycloak --timeout=8m
 kubectl -n "$namespace" wait --for=condition=Ready certificate/idp-sandbox-tls --timeout=10m || true

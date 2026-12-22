@@ -3,3 +3,4 @@ Chart trust-validator připnut na stabilní image v0.1.0 podle matice docs/versi
 Chart trust-validator přepnut na Java KeyStore podle připnutého image v0.1.0; truststore na cíl zatím nevznikal.
 Etapa 04 počítá s interní adresou http://trust-validator:8080 pro Keycloak ABCA i PID Issuer; služba se z této revize nenasazovala.
 Chart doplnil povinné trust-validator.dss.cache-location=/tmp/dss-cache; image v0.1.0 bez této hodnoty při startu skončí a sonda /actuator/health po doplnění odpovídá. Cíl se z této revize neměnil.
+Lokální běh image v0.1.0 se stejnou konfigurací jako chart nastartoval a GET /actuator/health vrátil UP; sonda chartu odpovídá. Workflow při selhání rolloutu vypíše stav podů a ne-tajné logy. Cíl se z této revize neměnil.

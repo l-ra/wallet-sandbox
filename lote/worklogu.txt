@@ -1,3 +1,4 @@
 Připraven generátor podepsaných LoTE nad připnutým @owf/eudi-lote@0.9.0; seznamy se na cíl zatím nepublikovaly.
 Lokální ověření prošlo schématem, profilem, podpisem ES256 a kontrolou NextUpdate.
 Lokální test PKI a LoTE zakládá `$HOME/.cache`, pokud v Actions ještě neexistuje.
+Veřejné ověření LoTE bere veřejný klíč z certifikátu podepisovatele přes openssl x509 -pubkey; OpenSSL 3 podpis proti PEM certifikátu neověří. Cíl se z této revize neměnil.

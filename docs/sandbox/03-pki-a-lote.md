@@ -6,7 +6,7 @@ Peněženka a backendové služby používají důvěru řízenou naší sandbox
 
 ## Stav této revize
 
-Git obsahuje OpenSSL bootstrap PKI, generátor LoTE nad `@owf/eudi-lote@0.9.0`, chart `trust` s publikací JWT a interní Trust Validator `v0.1.0` s Java KeyStore. Připnutá stabilní verze Trust Validatoru LoTE JWT nenačítá; důvěru Wallet Provideru bere z truststore. Chart nastaví povinné `trust-validator.dss.cache-location` na `/tmp/dss-cache`. Workflow `.github/workflows/pki-lote.yaml` se spouští jen ručně. Tato revize cíl nemění a seznamy zatím nepublikuje. Veřejný certifikát podepisovatele LoTE se do APK vloží až po prvním běhu workflow, protože privátní klíč vzniká mimo Git.
+Git obsahuje OpenSSL bootstrap PKI, generátor LoTE nad `@owf/eudi-lote@0.9.0`, chart `trust` s publikací JWT a interní Trust Validator `v0.1.0` s Java KeyStore. Připnutá stabilní verze Trust Validatoru LoTE JWT nenačítá; důvěru Wallet Provideru bere z truststore. Chart nastaví povinné `trust-validator.dss.cache-location` na `/tmp/dss-cache`. Workflow `.github/workflows/pki-lote.yaml` se spouští jen ručně. Při selhání rolloutu Trust Validatoru vypíše stav podů a ne-tajné logy. Veřejné ověření LoTE kontroluje podpis proti veřejnému klíči z certifikátu podepisovatele. Tato revize cíl nemění. Veřejný certifikát podepisovatele LoTE se do APK vloží až po prvním běhu workflow, protože privátní klíč vzniká mimo Git.
 
 ## Práce
 

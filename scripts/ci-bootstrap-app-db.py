@@ -192,12 +192,15 @@ def postgres_sql(database: str, username: str, password: str) -> str:
     # Účet s CREATEROLE po založení role SET ROLE ve výchozím stavu nemá
     # (PostgreSQL 16: admin_option ano, set_option ne). Bootstrap proto
     # databázi vlastní a aplikační roli udělí CONNECT, CREATE a TEMPORARY.
+    # ALTER ROLE nesmí uvádět NOSUPERUSER: změna atributu SUPERUSER vyžaduje
+    # SUPERUSER i při nastavení na false. CREATEROLE bez SUPERUSER opakovaný
+    # běh jinak ukončí permission denied to alter role.
     return f"""DO $bootstrap$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{username}') THEN
     CREATE ROLE {username} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '{password}';
   ELSE
-    ALTER ROLE {username} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '{password}';
+    ALTER ROLE {username} WITH LOGIN NOCREATEDB NOCREATEROLE PASSWORD '{password}';
   END IF;
 END
 $bootstrap$;

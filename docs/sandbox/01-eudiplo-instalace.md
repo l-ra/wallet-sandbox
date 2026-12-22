@@ -21,7 +21,7 @@ EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a dostupné na UI a AP
 | Ingress | `eudiplo`, class `nginx`, hosty z [plánu](../plan.md) |
 | TLS | certifikát pro každý host přes cert-manager a `letsencrypt-issuer` (HTTP-01). Wildcard se nepoužívá. Secrets `eudiplo-web-tls` a `eudiplo-api-tls`. |
 | PVC | `eudiplo-data`, 2Gi, `local-path` |
-| Záloha | návrh `/var/backups/wallet-sandbox/eudiplo/` na cílovém serveru mimo cluster; čeká na schválení. Vznikne až po prvním startu a jen přes GitHub Actions. |
+| Záloha | návrh `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster, v home účtu `TARGET_SERVER_USER`. Přihlašovací jméno v Gitu není, proto `$HOME`. Čeká na schválení. Vznikne až po prvním startu a jen přes GitHub Actions. |
 
 DNS `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info`. HTTP na těchto hostech vrací nginx 404. HTTPS zatím nemá certifikát. Workflow `helm-install.yaml` po instalaci počká na rollout a certifikáty a ověří DNS, HTTPS a přihlášení root klienta. Založení testovacího tenantu zůstává krokem po prvním startu.
 

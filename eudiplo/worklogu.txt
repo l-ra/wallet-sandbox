@@ -25,3 +25,6 @@ Zapsán plánovaný release default, image 11.2.0, Ingress eudiplo, PVC eudiplo-
 Do helm-install doplněno čekání na PVC, rollout, certifikáty a ověření DNS, HTTPS a přihlášení root klienta; tajné hodnoty se nevypisují.
 Lokálně prošel helm lint, helm template a bash -n ověřovacího skriptu.
 Cluster, server, DNS, TLS, Secret ani záloha se v této revizi nevytvářejí; helm-install se nespouští; instance na cíli zatím není.
+Cesta /var/backups/wallet-sandbox/eudiplo byla odmítnuta; záloha má být v home účtu na cílovém serveru.
+Přihlašovací jméno cílového účtu v Gitu není; je jen v GitHub secret TARGET_SERVER_USER a hodnota se nevypisuje. Navržená záloha je $HOME/wallet-sandbox/backups/eudiplo; cesta čeká na schválení.
+Cíl se ani v této úpravě nemění; helm-install se nespouští.

@@ -23,7 +23,7 @@ Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresá
 | TLS | certifikát pro každý host: Secret `eudiplo-web-tls` a `eudiplo-api-tls`, cert-manager, ClusterIssuer `letsencrypt-issuer`, ACME HTTP-01. Wildcard se nepoužívá. |
 | PVC | `eudiplo-data`, 2Gi, StorageClass `local-path` |
 | Secret | `eudiplo-env` |
-| Navržená záloha | `/var/backups/wallet-sandbox/eudiplo/` na cílovém serveru mimo cluster. Cesta čeká na schválení v PR. Záloha vznikne až po prvním startu a jen přes GitHub Actions. |
+| Navržená záloha | `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster. `$HOME` je home účtu `TARGET_SERVER_USER`; přihlašovací jméno v Gitu není, hodnota secretu se nevypisuje. Cesta čeká na schválení v PR. Záloha vznikne až po prvním startu a jen přes GitHub Actions. |
 
 Veřejná DNS jména `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info`. HTTP na Ingress vrací 404. HTTPS zatím končí bez certifikátu pro tyto hosty.
 
@@ -48,7 +48,7 @@ Nová instance neobnovuje tenanty, SQLite ani `MASTER_SECRET` z předchozí inst
 
 ## Záloha a obnova
 
-Záloha se připraví až po prvním úspěšném startu nové instance. Patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` a `MASTER_SECRET` ze Secretu `eudiplo-env`. Navržené umístění je adresář `/var/backups/wallet-sandbox/eudiplo/` na cílovém serveru, mimo cluster. Jednotlivé běhy mají podadresář s UTC časem. Adresář má mít práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
+Záloha se připraví až po prvním úspěšném startu nové instance. Patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` a `MASTER_SECRET` ze Secretu `eudiplo-env`. Navržené umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má mít práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
 
 Tuto cestu musí ještě schválit review PR. Do schválení se zálohovací workflow nezakládá a na server se nic nezapisuje. Po schválení zálohu i obnovu spustí jen GitHub Actions: zkopíruje data z PVC a `MASTER_SECRET` ze Secretu, při obnově gateway zastaví, data i `MASTER_SECRET` vrátí a gateway znovu spustí. Agent zálohu ze své relace na cíl nekopíruje.
 

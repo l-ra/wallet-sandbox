@@ -13,7 +13,7 @@ Databáze už na clusteru běží. Správa a ověření bootstrapových účtů 
 - Kubernetes API je dosažitelné. Účet smí vytvářet namespace a v `edw-sbx` Secrets, pody, Deploymenty, Services, PVC a Ingress. Existují `IngressClass` `nginx` a `ClusterIssuer` `letsencrypt-issuer`.
 - SSH na cílový server s dodaným klíčem uspěje.
 - V namespace `POSTGRES_NAMESPACE` se najde Ready pod StatefulSetu `POSTGRES_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet PostgreSQL přihlásí v tomto podu a má `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `SUPERUSER`, `REPLICATION` a `BYPASSRLS`.
-- V namespace `MARIADB_NAMESPACE` se najde Ready pod StatefulSetu `MARIADB_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet MariaDB přihlásí v tomto podu a má `CREATE USER`, `CREATE` pro sandboxové databáze a `GRANT OPTION`, bez `SUPER`.
+- V namespace `MARIADB_NAMESPACE` se najde Ready pod StatefulSetu `MARIADB_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet MariaDB přihlásí v tomto podu přes TCP `127.0.0.1`. Účet musí mít hostitele `%`, `CREATE USER`, `CREATE` pro sandboxové databáze a `GRANT OPTION`, bez `SUPER`. Účet omezený na jinou masku se z localhostu nepřihlásí.
 
 Výběr podu provádí `scripts/resolve-statefulset-pod.py`. Čte jen metadata StatefulSetu a jeho podů. Když je Ready právě jeden pod, použije se ten. Když je Ready více podů, použije se `{StatefulSet}-0`, pokud je Ready. Jinak kontrola skončí chybou.
 

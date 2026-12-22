@@ -143,7 +143,7 @@ def apply(args):
             if resolved.returncode:
                 raise ValueError('Pod StatefulSetu není dostupný.')
             print(engine, 'pod', resolved.stdout.strip())
-    print('MariaDB account host:', values['MARIADB_ACCOUNT_HOST'])
+    print('MariaDB account host: %')
     if input('Založit/srovnat deploy účty? Napište ANO: ') != 'ANO':
         raise ValueError('Zrušeno bez změny databází.')
     env = dict(os.environ, **values)

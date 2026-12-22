@@ -47,7 +47,7 @@ Tyto názvy nejsou secrety. Workflow je čte jako repository variables. Hodnoty 
 | `MARIADB_NAMESPACE` | Namespace StatefulSetu MariaDB. |
 | `MARIADB_STATEFULSET` | Název StatefulSetu MariaDB. |
 | `MARIADB_CONTAINER` | Kontejner v podu MariaDB, ve kterém je `mariadb`. |
-| `MARIADB_ACCOUNT_HOST` | Host účtu MariaDB pro připojení z podů sandboxu. |
+| `MARIADB_ACCOUNT_HOST` | Host účtu MariaDB. Bootstrap zakládá účet s `%`, aby přijímal připojení ze všech adres. Starší maska v této variable účet už neomezuje. |
 
 Společný `local-gh-secrets.py upload` nastaví všech sedm variables z potvrzené
 konfigurace, bez ručního přepisování hodnot. Nepatří do `all.env`, aby se

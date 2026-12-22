@@ -23,7 +23,14 @@ case " $* " in
   *" get statefulset mariadb "*) printf '%s\\n' '{"spec":{"selector":{"matchLabels":{"app":"mariadb"}}}}' ;;
   *" get pods "*"app=postgres"*) printf '%s\\n' '{"items":[{"metadata":{"name":"postgres-0","ownerReferences":[{"kind":"StatefulSet","name":"postgres"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}]}' ;;
   *" get pods "*"app=mariadb"*) printf '%s\\n' '{"items":[{"metadata":{"name":"mariadb-0","ownerReferences":[{"kind":"StatefulSet","name":"mariadb"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}]}' ;;
-  *" exec "*) cat >> "$MOCK_SQL"; exit "${MOCK_FAIL:-0}" ;;
+  *" exec "*)
+    sql=$(cat)
+    printf '%s\\n' "$sql" >> "$MOCK_SQL"
+    case "$sql" in
+      *"SELECT Host FROM mysql.user"*) printf '%s\\n' '10.0.0.0/255.255.0.0' ;;
+    esac
+    exit "${MOCK_FAIL:-0}"
+    ;;
 esac
 ''')
             mock.chmod(0o700)
@@ -62,6 +69,10 @@ esac
             self.assertIn('NOSUPERUSER NOREPLICATION NOBYPASSRLS', sql)
             self.assertIn('`wallet\\_sandbox\\_%`.*', sql)
             self.assertIn('GRANT CREATE USER ON *.*', sql)
+            self.assertIn("'wallet_sandbox_deploy'@'%'", sql)
+            self.assertIn("Host <> '%'", sql)
+            self.assertIn("DROP USER IF EXISTS 'wallet_sandbox_deploy'@'10.0.0.0/255.255.0.0'", sql)
+            self.assertNotIn("CREATE USER IF NOT EXISTS 'wallet_sandbox_deploy'@'10.0.0.0/255.255.0.0'", sql)
             self.assertNotIn('ALL PRIVILEGES', sql)
             args = (root / 'args').read_text()
             self.assertIn('get statefulset postgres', args)

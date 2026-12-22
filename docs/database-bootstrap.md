@@ -32,8 +32,10 @@ pokud je Ready. Starší lokální env s hotovým názvem podu lze ještě použ
 
 - `POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`
 - `MARIADB_NAMESPACE`, `MARIADB_STATEFULSET`, `MARIADB_CONTAINER`
-- `MARIADB_ACCOUNT_HOST`: host účtu povolený pro připojení z podů sandboxu, například
-  správcem potvrzená IP/maska. Nepoužívat `%` bez posouzení síťového omezení.
+- `MARIADB_ACCOUNT_HOST`: historický klíč konfigurace. Bootstrap účet MariaDB se
+  zakládá jako `'wallet_sandbox_deploy'@'%'` a přijímá připojení ze všech adres,
+  včetně TCP `127.0.0.1` v podu StatefulSetu. Hodnota `%` je očekávaná. Starší
+  maska v tomto klíči už zdroj připojení neomezuje.
 
 Názvy a postup nastavení jsou v [github-secrets.md](github-secrets.md#github-actions-variables-pro-databáze).
 Hodnoty doplní operátor přes `scripts/gh-variable-set.sh` nebo
@@ -76,6 +78,27 @@ Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript exist
 granty ani členství v rolích; existující účty proto musí před prvním použitím
 zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými nebezpečnými
 atributy. Nejde o univerzální nástroj pro odebírání starých oprávnění.
+
+MariaDB účet se vždy srovná na hostitele `%`. Kontrola přístupů i bootstrap se
+z podu připojují přes TCP na `127.0.0.1`, proto účet s omezenou maskou, například
+`172.16.0.0/255.240.0.0`, přihlášení z localhostu odmítne chybou 1045.
+
+### Převod existujícího MariaDB účtu na `%`
+
+Postup je opakovatelný a heslo zůstává v secretu nebo v soukromém env, ne v Gitu.
+
+1. Použít reviewovanou revizi, která zakládá `'wallet_sandbox_deploy'@'%'`.
+2. Heslo bootstrapu neměnit: vzít stejné `MARIADB_BOOTSTRAP_PASSWORD` z GitHub
+   secretu nebo ze zachovaného `bootstrap.env`.
+3. Spustit stejný bootstrap znovu: workflow `db-deploy-bootstrap.yaml` z připnuté
+   revize, nebo lokální `apply` se stejným env. Operátor potvrdí cíl a skrytě
+   zadá administrátorské údaje.
+4. Skript založí nebo srovná `'wallet_sandbox_deploy'@'%'`, nastaví heslo ze
+   secretu, doplní granty a odstraní ostatní hostitele téhož jména.
+5. Ověřit, že účet přijímá TCP `127.0.0.1` v podu MariaDB. Access check to
+   provede bez výpisu hesla.
+
+Samotná změna Git variable bez nového běhu bootstrapu účet na serveru nepřevede.
 
 Oba enginy se nemění atomicky. PostgreSQL používá transakci; MariaDB DDL může při
 chybě zůstat částečně provedené. Opakování se stejnými secrety doplní chybějící stav.
@@ -139,13 +162,14 @@ Mimo checkout vytvořte JSON s přesně následujícími klíči (všechny hodno
   "MARIADB_CONTAINER": "MARIADB_CONTAINER",
   "MARIADB_HOST": "MARIADB_SERVICE.MARIADB_NAMESPACE.svc",
   "MARIADB_PORT": "3306",
-  "MARIADB_ACCOUNT_HOST": "POTVRZENA_IP_NEBO_MASKA"
+  "MARIADB_ACCOUNT_HOST": "%"
 }
 ```
 
-`MARIADB_ACCOUNT_HOST` není host databázového serveru, ale omezení zdroje připojení
-účtu. Musí odpovídat skutečnému provozu ze sandboxových podů (včetně případného
-SNAT). `%` vyžaduje zvláštní posouzení síťového omezení. Exec používá uvnitř obou
+`MARIADB_ACCOUNT_HOST` není host databázového serveru. Bootstrap účet se zakládá
+s hostitelem `%`, aby šlo připojení ze všech adres včetně TCP localhostu v podu.
+Starší env s maskou lze dál použít k opakování; SQL hostitele `%` použije vždy a
+ostatní hostitele jména `wallet_sandbox_deploy` odstraní. Exec používá uvnitř obou
 kontejnerů TCP localhost na standardním portu; jiná konfigurace vyžaduje úpravu
 skriptu a review, nikoli odhadování.
 

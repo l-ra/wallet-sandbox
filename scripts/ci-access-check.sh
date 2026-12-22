@@ -157,10 +157,11 @@ run_db_exec() {
     printf 'OK: PostgreSQL bootstrap účet je v podu StatefulSetu a má požadovaná privilegia.\n'
   else
     if ! out=$(printf '%s\n' "$MARIADB_BOOTSTRAP_PASSWORD" | kubectl -n "$namespace" exec -i "$pod" -c "$container" -- \
-      sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch --skip-column-names -e "SHOW GRANTS FOR CURRENT_USER()"' \
+      sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch --skip-column-names -e "SELECT CURRENT_USER(); SHOW GRANTS FOR CURRENT_USER()"' \
       sh "$MARIADB_BOOTSTRAP_USER" 2>/dev/null); then
       fail 'FAIL: MariaDB bootstrap účet se nepřihlásil v podu StatefulSetu.'
     fi
+    printf '%s\n' "$out" | grep -Eq "^'?wallet_sandbox_deploy'?@'?%'?$" || fail 'FAIL: MariaDB bootstrap účet nemá hostitele %.'
     printf '%s\n' "$out" | grep -q "CREATE USER" || fail 'FAIL: MariaDB bootstrap účet nemá CREATE USER.'
     printf '%s\n' "$out" | grep -q "GRANT OPTION" || fail 'FAIL: MariaDB bootstrap účet nemá GRANT OPTION.'
     printf '%s\n' "$out" | grep -Eq "CREATE.*wallet" || fail 'FAIL: MariaDB bootstrap účet nemá CREATE pro sandboxové databáze.'

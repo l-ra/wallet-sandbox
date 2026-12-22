@@ -44,7 +44,14 @@ case " $* " in
   *" get pods "*"app=mariadb"*) printf '{"items":[%s]}\\n' "$maria" ;;
   *" get pods "*) printf '{"items":[%s,%s]}\\n' "$pod" "$maria" ;;
   *" get services "*) printf '%s\\n' '{"items":[{"metadata":{"name":"pg-service","namespace":"db"},"spec":{"selector":{"app":"postgres"},"ports":[{"port":5432,"targetPort":5432}]}}]}' ;;
-  *" exec "*) cat >> "$MOCK_SQL"; exit "${MOCK_FAIL:-0}" ;;
+  *" exec "*)
+    sql=$(cat)
+    printf '%s\\n' "$sql" >> "$MOCK_SQL"
+    case "$sql" in
+      *"SELECT Host FROM mysql.user"*) printf '%s\\n' '10.0.0.0/255.255.0.0' ;;
+    esac
+    exit "${MOCK_FAIL:-0}"
+    ;;
 esac
 ''')
             mock.chmod(0o700)
@@ -85,7 +92,10 @@ esac
             args = (root / 'args').read_text().splitlines()
             self.assertTrue(all('--context selected-context' in line for line in args))
             self.assertNotIn('test-secret-admin', '\n'.join(args))
-            self.assertIn('CREATE ROLE wallet_sandbox_deploy', (root / 'sql').read_text())
+            sql = (root / 'sql').read_text()
+            self.assertIn('CREATE ROLE wallet_sandbox_deploy', sql)
+            self.assertIn("'wallet_sandbox_deploy'@'%'", sql)
+            self.assertIn("DROP USER IF EXISTS 'wallet_sandbox_deploy'@'10.0.0.0/255.255.0.0'", sql)
             self.assertNotEqual(run('apply', '--env', str(env_path), answer='ANO\n', MOCK_FAIL='1').returncode, 0)
             env_path.chmod(0o644)
             with self.assertRaises(ValueError):

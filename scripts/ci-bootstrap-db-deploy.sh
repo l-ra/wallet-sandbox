@@ -66,7 +66,8 @@ for name in POSTGRES_ADMIN_PASSWORD MARIADB_ADMIN_PASSWORD; do
     exit 1
   fi
 done
-# Konkrétní host nebo IP/maska podle síťového uspořádání; ne libovolný SQL text.
+# Účet se zakládá s hostitelem %. Starší MARIADB_ACCOUNT_HOST se jen ověří
+# jako bezpečný řetězec; SQL ho už k omezení zdroje nepoužívá.
 if [[ ! $MARIADB_ACCOUNT_HOST =~ ^[a-zA-Z0-9.%:/_-]+$ ]]; then
   printf 'Neplatný MARIADB_ACCOUNT_HOST.\n' >&2
   exit 1
@@ -109,7 +110,7 @@ PY
 mariadb_sql() {
   python3 - <<'PY'
 import os
-account = "'wallet_sandbox_deploy'@'" + os.environ['MARIADB_ACCOUNT_HOST'] + "'"
+account = "'wallet_sandbox_deploy'@'%'"
 password = os.environ['MARIADB_BOOTSTRAP_PASSWORD']
 print(f"CREATE USER IF NOT EXISTS {account} IDENTIFIED BY '{password}';")
 print(f"ALTER USER {account} IDENTIFIED BY '{password}';")
@@ -120,6 +121,34 @@ print("GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER, "
       "ALTER ROUTINE, EXECUTE, EVENT, CREATE TEMPORARY TABLES "
       f"ON `wallet\\_sandbox\\_%`.* TO {account} WITH GRANT OPTION;")
 PY
+}
+
+mariadb_admin() {
+  "${kubectl_cmd[@]}" -n "$MARIADB_NAMESPACE" exec -i "$MARIADB_POD" -c "$MARIADB_CONTAINER" -- \
+    sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch --skip-column-names' \
+    sh "$MARIADB_ADMIN_USER"
+}
+
+# Existující účet se stejným jménem a jiným hostitelem se převede na %.
+# Heslo zůstává v prostředí. Výstup klienta se neloguje.
+convert_mariadb_hosts() {
+  local hosts host
+  if ! hosts=$(printf '%s\n%s\n' "$MARIADB_ADMIN_PASSWORD" \
+      "SELECT Host FROM mysql.user WHERE User = 'wallet_sandbox_deploy' AND Host <> '%';" |
+      mariadb_admin 2>/dev/null); then
+    return 1
+  fi
+  while IFS= read -r host; do
+    [[ -z $host ]] && continue
+    if [[ ! $host =~ ^[a-zA-Z0-9.%:/_-]+$ ]]; then
+      return 1
+    fi
+    if ! printf '%s\n%s\n' "$MARIADB_ADMIN_PASSWORD" \
+        "DROP USER IF EXISTS 'wallet_sandbox_deploy'@'${host}';" |
+        mariadb_admin >/dev/null 2>&1; then
+      return 1
+    fi
+  done <<<"$hosts"
 }
 
 # Heslo administrátora přečte shell uvnitř podu. Klienti se připojí TCP na localhost.
@@ -133,10 +162,12 @@ if ! { printf '%s\n' "$POSTGRES_ADMIN_PASSWORD"; postgres_sql; } |
 fi
 printf 'Účet PostgreSQL byl připraven.\n'
 if ! { printf '%s\n' "$MARIADB_ADMIN_PASSWORD"; mariadb_sql; } |
-  "${kubectl_cmd[@]}" -n "$MARIADB_NAMESPACE" exec -i "$MARIADB_POD" -c "$MARIADB_CONTAINER" -- \
-    sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch' \
-    sh "$MARIADB_ADMIN_USER" >/dev/null 2>&1; then
+  mariadb_admin >/dev/null 2>&1; then
   printf 'Bootstrap MariaDB selhal; PostgreSQL už mohl být změněn. Opakujte se stejnými secrety.\n' >&2
+  exit 1
+fi
+if ! convert_mariadb_hosts; then
+  printf 'Převod MariaDB účtu na hostitele %% selhal; opakujte se stejnými secrety.\n' >&2
   exit 1
 fi
 printf 'Účet MariaDB byl připraven.\n'

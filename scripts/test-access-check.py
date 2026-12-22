@@ -55,6 +55,8 @@ class AccessCheckTest(unittest.TestCase):
         self.assertIn("concat(rolcanlogin::int, rolcreatedb::int, rolcreaterole::int, rolsuper::int, rolreplication::int, rolbypassrls::int)", text)
         self.assertNotIn("::int||", text)
         self.assertIn("111000", text)
+        self.assertIn("SELECT CURRENT_USER(); SHOW GRANTS FOR CURRENT_USER()", text)
+        self.assertIn("FAIL: MariaDB bootstrap účet nemá hostitele %.", text)
 
 
 if __name__ == "__main__":

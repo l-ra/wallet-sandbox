@@ -124,6 +124,36 @@ Povolené doplňkové klíče jsou `TARGET_SERVER_HOST`, `TARGET_SERVER_USER`,
 `TARGET_SERVER_SSH_KEY`, `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a
 `EUDIPLO_AUTH_CLIENT_SECRET`. Skript je negeneruje ani nehledá na cíli. `extra.env`
 musí mít `0600`; nevkládejte administrátorské databázové účty.
+`TARGET_SERVER_SSH_KEY` je privátní klíč. Jeho veřejná polovina musí být v
+`authorized_keys` účtu `TARGET_SERVER_USER` na cílovém serveru, jinak SSH z
+GitHub Actions selže. Privátní klíč se nevypisuje.
+
+Veřejný klíč odvodí a na cílový účet přidá operátor, který už na ten účet má
+existující SSH přístup:
+
+```sh
+python3 scripts/install-target-authorized-key.py \
+  --extra-env ~/.config/wallet-sandbox/extra.env \
+  --identity /bezpecna/cesta/existujici_klic
+```
+
+`--identity` je už autorizovaný klíč, kterým se operátor na cílový účet
+přihlásí. Není to nový `TARGET_SERVER_SSH_KEY`, dokud jeho veřejná polovina na
+cíli ještě není. Skript veřejný klíč jen doplní, pokud tam ještě není, a
+privátní klíč nevypíše.
+
+Když existující SSH přístup není, vypište jen veřejný klíč a vložte ho na
+cílovém účtu do `~/.ssh/authorized_keys`:
+
+```sh
+python3 scripts/install-target-authorized-key.py \
+  --extra-env ~/.config/wallet-sandbox/extra.env \
+  --print-public-key
+```
+
+Na cílovém účtu pak `~/.ssh` musí mít práva `700` a `authorized_keys` práva
+`600`. Tento krok vyžaduje přístup na cílový účet. Samotný zápis GitHub secrets
+veřejný klíč na server nepřidá.
 Formát je shellové `NAZEV=hodnota`, případně shellově citovaná hodnota včetně
 víceřádkového PEM. Podporován je i prefix `export`. Neprovádí se shellová expanze,
 substituce příkazů ani čtení souboru z cesty uvedené jako hodnota secretu.
@@ -174,6 +204,7 @@ Lokálně bez clusteru a GitHubu:
 python3 scripts/test-db-deploy-bootstrap.py
 python3 scripts/test-local-db-deploy-bootstrap.py
 python3 scripts/test-local-gh-secrets.py
+python3 scripts/test-install-target-authorized-key.py
 bash -n scripts/ci-bootstrap-db-deploy.sh
 git diff --check
 ```

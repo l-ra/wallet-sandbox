@@ -12,7 +12,9 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `helm-lint.sh` | Lokálně spustí `helm lint` a `helm template` pro zvolený chart, bez připojení ke clusteru. |
 | `local-bootstrap-db-deploy.py` | Zajišťuje schválený lokální bootstrap: výpis metadat, přípravu soukromého env mimo checkout a změnu deploy účtů po potvrzení operátorem. |
 | `local-gh-secrets.py` | Z bootstrap.env připraví soukromý all.env s obsahem kubeconfigu a odděleně předá povolené secrets do gh přes stdin, bez source. |
+| `install-target-authorized-key.py` | Z `TARGET_SERVER_SSH_KEY` odvodí veřejný klíč a přidá ho do `authorized_keys` cílového účtu; privátní klíč nevypisuje. |
 | `test-local-gh-secrets.py` | Ověří lokální přípravu a předání secrets s náhradami podprocesů, bez clusteru nebo GitHubu. |
+| `test-install-target-authorized-key.py` | Ověří odvození a předání veřejného klíče s náhradou `ssh`, bez cílového serveru a bez výpisu privátního klíče. |
 | `test-db-deploy-bootstrap.py` | Testuje databázový bootstrap s náhradou `kubectl`, bez clusteru a skutečných přístupových údajů. |
 | `test-local-db-deploy-bootstrap.py` | Testuje lokální bootstrap včetně potvrzení cíle, ochrany env souboru a opakování, bez přístupu ke clusteru. |
 | `README.md` | Stručný přehled souborů v této složce. |

@@ -119,7 +119,7 @@ klientů je potlačen, protože může obsahovat heslo. Nezapínat ladicí výpi
 Historický průběh lokálního discovery, přípravy env a operátorem hlášeného
 bootstrapu zaznamenává `database-bootstrap/worklogu.txt`. Přihlášení a privilegia
 bootstrap účtů ověřila kontrola přístupů
-([běh 51053823968](https://github.com/l-ra/wallet-sandbox/actions/runs/51053823968)).
+([běh 51056960470](https://github.com/l-ra/wallet-sandbox/actions/runs/51056960470)).
 Založení a odstranění testovací databáze a připojení aplikačním účtem z podu
 v `edw-sbx` ověřené není. Lokální testy používají náhradu `kubectl`; neověřují
 SQL proti skutečným databázím.

@@ -12,7 +12,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 - Kontrola přístupů prošla: Kubernetes API, namespace `edw-sbx` (existuje), oprávnění v tomto namespace, IngressClass `nginx`, ClusterIssuer `letsencrypt-issuer`, SSH na cílový server, bootstrap účty PostgreSQL a MariaDB. Doložený běh a rozsah kontroly popisuje [access-check.md](access-check.md).
 - Bootstrap účty `wallet_sandbox_deploy` už existují. Aplikační databáze a aplikační účty služeb zatím založené nejsou.
 - Žádná sandboxová služba zatím není nasazená. Chart a values v Gitu nejsou důkazem běžící instance.
-- DNS a TLS pro `*.sandbox.walletmap.eu` kontrola přístupů neověřovala; patří do etapy 01.
+- Veřejná DNS jména `*.sandbox.walletmap.eu` se překládají. HTTP na těchto hostech vrací 404. HTTPS zatím nemá certifikát. Kontrola přístupů DNS ani TLS neověřovala. TLS a nasazení služeb patří do etapy 01.
 - Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s kandidátem `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí se připne až po ověření kompatibility; úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
@@ -77,7 +77,7 @@ Postup je opakovatelný: druhé spuštění existující databáze, účty ani K
 
 Workflow pro založení aplikačních databází a aplikačních Kubernetes Secrets zatím v repozitáři není; [github-secrets.md](github-secrets.md) to uvádí. Doplnění tohoto workflow patří do etapy 02, před první službu, která databázi potřebuje.
 
-Bootstrap účty už jsou založené a kontrola přístupů je ověřila. Další práce na cíli (DNS, TLS, instalace služeb, aplikační databáze) půjde jen přes GitHub Actions.
+Bootstrap účty už jsou založené a kontrola přístupů je ověřila. Další práce na cíli (TLS, instalace služeb, aplikační databáze) půjde jen přes GitHub Actions.
 
 ## Etapy a závislosti
 
@@ -97,7 +97,7 @@ Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a bui
 | [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Ověřený runbook od nasazení po výsledky ověření |
 | [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | [#9](https://github.com/l-ra/wallet-sandbox/issues/9) | 03 a potvrzený scénář | Agregace a ověření vlastního XML seznamu |
 
-Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) (lokální bootstrap a předání secrets; runbook je v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutí matice verzí).
+Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) je uzavřené (lokální bootstrap a předání secrets; runbook zůstává v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutí matice verzí).
 
 ## Podmínka dokončení jádra
 

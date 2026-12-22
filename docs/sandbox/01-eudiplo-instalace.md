@@ -6,8 +6,8 @@ EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a dostupné na UI a AP
 
 ## Práce
 
-1. Kubernetes, namespace `edw-sbx`, SSH a bootstrap účty už ověřila [kontrola přístupů](../access-check.md). Zbývá ověřit správu DNS pro `*.sandbox.walletmap.eu` a připravit zálohu až po prvním startu nové instance. Zapsat plánovaný release, verze image, Ingress, PVC a umístění zálohy. Předchozí data, tenanty ani `MASTER_SECRET` ze staré instalace se neobnovují.
-2. Připravit DNS pro služby v [plánu](../plan.md). Nasadit TLS přes cert-manager a `letsencrypt-issuer`. Pokud se zvolí jeden wildcard certifikát, použít ACME DNS-01.
+1. Kubernetes, namespace `edw-sbx`, SSH a bootstrap účty už ověřila [kontrola přístupů](../access-check.md). Veřejná DNS jména `*.sandbox.walletmap.eu` se překládají. HTTP vrací 404 a HTTPS zatím nemá certifikát. Zapsat plánovaný release, verze image, Ingress, PVC a umístění zálohy. Zálohu připravit až po prvním startu nové instance. Předchozí data, tenanty ani `MASTER_SECRET` ze staré instalace se neobnovují.
+2. Ověřit, že DNS jména služeb v [plánu](../plan.md) směřují na Ingress clusteru. Nasadit TLS přes cert-manager a `letsencrypt-issuer`. Pokud se zvolí jeden wildcard certifikát, použít ACME DNS-01.
 3. Ověřit, že `eudiplo/values.yaml` má `apiHost` `eudiplo-api.sandbox.walletmap.eu` a `webHost` `eudiplo.sandbox.walletmap.eu`. Chart propaguje API origin do `PUBLIC_URL` a `API_BASE_URL` a UI origin do `CORS_ORIGINS`. Nasazení patří do namespace `edw-sbx`. Release může zůstat `default`, pokud v tomto namespace nekoliduje. Před nasazením provést lint a render chartu. Instalaci na cíl spouští jen GitHub Actions (`helm-install.yaml`, chart `eudiplo`, release `default`, namespace `edw-sbx`).
 4. Po prvním startu založit testovací tenant a administračního klienta. Issuer identifikátory, callbacky, QR odkazy a stavové seznamy nastavit na nové hostname. Staré adresy `*.apps2.r73.info` se nepoužívají.
 5. Aktualizovat `eudiplo/readme.md` podle skutečného nasazení. Zálohu SQLite, nahraných souborů a `MASTER_SECRET` připravit až po prvním úspěšném startu nové instance.

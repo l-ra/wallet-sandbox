@@ -2,3 +2,5 @@ Připravena kontrola dosažitelnosti a oprávnění přístupů včetně bootstr
 Issue #1 se z této relace nepodařilo upravit; token nemá oprávnění updateIssue.
 Založeno issue #18 pro připnutí matice verzí; matice se v této změně nepřipíná.
 Cílový cluster, server ani databáze se z relace agenta neověřují; kontrola patří do GitHub Actions.
+Workflow Access check na pull requestu #17 doběhl s chybou, protože chyběly GitHub secrets TARGET_SERVER_USER, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_BOOTSTRAP_USER, POSTGRES_BOOTSTRAP_PASSWORD, MARIADB_HOST, MARIADB_PORT, MARIADB_BOOTSTRAP_USER a MARIADB_BOOTSTRAP_PASSWORD; hodnoty se nevypsaly a cíl se nekontroloval.
+Ruční workflow_dispatch token relace nespustil; kontrola se spustila z pull requestu.

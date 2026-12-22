@@ -1,0 +1,17 @@
+# pid-issuer – definice sandboxového nasazení
+
+Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
+
+Veřejný host je `pid.sandbox.walletmap.eu` s vlastním TLS secretem `pid-sandbox-tls`. Databáze `wallet_sandbox_pid_issuer` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `pid-issuer-db`.
+
+Veřejné issuer ID je `https://pid.sandbox.walletmap.eu`. Keystore a klientské údaje Keycloaku patří do Secretu `pid-issuer-env`. Demo keystore z upstream compose do Gitu nepatří.
+
+Kandidátní verze image `ghcr.io/eu-digital-identity-wallet/eudi-srv-pid-issuer:v0.11.3` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+
+Lokální kontrola bez clusteru:
+
+```sh
+bash scripts/helm-lint.sh pid-issuer pid-issuer edw-sbx
+```
+
+Host a port databáze se při instalaci doplní z GitHub secrets `POSTGRES_HOST`/`POSTGRES_PORT` nebo `MARIADB_HOST`/`MARIADB_PORT`. Tajné hodnoty do values nepatří.

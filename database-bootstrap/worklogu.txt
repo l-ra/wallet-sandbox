@@ -25,3 +25,4 @@ Aktualizovány návody pro společné předání secrets i variables a doplněny
 Bootstrap MariaDB teď zakládá wallet_sandbox_deploy s hostitelem % a existující účet s jiným hostitelem na % převede; heslo zůstává v secretu nebo soukromém env. Cílový server se z této relace neměnil, SQL ani workflow se nespouštěly a tajné hodnoty se nevypsaly.
 Kontrola přístupů později ověřila přihlášení a privilegia bootstrap účtů včetně MariaDB hostitele %; tajné hodnoty se nevypsaly; aplikační databáze se nezakládaly.
 Issue #14 je uzavřené; runbook zůstává postupem opakování; tajné hodnoty se nevypsaly.
+Připraveno workflow aplikačních databází a Kubernetes Secrets pro služby etapy 02; na cíl se nespouštělo, SQL neproběhlo a tajné hodnoty se nevymýšlely ani nevypisovaly.

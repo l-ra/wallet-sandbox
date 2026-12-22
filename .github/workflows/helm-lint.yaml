@@ -19,5 +19,8 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v4
 
-      - name: Lint a render chartu eudiplo
-        run: bash scripts/helm-lint.sh eudiplo default edw-sbx
+      - name: Lint a render sandboxových chartů
+        run: bash scripts/helm-lint-all.sh
+
+      - name: Test aplikačního bootstrapu
+        run: python3 scripts/test-app-db-bootstrap.py

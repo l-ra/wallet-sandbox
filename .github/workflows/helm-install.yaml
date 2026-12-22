@@ -50,9 +50,67 @@ jobs:
           EUDIPLO_AUTH_CLIENT_SECRET: ${{ secrets.EUDIPLO_AUTH_CLIENT_SECRET }}
         run: bash scripts/ci-eudiplo-secret.sh
 
+      - name: Založit aplikační databáze
+        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo'
+        env:
+          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+          POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+          POSTGRES_BOOTSTRAP_USER: ${{ secrets.POSTGRES_BOOTSTRAP_USER }}
+          POSTGRES_BOOTSTRAP_PASSWORD: ${{ secrets.POSTGRES_BOOTSTRAP_PASSWORD }}
+          POSTGRES_NAMESPACE: ${{ vars.POSTGRES_NAMESPACE }}
+          POSTGRES_STATEFULSET: ${{ vars.POSTGRES_STATEFULSET }}
+          POSTGRES_CONTAINER: ${{ vars.POSTGRES_CONTAINER }}
+          MARIADB_HOST: ${{ secrets.MARIADB_HOST }}
+          MARIADB_PORT: ${{ secrets.MARIADB_PORT }}
+          MARIADB_BOOTSTRAP_USER: ${{ secrets.MARIADB_BOOTSTRAP_USER }}
+          MARIADB_BOOTSTRAP_PASSWORD: ${{ secrets.MARIADB_BOOTSTRAP_PASSWORD }}
+          MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
+          MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
+          MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
+        run: python3 scripts/ci-bootstrap-app-db.py
+
       - name: Helm upgrade --install
         if: steps.kube.outputs.ready == 'true'
-        run: helm upgrade --install "${{ inputs.release }}" "${{ inputs.chart }}" --namespace "${{ inputs.namespace }}" --create-namespace
+        env:
+          CHART: ${{ inputs.chart }}
+          RELEASE: ${{ inputs.release }}
+          NAMESPACE: ${{ inputs.namespace }}
+          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+          POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+          MARIADB_HOST: ${{ secrets.MARIADB_HOST }}
+          MARIADB_PORT: ${{ secrets.MARIADB_PORT }}
+        run: |
+          set -euo pipefail
+          args=(upgrade --install "$RELEASE" "$CHART" --namespace "$NAMESPACE" --create-namespace)
+          case "$CHART" in
+            keycloak|pid-issuer|wallet-provider)
+              if [[ -z ${POSTGRES_HOST:-} || -z ${POSTGRES_PORT:-} ]]; then
+                printf 'Chybí POSTGRES_HOST nebo POSTGRES_PORT; instalace se přeskočí.\n'
+                exit 0
+              fi
+              args+=(--set-string "database.host=${POSTGRES_HOST}" --set-string "database.port=${POSTGRES_PORT}")
+              ;;
+            rp-registrar|ejbca)
+              if [[ -z ${MARIADB_HOST:-} || -z ${MARIADB_PORT:-} ]]; then
+                printf 'Chybí MARIADB_HOST nebo MARIADB_PORT; instalace se přeskočí.\n'
+                exit 0
+              fi
+              args+=(--set-string "database.host=${MARIADB_HOST}" --set-string "database.port=${MARIADB_PORT}")
+              ;;
+          esac
+          case "$CHART" in
+            keycloak) secret=keycloak-db ;;
+            pid-issuer) secret=pid-issuer-db ;;
+            wallet-provider) secret=wallet-provider-db ;;
+            rp-registrar) secret=rp-registrar-db ;;
+            ejbca) secret=ejbca-db ;;
+            *) secret= ;;
+          esac
+          if [[ -n $secret ]] && [[ -z $(kubectl -n "$NAMESPACE" get secret "$secret" --ignore-not-found -o name) ]]; then
+            printf 'Chybí Kubernetes Secret %s; instalace se přeskočí.\n' "$secret"
+            exit 0
+          fi
+          helm "${args[@]}"
 
       - name: Bez KUBECONFIG se cluster nemění
         if: steps.kube.outputs.ready != 'true'

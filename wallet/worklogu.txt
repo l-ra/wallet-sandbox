@@ -1,0 +1,4 @@
+Importován kandidátní Android zdroj 2026.12.44-Demo z commitu 267e08b9a32ccaa69b60fce26d29c7dd1722db31 do wallet/android se zachováním licence EUPL-1.2.
+Přidána varianta sandbox s navrženým applicationId eu.walletmap.sandbox ke schválení v PR; demo endpointy eudiw.dev jsou z této varianty odstraněné.
+Název APK, verze a telefon se neurčovaly; podpisový klíč se nevytvářel a do Gitu nešel.
+Veřejný certifikát podepisovatele LoTE zůstává na etapu 03; cíl se neměnil.

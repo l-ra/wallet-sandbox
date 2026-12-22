@@ -1,0 +1,6 @@
+apiVersion: v2
+name: pid-issuer
+description: PID Issuer pro sandbox
+version: 0.1.0
+appVersion: "0.11.3"
+type: application

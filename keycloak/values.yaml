@@ -1,0 +1,33 @@
+image:
+  repository: ghcr.io/l-ra/wallet-sandbox/keycloak-abca
+  tag: "0.2.3-kc26.8.2-3"
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: idp.sandbox.walletmap.eu
+  tlsSecret: idp-sandbox-tls
+
+database:
+  engine: postgres
+  host: ""
+  port: "5432"
+  name: wallet_sandbox_keycloak
+  existingSecret: keycloak-db
+
+existingSecret: keycloak-admin
+
+persistence:
+  enabled: false

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: status-list
+description: Veřejné stavové seznamy sandboxu
+version: 0.1.0
+appVersion: "0.10.0"
+type: application

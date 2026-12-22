@@ -90,9 +90,21 @@ kubeconfigu, `upload --repo OWNER/REPO --dry-run` ověří oba vstupy a názvy a
 odmítá a hodnoty obou lokálních souborů zachovává. Úplný postup, opakování a omezení popisuje
 [lokální runbook](local-bootstrap-runbook.md). Nepoužívat `source all.env`.
 
+## Podpis sandboxového APK
+
+Uživatel vygeneruje podpisový klíč a uloží ho do GitHub secrets. Agent klíč nevytváří. Hodnoty se sem nezapisují a nevymýšlejí. Návrh názvů čeká na schválení v PR.
+
+| Název | Význam |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Keystore soubor kódovaný Base64. Workflow ho zapíše jako `wallet/android/sign`. |
+| `ANDROID_KEY_ALIAS` | Alias klíče. Gradle čte `ANDROID_KEY_ALIAS`. |
+| `ANDROID_KEY_PASSWORD` | Heslo keystore i klíče. Upstream používá stejnou hodnotu pro obojí. |
+
+Bez těchto secretů workflow `android-apk.yaml` sestaví jen `sandboxDebug` a podepsané release přeskočí.
+
 ## Databáze na cílovém serveru
 
-GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Workflow pro zakládání databází jednotlivých aplikací zatím neexistuje. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky. Správa najde pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`. Host a port v této tabulce slouží k pozdějšímu připojení aplikací.
+GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Aplikační databáze zakládá workflow `.github/workflows/app-db-bootstrap.yaml` a před instalací služby také `helm-install.yaml`. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky. Správa najde pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`. Host a port v této tabulce slouží k připojení aplikací.
 
 | Název | Význam |
 | --- | --- |

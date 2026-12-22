@@ -1,0 +1,36 @@
+name: Publish GHCR images
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Adresář image v images/
+        required: true
+        default: keycloak-abca
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Přihlásit GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Sestavit a nahrát image
+        run: |
+          image="${{ inputs.image }}"
+          case "$image" in
+            keycloak-abca) tag="0.2.3-kc26.8.2-3" ;;
+            rp-registrar) tag="v0.2.2" ;;
+            rprc-signer) tag="c0ab35cd21b59fe93567ed450e4582eb0918ed40" ;;
+            *) printf 'Neznámý image.\n' >&2; exit 1 ;;
+          esac
+          docker build -t "ghcr.io/${{ github.repository_owner }}/wallet-sandbox/${image}:${tag}" "images/${image}"
+          docker push "ghcr.io/${{ github.repository_owner }}/wallet-sandbox/${image}:${tag}"

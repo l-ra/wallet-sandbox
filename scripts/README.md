@@ -6,6 +6,10 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | --- | --- |
 | `ci-access-check.sh` | V Actions ověří dosažitelnost a oprávnění povinných přístupů. Bootstrapové databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu; tajné hodnoty nevypisuje a služby nenasazuje. |
 | `ci-bootstrap-db-deploy.sh` | Najde Ready pod pojmenovaného StatefulSetu a přes `kubectl exec` založí nebo sjednotí deploy účty `wallet_sandbox_deploy`; běží v Actions nebo přes schválený lokální bootstrap. |
+| `ci-bootstrap-app-db.py` | V Actions založí aplikační databáze a Kubernetes Secrets; existující Secret nemění a tajné hodnoty nevypisuje. |
+| `ci-prepare-apk-signing.sh` | V Actions zapíše keystore z GitHub secrets do souboru `sign`; klíč negeneruje a hodnoty nevypisuje. |
+| `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |
+| `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |
 | `resolve-statefulset-pod.py` | Z metadat vypíše Ready pod pojmenovaného StatefulSetu; tajné hodnoty nečte. |
 | `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |
 | `ci-require-kubeconfig.sh` | V Actions uloží kubeconfig do soukromého souboru a nastaví výstup `ready`; bez konfigurace umožní přeskočit zásah do clusteru. |

@@ -1,0 +1,44 @@
+name: Android APK
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Sestavit sandbox debug APK
+        working-directory: wallet/android
+        run: ./gradlew :app:assembleSandboxDebug --stacktrace
+      - name: Připravit podpis
+        id: sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash scripts/ci-prepare-apk-signing.sh
+      - name: Sestavit podepsané sandbox release APK
+        if: steps.sign.outputs.ready == 'true'
+        working-directory: wallet/android
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleSandboxRelease --stacktrace
+      - name: Uložit APK s SHA zdroje
+        uses: actions/upload-artifact@v4
+        with:
+          name: wallet-sandbox-${{ github.sha }}
+          path: wallet/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

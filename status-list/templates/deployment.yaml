@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: status-list
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: status-list
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: status-list
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: status-list
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          ports:
+            - name: http
+              containerPort: 5000
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: STATUS_LIST_CONFIG_PATH
+              value: "/etc/statuslist_config/config_statuslist.yaml"
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret | quote }}
+                optional: true
+          volumeMounts:
+            - name: data
+              mountPath: {{ .Values.persistence.mountPath | quote }}
+            - name: config
+              mountPath: /etc/statuslist_config
+              readOnly: true
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.claimName | quote }}
+        - name: config
+          configMap:
+            name: status-list-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: status-list
+spec:
+  selector:
+    app.kubernetes.io/name: status-list
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http

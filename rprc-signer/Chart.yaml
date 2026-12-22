@@ -1,0 +1,6 @@
+apiVersion: v2
+name: rprc-signer
+description: Interní Registration RC Signer
+version: 0.1.0
+appVersion: "c0ab35cd21b59fe93567ed450e4582eb0918ed40"
+type: application

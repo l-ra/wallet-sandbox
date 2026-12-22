@@ -1,0 +1,22 @@
+image:
+  repository: ghcr.io/l-ra/wallet-sandbox/rprc-signer
+  tag: "c0ab35cd21b59fe93567ed450e4582eb0918ed40"
+
+service:
+  port: 8086
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: false
+
+existingSecret: rprc-signer-env
+
+persistence:
+  enabled: false

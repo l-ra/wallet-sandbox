@@ -1,0 +1,46 @@
+name: Bootstrap aplikačních databází
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-db-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+      - name: Založit aplikační databáze a Secrets
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+          POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+          POSTGRES_BOOTSTRAP_USER: ${{ secrets.POSTGRES_BOOTSTRAP_USER }}
+          POSTGRES_BOOTSTRAP_PASSWORD: ${{ secrets.POSTGRES_BOOTSTRAP_PASSWORD }}
+          POSTGRES_NAMESPACE: ${{ vars.POSTGRES_NAMESPACE }}
+          POSTGRES_STATEFULSET: ${{ vars.POSTGRES_STATEFULSET }}
+          POSTGRES_CONTAINER: ${{ vars.POSTGRES_CONTAINER }}
+          MARIADB_HOST: ${{ secrets.MARIADB_HOST }}
+          MARIADB_PORT: ${{ secrets.MARIADB_PORT }}
+          MARIADB_BOOTSTRAP_USER: ${{ secrets.MARIADB_BOOTSTRAP_USER }}
+          MARIADB_BOOTSTRAP_PASSWORD: ${{ secrets.MARIADB_BOOTSTRAP_PASSWORD }}
+          MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
+          MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
+          MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
+        run: python3 scripts/ci-bootstrap-app-db.py
+      - name: Bez KUBECONFIG se cluster nemění
+        if: steps.kube.outputs.ready != 'true'
+        run: printf 'Bootstrap přeskočen, protože GitHub secret KUBECONFIG není nastavený.\n'

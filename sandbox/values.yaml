@@ -1,0 +1,17 @@
+# Společné veřejné adresy sandboxu. Tajné hodnoty sem nepatří.
+# Chart EUDIPLO zůstává ve vlastním values.yaml; nové charty používají host níže.
+
+namespace: edw-sbx
+ingressClassName: nginx
+clusterIssuer: letsencrypt-issuer
+
+hosts:
+  eudiplo: eudiplo.sandbox.walletmap.eu
+  eudiploApi: eudiplo-api.sandbox.walletmap.eu
+  pid: pid.sandbox.walletmap.eu
+  idp: idp.sandbox.walletmap.eu
+  walletProvider: wallet-provider.sandbox.walletmap.eu
+  rpRegistry: rp-registry.sandbox.walletmap.eu
+  rpVerifier: rp-verifier.sandbox.walletmap.eu
+  status: status.sandbox.walletmap.eu
+  trust: trust.sandbox.walletmap.eu

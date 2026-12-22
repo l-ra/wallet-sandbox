@@ -1,0 +1,26 @@
+image:
+  repository: ghcr.io/eu-digital-identity-wallet/eudi-srv-verifier-endpoint
+  tag: "v0.12.3"
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: rp-verifier.sandbox.walletmap.eu
+  tlsSecret: rp-verifier-sandbox-tls
+
+existingSecret: rp-verifier-env
+
+persistence:
+  enabled: false

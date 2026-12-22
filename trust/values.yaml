@@ -1,0 +1,28 @@
+image:
+  repository: nginxinc/nginx-unprivileged
+  tag: "1.27.4-alpine"
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: trust.sandbox.walletmap.eu
+  tlsSecret: trust-sandbox-tls
+
+persistence:
+  enabled: true
+  storageClassName: local-path
+  size: 2Gi
+  claimName: trust-data
+  mountPath: /usr/share/nginx/html

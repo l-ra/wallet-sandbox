@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
 
-Veřejný host je `status.sandbox.walletmap.eu` s vlastním TLS secretem `status-sandbox-tls`.
+Veřejný host je `status.sandbox.walletmap.eu` s vlastním TLS secretem `status-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
 
 Kandidát image je tag `0.10.0` (bez prefixu `v`). Compose PID Issueru `v0.11.3` stále staví status list `v0.9.0`. API klíč a podpisové klíče patří do Secretu; zápisové cesty `/take` a `/set` vyžadují `X-Api-Key`.
 

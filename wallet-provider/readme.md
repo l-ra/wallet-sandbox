@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
 
-Veřejný host je `wallet-provider.sandbox.walletmap.eu` s vlastním TLS secretem `wallet-provider-sandbox-tls`. Databáze `wallet_sandbox_wallet_provider` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `wallet-provider-db`.
+Veřejný host je `wallet-provider.sandbox.walletmap.eu` s vlastním TLS secretem `wallet-provider-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká. Databáze `wallet_sandbox_wallet_provider` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `wallet-provider-db`.
 
 Veřejná adresa je `https://wallet-provider.sandbox.walletmap.eu`. Podpisový keystore patří do Secretu `wallet-provider-env`.
 

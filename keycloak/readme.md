@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
 
-Veřejný host je `idp.sandbox.walletmap.eu` s vlastním TLS secretem `idp-sandbox-tls`. Databáze `wallet_sandbox_keycloak` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `keycloak-db`.
+Veřejný host je `idp.sandbox.walletmap.eu` s vlastním TLS secretem `idp-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká. Databáze `wallet_sandbox_keycloak` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `keycloak-db`.
 
 Image se sestaví z `images/keycloak-abca/` (Keycloak 26.8.2-3 a ABCA 0.2.3). Správcovské heslo patří do Secretu `keycloak-admin`.
 

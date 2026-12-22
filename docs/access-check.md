@@ -2,7 +2,7 @@
 
 Workflow `.github/workflows/access-check.yaml` ověřuje, že požadované přístupy jsou dosažitelné a mají odpovídající oprávnění. Nestačí existence názvu secretu. Kontrola používá GitHub secrets a variables v Actions, nenasazuje služby a tajné hodnoty nevypisuje.
 
-Poslední rozhodující běh [51056960470](https://github.com/l-ra/wallet-sandbox/actions/runs/51056960470) na PR #20 prošel. Kubernetes API bylo dosažitelné, namespace `edw-sbx` existuje, oprávnění v tomto namespace a Ingress/TLS předpoklady byly v pořádku, SSH uspělo, bootstrap účty PostgreSQL i MariaDB prošly. Služby se nenasazovaly. Tajné hodnoty se nevypsaly. Kontrola neověřila DNS `*.sandbox.walletmap.eu`, založení aplikačních databází ani připojení aplikačním účtem z podu v `edw-sbx`. Veřejná DNS jména se překládají; HTTP vrací 404 a HTTPS zatím nemá certifikát. Další kontrola zůstává ruční nebo na pull requestu.
+Poslední rozhodující běh [51056960470](https://github.com/l-ra/wallet-sandbox/actions/runs/51056960470) na PR #20 prošel. Kubernetes API bylo dosažitelné, namespace `edw-sbx` existuje, oprávnění v tomto namespace a Ingress/TLS předpoklady byly v pořádku, SSH uspělo, bootstrap účty PostgreSQL i MariaDB prošly. Služby se nenasazovaly. Tajné hodnoty se nevypsaly. Kontrola neověřila DNS `*.sandbox.walletmap.eu`, založení aplikačních databází ani připojení aplikačním účtem z podu v `edw-sbx`. Tehdejší kontrola DNS ani TLS neověřovala. Další kontrola zůstává ruční nebo na pull requestu a nově vypíše stav release `default` a adresu Ingress `eudiplo`.
 
 Skript: `scripts/ci-access-check.sh`.
 
@@ -12,7 +12,8 @@ Databáze už na clusteru běží. Správa a ověření bootstrapových účtů 
 
 - Povinné secrety z [github-secrets.md](github-secrets.md): `KUBECONFIG`, přístup k cílovému serveru, hodnoty EUDIPLO a bootstrapové účty PostgreSQL i MariaDB.
 - Povinné variables: `POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`, `MARIADB_NAMESPACE`, `MARIADB_STATEFULSET`, `MARIADB_CONTAINER`.
-- Kubernetes API je dosažitelné. Účet smí vytvářet namespace a v `edw-sbx` Secrets, pody, Deploymenty, Services, PVC a Ingress. Existují `IngressClass` `nginx` a `ClusterIssuer` `letsencrypt-issuer`.
+- Kubernetes API je dosažitelné. Účet smí vytvářet namespace a v `edw-sbx` Secrets, pody, Deploymenty, Services, PVC a Ingress. Účet smí číst Ingress. Existují `IngressClass` `nginx` a `ClusterIssuer` `letsencrypt-issuer`.
+- Kontrola vypíše stav Helm release `default` v `edw-sbx` a adresu Ingress `eudiplo`, pokud existují. Služby při tom nenasazuje a tajné hodnoty nevypisuje.
 - SSH na cílový server s dodaným klíčem uspěje.
 - V namespace `POSTGRES_NAMESPACE` se najde Ready pod StatefulSetu `POSTGRES_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet PostgreSQL přihlásí v tomto podu a má `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `SUPERUSER`, `REPLICATION` a `BYPASSRLS`.
 - V namespace `MARIADB_NAMESPACE` se najde Ready pod StatefulSetu `MARIADB_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet MariaDB přihlásí v tomto podu přes TCP `127.0.0.1`. Účet musí mít hostitele `%`, `CREATE USER`, `CREATE` pro sandboxové databáze a `GRANT OPTION`, bez `SUPER`. Účet omezený na jinou masku se z localhostu nepřihlásí.

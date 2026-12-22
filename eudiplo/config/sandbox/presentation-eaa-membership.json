@@ -1,0 +1,40 @@
+{
+  "id": "eaa-membership",
+  "description": "Ověření testovacího EAA členství",
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "membership",
+        "format": "dc+sd-jwt",
+        "meta": { "vct_values": ["urn:wallet-sandbox:eaa:membership:1"] },
+        "claims": [
+          { "path": ["given_name"] },
+          { "path": ["family_name"] }
+        ],
+        "trusted_authorities": [
+          {
+            "type": "etsi_tl",
+            "values": [
+              {
+                "url": "https://trust.sandbox.walletmap.eu/PubEAAProviders.jwt",
+                "verifierX509Der": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lifeTime": 300,
+  "statusCheckMode": "strict",
+  "accessKeyChainId": "eudiplo-access",
+  "allowUntrustedIssuers": false,
+  "allowOverasking": false,
+  "registration_cert": {
+    "purpose": [
+      { "lang": "cs", "content": "Ověření testovacího členství" },
+      { "lang": "en", "content": "Verify sandbox membership" }
+    ],
+    "privacy_policy": "https://eudiplo.sandbox.walletmap.eu/"
+  }
+}

@@ -2,3 +2,4 @@ Připraven Helm chart keycloak pro namespace edw-sbx podle vzoru eudiplo; cíl s
 Chart keycloak připnut na Keycloak 26.8.4-1 a ABCA 0.2.3 podle matice docs/versions.md; cíl se neměnil.
 Připraven sanitizovaný import realmu pid-issuer-realm bez demo uživatelů, klientských secretů a privátních klíčů; cíl se neměnil.
 Zapsány dvě syntetické osoby sandbox-operator a sandbox-tester bez hesel; hesla na cíl zatím nevznikala.
+Realm už obsahuje scope eu.europa.ec.eudi.pid_vc_sd_jwt pro SD-JWT PID; cíl se neměnil.

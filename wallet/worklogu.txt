@@ -7,3 +7,4 @@ Přidán lokální skript local-apk-signing-secrets.py pro vygenerování podpis
 Workflow android-apk.yaml se spouští jen ručně přes workflow_dispatch. Cíl se neměnil a tajné hodnoty se nevypisovaly.
 Android release 2026.12.44-Demo zapsán jako připnutá matice docs/versions.md; zdroj se znovu neimportoval.
 Veřejný certifikát sandboxového podepisovatele LoTE se do APK vloží až po prvním běhu publikace etapy 03; do té doby zůstává upstream raw resource.
+Varianta sandbox povoluje vydavatele EUDIPLO pro testovací EAA; APK se v této revizi znovu nestavělo.

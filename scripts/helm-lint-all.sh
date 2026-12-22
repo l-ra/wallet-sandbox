@@ -17,6 +17,7 @@ charts=(
   trust-validator
   rprc-signer
   ejbca
+  eaa-provider
 )
 
 for chart in "${charts[@]}"; do

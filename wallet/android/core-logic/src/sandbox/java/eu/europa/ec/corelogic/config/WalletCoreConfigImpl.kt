@@ -206,6 +206,29 @@ internal class WalletCoreConfigImpl(
                     )
                     .build(),
                 order = 0
+            ),
+            VciConfig(
+                issuerUrl = "https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox",
+                config = OpenId4VciManager.Config.Builder()
+                    .withClientAuthenticationType(
+                        OpenId4VciManager.ClientAuthenticationType.AttestationBased(
+                            clientId = "eudiw-abca"
+                        )
+                    )
+                    .withAuthFlowRedirectionURI(BuildConfig.ISSUE_AUTHORIZATION_DEEPLINK)
+                    .withParUsage(OpenId4VciManager.Config.ParUsage.IF_SUPPORTED)
+                    .withDPopConfig(DPopConfig.Default)
+                    .withSupportedCredentialReusePolicies(
+                        CredentialReusePolicies.Supported(
+                            policyTypes = setOf(
+                                EudiReusePolicyType.RotatingBatch,
+                                EudiReusePolicyType.OnceOnly,
+                                EudiReusePolicyType.LimitedTime,
+                            )
+                        )
+                    )
+                    .build(),
+                order = 1
             )
         )
 

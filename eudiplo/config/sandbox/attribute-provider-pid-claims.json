@@ -1,0 +1,6 @@
+{
+  "id": "pid-claims",
+  "name": "PID claims for sandbox EAA",
+  "url": "http://eaa-provider:8080/claims",
+  "auth": { "type": "none" }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "eudiplo-attestation",
+  "usageType": "attestation",
+  "type": "internalChain",
+  "description": "Podpis testovacího EAA pod sandboxovou Pub-EAA CA"
+}

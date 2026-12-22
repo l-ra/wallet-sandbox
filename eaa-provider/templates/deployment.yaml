@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eaa-provider
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: eaa-provider
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eaa-provider
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: eaa-provider
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          command: ["python3", "/app/server.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: app
+          configMap:
+            name: eaa-provider
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eaa-provider
+spec:
+  selector:
+    app.kubernetes.io/name: eaa-provider
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

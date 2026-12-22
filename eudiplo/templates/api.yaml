@@ -46,6 +46,10 @@ spec:
               value: local
             - name: LOCAL_STORAGE_DIR
               value: /app/data/uploads
+            - name: OUTBOUND_URL_ALLOW_HTTP
+              value: "true"
+            - name: OUTBOUND_URL_ALLOW_PRIVATE_NETWORK
+              value: "true"
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}

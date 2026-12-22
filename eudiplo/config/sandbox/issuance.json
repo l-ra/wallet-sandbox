@@ -1,0 +1,40 @@
+{
+  "display": [
+    {
+      "name": "Wallet Sandbox EUDIPLO",
+      "locale": "en"
+    },
+    {
+      "name": "Wallet Sandbox EUDIPLO",
+      "locale": "cs"
+    }
+  ],
+  "authorizationServers": [
+    {
+      "type": "oid4vp",
+      "id": "pid-login",
+      "presentationConfigId": "mdoc-pid-name",
+      "requireDPoP": true,
+      "walletAttestationRequired": true,
+      "walletProviderTrustLists": [
+        {
+          "url": "https://trust.sandbox.walletmap.eu/WalletProviders.jwt",
+          "verifierX509Der": ""
+        }
+      ]
+    }
+  ],
+  "batchSize": 1,
+  "dPopRequired": true,
+  "walletAttestationRequired": true,
+  "walletProviderTrustLists": [
+    {
+      "url": "https://trust.sandbox.walletmap.eu/WalletProviders.jwt",
+      "verifierX509Der": ""
+    }
+  ],
+  "signedMetadata": {
+    "keyChainId": "eudiplo-access",
+    "lifetimeSeconds": 3600
+  }
+}

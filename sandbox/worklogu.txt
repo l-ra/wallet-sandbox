@@ -6,3 +6,4 @@ Etapa 09 je přeskočená; jádro důvěry zůstává na podepsaných LoTE a XML
 Připravena etapa 04: sanitizovaný realm, syntetické osoby, charty issueru a ruční workflow; cíl se neměnil.
 Připravena etapa 05: schéma registrátoru, charty EJBCA, verifieru a signeru a ruční workflow; cíl se neměnil.
 Připravena etapa 06: šablony DCQL, LoTE důvěra a ruční workflow ověření PID v EUDIPLO; cíl se neměnil.
+Připravena etapa 07: SD-JWT PID, životní cyklus, testovací EAA a interní attribute provider; cíl se neměnil.

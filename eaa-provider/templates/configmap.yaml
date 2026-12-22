@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eaa-provider
+data:
+  server.py: |
+{{ .Files.Get "files/server.py" | indent 4 }}

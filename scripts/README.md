@@ -25,6 +25,11 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-stage06.sh` | V Actions připraví konfiguraci tenantu `sandbox` pro ověření mdoc PID; cluster mění jen s kubeconfigem. |
 | `ci-stage06.py` | V Actions importuje přístupový klíč a šablony prezentace; tajné hodnoty nevypisuje. |
 | `ci-stage06-verify.sh` | Po přípravě etapy 06 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
+| `test-stage07.sh` | Lokálně ověří šablony SD-JWT, EAA a attribute provider bez clusteru. |
+| `test-eaa-provider.py` | Lokálně spustí attribute provider a ověří odvození jména z PID; hodnoty neloguje jako provozní záznam. |
+| `ci-stage07.sh` | V Actions nasadí `eaa-provider` a připraví konfiguraci SD-JWT i EAA; cluster mění jen s kubeconfigem. |
+| `ci-stage07.py` | V Actions importuje Pub-EAA CA a šablony etapy 07; tajné hodnoty nevypisuje. |
+| `ci-stage07-verify.sh` | Po přípravě etapy 07 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. |
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; na adresu Ingress nečeká. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |

@@ -1,0 +1,40 @@
+{
+  "id": "sdjwt-pid-name",
+  "description": "Ověření jména a příjmení z SD-JWT PID",
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "pid",
+        "format": "dc+sd-jwt",
+        "meta": { "vct_values": ["urn:eudi:pid:1"] },
+        "claims": [
+          { "path": ["given_name"] },
+          { "path": ["family_name"] }
+        ],
+        "trusted_authorities": [
+          {
+            "type": "etsi_tl",
+            "values": [
+              {
+                "url": "https://trust.sandbox.walletmap.eu/PIDProviders.jwt",
+                "verifierX509Der": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lifeTime": 300,
+  "statusCheckMode": "strict",
+  "accessKeyChainId": "eudiplo-access",
+  "allowUntrustedIssuers": false,
+  "allowOverasking": false,
+  "registration_cert": {
+    "purpose": [
+      { "lang": "cs", "content": "Ověření jména a příjmení z SD-JWT PID" },
+      { "lang": "en", "content": "Verify given name and family name from SD-JWT PID" }
+    ],
+    "privacy_policy": "https://eudiplo.sandbox.walletmap.eu/"
+  }
+}

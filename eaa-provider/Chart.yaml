@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eaa-provider
+description: Interní attribute provider pro testovací EAA
+version: 0.1.0
+appVersion: "0.1.0"
+type: application

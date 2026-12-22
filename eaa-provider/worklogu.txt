@@ -1,0 +1,1 @@
+Připraven interní attribute provider pro odvození EAA z ověřeného PID; cíl se neměnil.

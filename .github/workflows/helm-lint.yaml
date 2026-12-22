@@ -50,3 +50,6 @@ jobs:
 
       - name: Test etapy 06
         run: bash scripts/test-stage06.sh
+
+      - name: Test etapy 07
+        run: bash scripts/test-stage07.sh

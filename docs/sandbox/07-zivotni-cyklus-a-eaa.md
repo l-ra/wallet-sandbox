@@ -4,17 +4,23 @@
 
 Sandbox vydá a ověří oba formáty PID. Správce umí změnit evidované údaje a obsloužit opětovné vydání a stav dokladů. EUDIPLO vydá jeden vlastní testovací EAA po ověření PID.
 
-Etapa 07 používá stejnou instanci EUDIPLO v namespace `edw-sbx` na `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`.
+Etapa 07 používá stejnou instanci EUDIPLO v namespace `edw-sbx` na `https://eudiplo.sandbox.walletmap.eu` a `https://eudiplo-api.sandbox.walletmap.eu`. Důvěra jádra zůstává na podepsaných LoTE. Etapa 09 je přeskočená.
+
+## Stav této revize
+
+Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání testovacího EAA, interní attribute provider a ruční workflow `.github/workflows/stage-07.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, publikované LoTE, Secret `sandbox-pki` a registrace pro SD-JWT PID i EAA. Chart EUDIPLO musí běžet ve verzi 11.3.0 s povoleným voláním interního provideru.
 
 ## Práce
 
-- Do registrace vydavatele a EUDIPLO přidat správné oprávnění pro `dc+sd-jwt` PID s `vct` `urn:eudi:pid:1`. Připravit druhý DCQL dotaz a ověřit vydání, uložení a prezentaci SD-JWT PID na stejném APK.
-- Popsat změnu údajů v Keycloaku, nové vydání, expiraci a revokaci dokladu v rozsahu podporovaném příslušným formátem a připnutou verzí. V runbooku vést samostatně deaktivaci účtu, revokaci dokladu a místní reset peněženky. U případné mezery v podpůrných API zaznamenat testovatelný rozsah a potřebné rozšíření.
-- Připravit pro EUDIPLO roli vydavatele testovacího EAA, včetně podpisových klíčů, registračního certifikátu, podepsaných metadat a LoTE podle zvoleného profilu. Připojit důvěru k Wallet Provideru v konfiguraci EUDIPLO pro atestaci klienta a holder klíče podle ověřeného profilu. Přidat EUDIPLO jako povoleného vydavatele v APK.
-- Sestavit tok předložení PID, odvození nezbytných atributů z ověřeného PID, vydání testovacího EAA přes EUDIPLO a jeho prezentace. Propojit výsledky přes ověřené identifikátory a OpenID4VCI/OID4VP relace.
+- Realm už obsahuje scope `eu.europa.ec.eudi.pid_vc_sd_jwt`. PID Issuer `v0.11.3` má zapnuté `issuer.pid.sd_jwt_vc` a `vct` `urn:eudi:pid:1`. Konfigurace `sdjwt-pid-name` žádá jen `given_name` a `family_name`. Důvěra jde přes `PIDProviders.jwt`.
+- Životní cyklus je v [07-zivotni-cyklus.md](07-zivotni-cyklus.md): změna údajů a nové vydání, expirace, revokace, deaktivace účtu a místní reset peněženky jsou oddělené. Pokud připnutý PID Issuer neumí revokovat jeden doklad přes veřejné API, akceptace doloží expiraci a deaktivaci a mezeru zapíše.
+- EUDIPLO vydává testovací EAA `urn:wallet-sandbox:eaa:membership:1`. Podpis jde přes external CA chain `eudiplo-attestation` z Pub-EAA CA v `sandbox-pki`, která už je v `PubEAAProviders.jwt`. Atestaci peněženky ověřuje `WalletProviders.jwt`. Podepsaná metadata používají přístupový klíč `eudiplo-access`.
+- Interní provider `eaa-provider` z ověřeného PID zkopíruje jméno a příjmení. EUDIPLO ho volá na `http://eaa-provider:8080/claims`. Chart EUDIPLO proto nastavuje `OUTBOUND_URL_ALLOW_HTTP` a `OUTBOUND_URL_ALLOW_PRIVATE_NETWORK`. Provider nemá Ingress a hodnoty PID neloguje.
+- APK varianta `sandbox` povoluje vydavatele `https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox`. Tok: předložení mdoc PID přes OID4VP authorization server `pid-login`, odvození atributů, vydání EAA, prezentace EAA konfigurací `eaa-membership`.
+- Registrace musí pokrýt SD-JWT PID u vydavatele i verifieru a EAA u EUDIPLO. JWT patří do Secretu `eudiplo-rp-registration` pod klíči `registration-sdjwt.jwt`, `registration-issuer.jwt` a `registration-eaa.jwt`. Chybí-li, workflow příslušnou konfiguraci přeskočí.
 
 ## Akceptace
 
-SD-JWT PID projde úplným tokem a změněný údaj se objeví po novém vydání. Expirace a podporovaná revokace mají doložený výsledek ve verifieru. Z ověřeného PID vznikne EAA, které lze uložit do peněženky a předložit.
+SD-JWT PID projde úplným tokem a změněný údaj se objeví po novém vydání. Expirace a podporovaná revokace mají doložený výsledek ve verifieru. Z ověřeného PID vznikne EAA, které lze uložit do peněženky a předložit. Akceptace čeká na merge, upgrade EUDIPLO, registrace a výslovné spuštění workflow.
 
 [PID Issuer v0.11.3](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/tree/v0.11.3) · [EUDIPLO Wallet Attestation](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/attestation.md) · [EUDIPLO Attribute Provider](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/issuance/attribute-provider.md)

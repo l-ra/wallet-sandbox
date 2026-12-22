@@ -21,7 +21,8 @@ Název APK, `versionName` a cílový telefon zatím nejsou určené. `version.pr
 
 ## Varianta sandbox
 
-- Issuer: `https://pid.sandbox.walletmap.eu`
+- Issuer PID: `https://pid.sandbox.walletmap.eu`
+- Issuer EAA: `https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox`
 - Wallet Provider: `https://wallet-provider.sandbox.walletmap.eu`
 - LoTE: `https://trust.sandbox.walletmap.eu/{PID,WRPAC,WRPRC,PubEAA}Providers.jwt`
 - Referenční demo endpointy `*.eudiw.dev` ve variantě `sandbox` nejsou.

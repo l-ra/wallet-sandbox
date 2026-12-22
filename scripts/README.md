@@ -4,8 +4,8 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 
 | Soubor | Účel |
 | --- | --- |
-| `ci-access-check.sh` | V Actions ověří dosažitelnost a oprávnění povinných přístupů. Bootstrapové databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu; tajné hodnoty nevypisuje a služby nenasazuje. |
-| `ci-bootstrap-db-deploy.sh` | Najde Ready pod pojmenovaného StatefulSetu a přes `kubectl exec` založí nebo sjednotí deploy účty `wallet_sandbox_deploy`; běží v Actions nebo přes schválený lokální bootstrap. |
+| `ci-access-check.sh` | V Actions ověří dosažitelnost a oprávnění povinných přístupů. Bootstrapové databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu; tajné hodnoty nevypisuje a služby nenasazuje. U MariaDB vyžaduje `GRANT OPTION` na `wallet_sandbox_%` a odmítne escapovaný grant, který `GRANT` na `wallet_sandbox_*` nepovolí. |
+| `ci-bootstrap-db-deploy.sh` | Najde Ready pod pojmenovaného StatefulSetu a přes `kubectl exec` založí nebo sjednotí deploy účty `wallet_sandbox_deploy`; běží v Actions nebo přes schválený lokální bootstrap. MariaDB grant je na `wallet_sandbox_%`; starší escapovaný grant odstraní, pokud existuje. |
 | `ci-bootstrap-app-db.py` | V Actions založí aplikační databáze a Kubernetes Secrets; existující Secret nemění a tajné hodnoty nevypisuje. PostgreSQL databázi vlastní bootstrap účet a aplikační roli udělí práva, protože `CREATE DATABASE … OWNER` vyžaduje `SET ROLE`. Opakovaný `ALTER ROLE` neuvádí `NOSUPERUSER`, protože to účet s `CREATEROLE` bez `SUPERUSER` nesmí. `NAMESPACE` smí být `edw-sbx` nebo `edw-sbx-restore`. |
 | `ci-prepare-apk-signing.sh` | V Actions zapíše keystore z GitHub secrets do souboru `sign`; klíč negeneruje a hodnoty nevypisuje. |
 | `local-apk-signing-secrets.py` | Na stroji uživatele vygeneruje podpis APK do `~/.config/wallet-sandbox/apk-signing/` a předá hodnoty do GitHub secrets přes `gh`; hodnoty nevypisuje. Agent skript nespouští. |

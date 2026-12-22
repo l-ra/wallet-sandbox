@@ -13,3 +13,4 @@ Access check na revizi f29881d doběhl úspěšně; Kubernetes, namespace edw-sb
 Access check na PR #20 doběhl úspěšně během 51056960470; Kubernetes, namespace edw-sbx, SSH, PostgreSQL i MariaDB bootstrap účty prošly; služby se nenasazovaly; tajné hodnoty se nevypsaly.
 Do kontroly přístupů se doplňuje výpis stavu Helm release default v edw-sbx a adresy Ingress eudiplo. Kontrola služby nenasazuje a tajné hodnoty nevypisuje. Cíl se z této revize nemění.
 Access check na PR s výpisem EUDIPLO doběhl úspěšně. Release default v edw-sbx je deployed, revision 1. Ingress eudiplo nemá adresu ve status.loadBalancer. Služby se nenasazovaly. Tajné hodnoty se nevypsaly.
+Kontrola přístupů odmítne MariaDB grant s escapovaným vzorem wallet_sandbox_ a vyžaduje GRANT OPTION na wallet_sandbox_%. Cíl se z této revize neměnil a tajné hodnoty se nevypsaly.

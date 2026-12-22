@@ -57,6 +57,11 @@ class AccessCheckTest(unittest.TestCase):
         self.assertIn("111000", text)
         self.assertIn("SELECT CURRENT_USER(); SHOW GRANTS FOR CURRENT_USER()", text)
         self.assertIn("FAIL: MariaDB bootstrap účet nemá hostitele %.", text)
+        self.assertIn("FAIL: MariaDB bootstrap účet má escapovaný grant wallet_sandbox_, který GRANT na sandboxové databáze nepovolí.", text)
+        self.assertIn("FAIL: MariaDB bootstrap účet nemá GRANT OPTION na wallet_sandbox_*.", text)
+        self.assertIn("wallet\\\\_sandbox\\\\_%", text)
+        self.assertIn("ON `wallet_sandbox_%`.*", text)
+        self.assertNotIn('CREATE.*wallet', text)
 
 
 if __name__ == "__main__":

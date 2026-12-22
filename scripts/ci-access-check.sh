@@ -185,8 +185,11 @@ run_db_exec() {
     fi
     printf '%s\n' "$out" | grep -Eq "^'?wallet_sandbox_deploy'?@'?%'?$" || fail 'FAIL: MariaDB bootstrap účet nemá hostitele %.'
     printf '%s\n' "$out" | grep -q "CREATE USER" || fail 'FAIL: MariaDB bootstrap účet nemá CREATE USER.'
-    printf '%s\n' "$out" | grep -q "GRANT OPTION" || fail 'FAIL: MariaDB bootstrap účet nemá GRANT OPTION.'
-    printf '%s\n' "$out" | grep -Eq "CREATE.*wallet" || fail 'FAIL: MariaDB bootstrap účet nemá CREATE pro sandboxové databáze.'
+    if printf '%s\n' "$out" | grep -Fq 'wallet\\_sandbox\\_%'; then
+      fail 'FAIL: MariaDB bootstrap účet má escapovaný grant wallet_sandbox_, který GRANT na sandboxové databáze nepovolí.'
+    fi
+    printf '%s\n' "$out" | grep -F 'ON `wallet_sandbox_%`.*' | grep -q 'GRANT OPTION' || fail 'FAIL: MariaDB bootstrap účet nemá GRANT OPTION na wallet_sandbox_*.'
+    printf '%s\n' "$out" | grep -F 'ON `wallet_sandbox_%`.*' | grep -q 'CREATE' || fail 'FAIL: MariaDB bootstrap účet nemá CREATE pro sandboxové databáze.'
     if printf '%s\n' "$out" | grep -q "SUPER"; then
       fail 'FAIL: MariaDB bootstrap účet má SUPER, které bootstrap nepotřebuje.'
     fi

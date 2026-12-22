@@ -29,3 +29,4 @@ Připraveno workflow aplikačních databází a Kubernetes Secrets pro služby e
 Aplikační bootstrap přijímá NAMESPACE edw-sbx nebo edw-sbx-restore; restore používá databáze wallet_sandbox_restore_*; cíl se neměnil.
 PostgreSQL aplikační bootstrap zakládá databázi bez OWNER aplikační role a práva CONNECT, CREATE a TEMPORARY i schéma public udělí zvlášť; CREATE DATABASE OWNER na PostgreSQL 16 s účtem CREATEROLE selže, protože SET ROLE na novou roli ve výchozím stavu není. Cíl se z této revize neměnil a SQL na cíli neproběhlo.
 Opakovaný PostgreSQL bootstrap upraví existující aplikační roli přes ALTER ROLE bez NOSUPERUSER; účet CREATEROLE bez SUPERUSER atribut SUPERUSER měnit nesmí. Cíl se z této revize neměnil a SQL na cíli neproběhlo.
+MariaDB deploy grant je na wallet_sandbox_% a starší escapovaný grant se při opakování odstraní; GRANT na wallet_sandbox_rp_registrar na lokální MariaDB 10.11 prošel. Cíl se z této revize neměnil a SQL na cíli neproběhlo.

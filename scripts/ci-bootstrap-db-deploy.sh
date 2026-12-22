@@ -115,11 +115,32 @@ password = os.environ['MARIADB_BOOTSTRAP_PASSWORD']
 print(f"CREATE USER IF NOT EXISTS {account} IDENTIFIED BY '{password}';")
 print(f"ALTER USER {account} IDENTIFIED BY '{password}';")
 print(f"GRANT CREATE USER ON *.* TO {account};")
-# Podtržítka jsou escapována: pouze databáze začínající doslovným wallet_sandbox_.
+# Starší grant `wallet\_sandbox\_%` MariaDB uloží, ale GRANT na
+# wallet_sandbox_* skončí ERROR 1044. Odstraní se jen pokud existuje.
+print("""SET @has_old_mariadb_grant = IFNULL((
+  SELECT 1 FROM mysql.db
+  WHERE User = 'wallet_sandbox_deploy' AND Host = '%'
+    AND Db = 'wallet\\\\_sandbox\\\\_%'
+  LIMIT 1
+), 0);
+SET @revoke_old_grant_option = IF(@has_old_mariadb_grant = 1,
+  'REVOKE GRANT OPTION ON `wallet\\\\_sandbox\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
+  'DO 0');
+SET @revoke_old_grant = IF(@has_old_mariadb_grant = 1,
+  'REVOKE ALL PRIVILEGES ON `wallet\\\\_sandbox\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
+  'DO 0');
+PREPARE revoke_old_grant_option FROM @revoke_old_grant_option;
+EXECUTE revoke_old_grant_option;
+DEALLOCATE PREPARE revoke_old_grant_option;
+PREPARE revoke_old_grant FROM @revoke_old_grant;
+EXECUTE revoke_old_grant;
+DEALLOCATE PREPARE revoke_old_grant;""")
+# MariaDB bere `_` v názvu databázového grantu jako zástupný znak jednoho znaku.
+# Vzor `wallet_sandbox_%` povolí GRANT na databáze wallet_sandbox_*.
 print("GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER, "
       "REFERENCES, LOCK TABLES, CREATE VIEW, SHOW VIEW, TRIGGER, CREATE ROUTINE, "
       "ALTER ROUTINE, EXECUTE, EVENT, CREATE TEMPORARY TABLES "
-      f"ON `wallet\\_sandbox\\_%`.* TO {account} WITH GRANT OPTION;")
+      f"ON `wallet_sandbox_%`.* TO {account} WITH GRANT OPTION;")
 PY
 }
 

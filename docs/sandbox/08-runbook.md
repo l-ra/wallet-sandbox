@@ -6,7 +6,7 @@ Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adre
 
 ## Předpoklady
 
-- Kontrola přístupů a bootstrap účty `wallet_sandbox_deploy` jsou hotové.
+- Kontrola přístupů a bootstrap účty `wallet_sandbox_deploy` jsou hotové. MariaDB účet musí mít `GRANT OPTION` na `wallet_sandbox_%`. Po změně tohoto grantu se nejdřív znovu spustí `db-deploy-bootstrap.yaml` a teprve potom `app-db-bootstrap.yaml`.
 - GitHub secrets a databázové variables existují podle [github-secrets.md](../github-secrets.md).
 - DNS `*.sandbox.walletmap.eu` míří na `hamp.r73.info`.
 - Image registrátoru, signeru a Keycloak ABCA jsou v GHCR po ručním `ghcr-publish.yaml`.
@@ -19,7 +19,7 @@ Všechny provozní releasy patří do namespace `edw-sbx`.
 1. `helm-install.yaml` s chartem `eudiplo`, release `default`. Chart v Gitu je 11.3.0. Na clusteru může ještě běžet 11.2.0; upgrade patří do výslovného běhu.
 2. `eudiplo-accept.yaml` založí tenant `sandbox` a uloží zálohu EUDIPLO do `$HOME/wallet-sandbox/backups/eudiplo/`.
 3. `pki-lote.yaml` založí `sandbox-pki`, publikuje LoTE na `https://trust.sandbox.walletmap.eu/` a připraví truststore.
-4. `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
+4. Pokud se změnil MariaDB grant deploy účtu, nejdřív `db-deploy-bootstrap.yaml`. Potom `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
 5. `stage-04.yaml` nasadí Trust Validator, Status List, Keycloak, Wallet Provider a PID Issuer, importuje realm a syntetické osoby.
 6. `stage-05.yaml` nasadí EJBCA, RC signer a verifier. Registrátor až po klientském P12 z EJBCA.
 7. Operátor v registrátoru zaregistruje PID Issuer a EUDIPLO. PKCS#12 a registrační JWT patří do Secretu `eudiplo-rp-registration`.

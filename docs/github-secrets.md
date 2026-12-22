@@ -4,7 +4,7 @@ Tajné hodnoty do tohoto souboru, do Gitu, do PR ani do logů nepatří. Níže 
 
 Nastavení: `scripts/gh-secrets-setup.sh` (všechny očekávané názvy) nebo `scripts/gh-secret-set.sh NÁZEV` (jeden secret). Hodnota se bere ze stejnojmenné proměnné prostředí, jinak z výzvy bez echa. Skripty hodnotu nevypisují.
 
-Před prvním zásahem na cíl požádejte uživatele o přístup k cílovému serveru. Souřadnice a přihlašovací údaje pak uložte jen jako GitHub secrets.
+Před prvním zásahem na cíl požádejte uživatele o přístup k cílovému serveru. Souřadnice a přihlašovací údaje pak uložte jako GitHub secrets. Výjimkou je schvalovaný lokální databázový bootstrap: dočasný soukromý env mimo checkout podle [database-bootstrap.md](database-bootstrap.md) a pravidel v `AGENTS.md`.
 
 ## Přístup k cíli
 
@@ -32,6 +32,13 @@ Vyžaduje navíc secrets `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
 `MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD` a proměnné s umístěním podů.
 Úplné předpoklady, oprávnění a postup jsou v [database-bootstrap.md](database-bootstrap.md).
 Samotný kubeconfig nenahrazuje databázová správcovská oprávnění.
+
+Alternativou prvního kroku je lokální `scripts/local-bootstrap-db-deploy.py`:
+pomůže dohledat databázové pody, připraví soukromý env s deploy přístupy a po
+potvrzení operátorem zavolá stejné SQL. Administrátorské údaje se neukládají.
+Předání deploy přístupů z lokálního env do GitHub secrets není automatické;
+provádí je operátor bezpečně bez výpisu hodnot. Podrobný postup a omezení jsou
+v [database-bootstrap.md](database-bootstrap.md).
 
 ## Databáze na cílovém serveru
 

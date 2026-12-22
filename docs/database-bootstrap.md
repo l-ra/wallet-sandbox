@@ -1,13 +1,19 @@
 # Založení databázových deploy účtů
 
-Skript `scripts/ci-bootstrap-db-deploy.sh` spouští pouze ruční workflow
-`.github/workflows/db-deploy-bootstrap.yaml`. Agent workflow nespouští bez výslovného
-pokynu. Z relace agenta se cluster neprohlíží ani nemění.
+První krok založí pouze účty `wallet_sandbox_deploy` v existujícím PostgreSQL a
+MariaDB. Nezakládá databáze aplikací ani nenasazuje servery. SQL je společné pro
+ruční workflow `.github/workflows/db-deploy-bootstrap.yaml` i lokální nástroj
+`scripts/local-bootstrap-db-deploy.py`, který volá `scripts/ci-bootstrap-db-deploy.sh`.
+
+Lokální varianta je návrh ke schválení spolu s výjimkou v `AGENTS.md`. V přípravné
+relaci se na cíl nesahá. Po schválení ji může provést lokální pi agent s přístupem
+ke clusteru a výslovným souhlasem uživatele. Workflow se bez pokynu nespouští.
 
 ## Předpoklady
 
-Správce poskytne názvy namespace, podů a kontejnerů sdílených databází. Automatické
-hledání databází ani čtení jejich Kubernetes Secrets se neprovádí. V kontejneru
+Pro Actions správce poskytne názvy namespace, podů a kontejnerů sdílených databází.
+Lokální varianta pomůže vyhledáním kandidátů z metadat; výběr potvrzuje uživatel.
+Kubernetes Secrets se nečtou ani v jedné variantě. V kontejneru
 PostgreSQL musí být `sh` a `psql`, v MariaDB `sh` a `mariadb`. Obě databáze musí
 přijímat TCP spojení na `127.0.0.1` na standardním portu. Administrátorské účty musí
 mít příslušná oprávnění a možnost připojení touto cestou. Kubeconfig sám neposkytuje
@@ -74,3 +80,111 @@ klientů je potlačen, protože může obsahovat heslo. Nezapínat ladicí výpi
 
 Dosud nebyl cluster prohlédnut, workflow spuštěn ani účet založen. Lokální testy
 používají náhradu `kubectl`; neověřují SQL proti skutečným databázím.
+
+## Lokální pi agent: první krok bez GitHub Actions
+
+### 1. Přístup a dohledání
+
+Operátor poskytne lokální kubeconfig a odsouhlasí konkrétní kontext a rozsah čtení.
+Přístup musí umožnit čtení podů a Services a následně `pods/exec` pouze v potřebném
+rozsahu. Agent nesmí číst Secrets, logy ani proměnné prostředí podů. Správcovská
+SQL hesla nejsou součástí kubeconfigu a dodá je operátor samostatně.
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py discover \
+  --kubeconfig /bezpecna/cesta/config --context POTVRZENY_KONTEXT \
+  --namespace DATABAZOVY_NAMESPACE
+```
+
+Bez `--namespace` se čtou metadata všech namespace; i tento rozsah musí uživatel
+odsouhlasit. Nástroj vypíše kandidátní kontejnery podle image a metadata Services.
+Nejde o spolehlivou detekci enginu nebo primární instance: vlastní image mohou
+chybět a repliky nelze automaticky vybrat. Uživatel potvrdí primární zapisovatelnou
+instanci, správný kontejner a připojovací Service podle selectorů/labels a znalosti
+provozu. Port a host pro aplikace nejsou odvozovány z IP podu. Nejasný výběr znamená
+zastavení, ne zkoušení SQL na více instancích.
+
+### 2. Konfigurace a vytvoření soukromého env
+
+Mimo checkout vytvořte JSON s přesně následujícími klíči (všechny hodnoty jsou
+řetězce). Ukázka používá pouze zástupné hodnoty, nikoliv skutečné souřadnice:
+
+```json
+{
+  "KUBECONFIG": "/bezpecna/cesta/config",
+  "BOOTSTRAP_CONTEXT": "POTVRZENY_KONTEXT",
+  "POSTGRES_NAMESPACE": "POSTGRES_NAMESPACE",
+  "POSTGRES_POD": "PRIMARNI_POSTGRES_POD",
+  "POSTGRES_CONTAINER": "POSTGRES_CONTAINER",
+  "POSTGRES_HOST": "POSTGRES_SERVICE.POSTGRES_NAMESPACE.svc",
+  "POSTGRES_PORT": "5432",
+  "MARIADB_NAMESPACE": "MARIADB_NAMESPACE",
+  "MARIADB_POD": "PRIMARNI_MARIADB_POD",
+  "MARIADB_CONTAINER": "MARIADB_CONTAINER",
+  "MARIADB_HOST": "MARIADB_SERVICE.MARIADB_NAMESPACE.svc",
+  "MARIADB_PORT": "3306",
+  "MARIADB_ACCOUNT_HOST": "POTVRZENA_IP_NEBO_MASKA"
+}
+```
+
+`MARIADB_ACCOUNT_HOST` není host databázového serveru, ale omezení zdroje připojení
+účtu. Musí odpovídat skutečnému provozu ze sandboxových podů (včetně případného
+SNAT). `%` vyžaduje zvláštní posouzení síťového omezení. Exec používá uvnitř obou
+kontejnerů TCP localhost na standardním portu; jiná konfigurace vyžaduje úpravu
+skriptu a review, nikoli odhadování.
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py prepare \
+  --config /bezpecna/cesta/bootstrap-config.json
+```
+
+Výchozí soubor je `~/.config/wallet-sandbox/bootstrap.env`; cestu lze nastavit
+pomocí `--env` (stejnou pro `prepare` i `apply`). Musí ležet mimo checkout.
+Vznikne s `0600`, existující soubor ani symlink se nepřepíše. Obsahuje výběr
+prostředků, kontext, cestu ke kubeconfigu, hosty/porty a oba deploy účty s nově
+vygenerovanými hesly. Administrátorská hesla ani obsah kubeconfigu neobsahuje.
+Env vzniká před první SQL změnou: při přerušení jej zachovejte, negenerujte nový.
+Zápis není šifrovaný; používejte důvěryhodný lokální stroj, soukromý adresář a
+bezpečné úložiště. Env není určen ke sdílení, čtení modelem, `source`, `cat` ani
+přikládání do issue. Skript ho parsuje jako data, nespouští jeho obsah.
+
+### 3. Potvrzení a SQL
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py apply
+```
+
+Nástroj ukáže kontext a vybrané kontejnery. Operátor sám zadá `ANO`; agent potvrzení
+nesmí simulovat. Poté operátor zadá skrytě správcovská jména a hesla. Alternativou
+je bezpečně předané prostředí `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
+`MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD`; nikdy hodnoty na příkazové řádce
+ani v chatu. Nezapínat shell tracing nebo záznam terminálu se vstupy. Pokud agent
+nemá bezpečný způsob předání interaktivního vstupu operátorovi, `apply` spustí
+operátor ve vlastním terminálu; agent potvrzení ani hesla nepřebírá přes chat.
+
+Všechny operace používají explicitní uložený kontext, ne aktuální kontext kubectl.
+Společný skript nejprve ověří dostupnost obou podů a pak provede PostgreSQL a
+MariaDB SQL. Nemění Kubernetes Secrets, Services ani aplikace. Existující účty
+musí být předem správcem zkontrolovány dle oddílu o oprávněních. Při částečném
+selhání opakujte `apply` se stejným env. Přístupové údaje do aplikací a síťovou
+dostupnost z jejich podů tento krok ještě neověřuje.
+
+### 4. Předání a evidence
+
+Do `database-bootstrap/worklogu.txt` zapište revizi, odsouhlasený rozsah, výsledek
+a neprovedené kontroly, bez hesel. Po ověření lze hosty/porty a deploy přístupy
+předat do odpovídajících GitHub secrets bezpečným lokálním postupem bez výpisu
+hodnot (například přes `scripts/gh-secret-set.sh`, který zadává operátor).
+Lokální skript do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
+rozhodne operátor až po předání přístupů; automaticky se nemaže.
+
+Následné zakládání databází a aplikačních účtů zůstává plánovanou součástí nasazení
+přes Actions. Automatizace tohoto druhého kroku zatím není hotová.
+
+Lokální kontrola bez clusteru:
+
+```sh
+python3 scripts/test-db-deploy-bootstrap.py
+python3 scripts/test-local-db-deploy-bootstrap.py
+bash -n scripts/ci-bootstrap-db-deploy.sh
+```

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Spouští pouze Actions; SQL a hesla posílá přes stdin, nikdy na argv ani do logu.
+# Actions nebo potvrzený lokální bootstrap; SQL a hesla pouze přes stdin.
 set +x
 set -euo pipefail
 
+kubectl_cmd=(kubectl)
 if [[ ${GITHUB_ACTIONS:-} != true ]]; then
-  printf 'Tento skript je určen pouze pro GitHub Actions.\n' >&2
-  exit 1
+  if [[ ${1:-} != --local-approved || -z ${BOOTSTRAP_CONTEXT:-} ]]; then
+    printf 'Použijte Actions nebo lokální bootstrap s potvrzeným kontextem.\n' >&2
+    exit 1
+  fi
+  kubectl_cmd+=(--context "$BOOTSTRAP_CONTEXT")
 fi
 required=(KUBECONFIG POSTGRES_NAMESPACE POSTGRES_POD POSTGRES_CONTAINER
   POSTGRES_ADMIN_USER POSTGRES_ADMIN_PASSWORD POSTGRES_BOOTSTRAP_PASSWORD
@@ -43,7 +47,7 @@ fi
 # Preflight obou podů ještě před první změnou. Výstup API se záměrně neloguje.
 for engine in POSTGRES MARIADB; do
   ns="${engine}_NAMESPACE"; pod="${engine}_POD"
-  if ! kubectl -n "${!ns}" get pod "${!pod}" -o name >/dev/null 2>&1; then
+  if ! "${kubectl_cmd[@]}" -n "${!ns}" get pod "${!pod}" -o name >/dev/null 2>&1; then
     printf 'Pod pro %s není dostupný.\n' "$engine" >&2
     exit 1
   fi
@@ -91,7 +95,7 @@ PY
 # Heslo administrátora přečte shell uvnitř podu. Klienti se připojí TCP na localhost.
 # Potlačen je i stderr klientů: chyba může obsahovat SQL s heslem.
 if ! { printf '%s\n' "$POSTGRES_ADMIN_PASSWORD"; postgres_sql; } |
-  kubectl -n "$POSTGRES_NAMESPACE" exec -i "$POSTGRES_POD" -c "$POSTGRES_CONTAINER" -- \
+  "${kubectl_cmd[@]}" -n "$POSTGRES_NAMESPACE" exec -i "$POSTGRES_POD" -c "$POSTGRES_CONTAINER" -- \
     sh -c 'set +x; IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -X -w -h 127.0.0.1 -U "$1" -d postgres -v ON_ERROR_STOP=1' \
     sh "$POSTGRES_ADMIN_USER" >/dev/null 2>&1; then
   printf 'Bootstrap PostgreSQL selhal; tajný výstup byl potlačen.\n' >&2
@@ -99,7 +103,7 @@ if ! { printf '%s\n' "$POSTGRES_ADMIN_PASSWORD"; postgres_sql; } |
 fi
 printf 'Účet PostgreSQL byl připraven.\n'
 if ! { printf '%s\n' "$MARIADB_ADMIN_PASSWORD"; mariadb_sql; } |
-  kubectl -n "$MARIADB_NAMESPACE" exec -i "$MARIADB_POD" -c "$MARIADB_CONTAINER" -- \
+  "${kubectl_cmd[@]}" -n "$MARIADB_NAMESPACE" exec -i "$MARIADB_POD" -c "$MARIADB_CONTAINER" -- \
     sh -c 'set +x; IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mariadb --protocol=TCP --host=127.0.0.1 --user="$1" --batch' \
     sh "$MARIADB_ADMIN_USER" >/dev/null 2>&1; then
   printf 'Bootstrap MariaDB selhal; PostgreSQL už mohl být změněn. Opakujte se stejnými secrety.\n' >&2

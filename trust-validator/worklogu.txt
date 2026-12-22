@@ -1,1 +1,2 @@
 Připraven Helm chart trust-validator pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
+Chart trust-validator připnut na stabilní image v0.1.0 podle matice docs/versions.md; cíl se neměnil.

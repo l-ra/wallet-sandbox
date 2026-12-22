@@ -1,2 +1,3 @@
 Připraveny Dockerfile pro Keycloak ABCA, registrátor RP a RC signer s připnutými kandidátními verzemi; image se v této revizi nesestavovaly ani nenahrávaly do GHCR.
 Cíl se neměnil.
+Dockerfile Keycloak ABCA připnut na Keycloak 26.8.4-1 a ABCA 0.2.3; image se v této revizi nesestavovaly ani nenahrávaly do GHCR.

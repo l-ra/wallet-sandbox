@@ -6,7 +6,7 @@ Veřejný host je `rp-verifier.sandbox.walletmap.eu` s vlastním TLS secretem `r
 
 Přístupový keystore patří do Secretu `rp-verifier-env`.
 
-Kandidátní verze image `ghcr.io/eu-digital-identity-wallet/eudi-srv-verifier-endpoint:v0.12.3` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-verifier-endpoint:v0.12.3` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

@@ -17,4 +17,4 @@ Etapa 07 používá stejnou instanci EUDIPLO v namespace `edw-sbx` na `https://e
 
 SD-JWT PID projde úplným tokem a změněný údaj se objeví po novém vydání. Expirace a podporovaná revokace mají doložený výsledek ve verifieru. Z ověřeného PID vznikne EAA, které lze uložit do peněženky a předložit.
 
-[PID Issuer v0.11.3](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/tree/v0.11.3) · [EUDIPLO Wallet Attestation](https://github.com/EUDIPLO/eudiplo/blob/v11.2.0/apps/docs/docs/trust/attestation.md) · [EUDIPLO Attribute Provider](https://github.com/EUDIPLO/eudiplo/blob/v11.2.0/apps/docs/docs/issuance/attribute-provider.md)
+[PID Issuer v0.11.3](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/tree/v0.11.3) · [EUDIPLO Wallet Attestation](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/attestation.md) · [EUDIPLO Attribute Provider](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/issuance/attribute-provider.md)

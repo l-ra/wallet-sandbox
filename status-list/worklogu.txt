@@ -1,1 +1,2 @@
 Připraven Helm chart status-list pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
+Verze Status List 0.10.0 zapsána jako připnutá matice docs/versions.md; cíl se neměnil.

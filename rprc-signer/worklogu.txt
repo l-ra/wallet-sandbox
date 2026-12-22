@@ -1,1 +1,2 @@
 Připraven Helm chart rprc-signer pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
+Commit RC signeru c0ab35cd21b59fe93567ed450e4582eb0918ed40 zapsán jako připnutá matice docs/versions.md; cíl se neměnil.

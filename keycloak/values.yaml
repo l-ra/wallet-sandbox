@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/keycloak-abca
-  tag: "0.2.3-kc26.8.2-3"
+  tag: "0.2.3-kc26.8.4-1"
 
 service:
   port: 8080

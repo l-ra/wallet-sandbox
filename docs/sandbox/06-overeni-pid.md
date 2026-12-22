@@ -17,4 +17,4 @@ Etapa 06 začíná až po čisté instalaci z etapy 01. EUDIPLO běží v namesp
 
 Prezentace projde a vrátí pouze požadované a odsouhlasené atributy. Zrušení uživatelem nevrátí údaje. V oddělené testovací konfiguraci EUDIPLO odmítne žádost nebo konfiguraci mimo rozsah certifikátu. Tok z čisté instalace splní podmínku dokončení jádra z [plánu](../plan.md).
 
-[EUDIPLO registrační certifikáty v11.2.0](https://github.com/EUDIPLO/eudiplo/blob/v11.2.0/apps/docs/docs/trust/registration-certificates.md) · [Import klíčů v EUDIPLO](https://github.com/EUDIPLO/eudiplo/blob/v11.2.0/apps/docs/docs/trust/keys-and-certificates.md#import-a-key-and-certificate)
+[EUDIPLO registrační certifikáty v11.3.0](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/registration-certificates.md) · [Import klíčů v EUDIPLO](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/keys-and-certificates.md#import-a-key-and-certificate)

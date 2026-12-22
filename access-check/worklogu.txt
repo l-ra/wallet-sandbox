@@ -4,3 +4,4 @@ Založeno issue #18 pro připnutí matice verzí; matice se v této změně nep�
 Cílový cluster, server ani databáze se z relace agenta neověřují; kontrola patří do GitHub Actions.
 Workflow Access check na pull requestu #17 doběhl s chybou, protože chyběly GitHub secrets TARGET_SERVER_USER, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_BOOTSTRAP_USER, POSTGRES_BOOTSTRAP_PASSWORD, MARIADB_HOST, MARIADB_PORT, MARIADB_BOOTSTRAP_USER a MARIADB_BOOTSTRAP_PASSWORD; hodnoty se nevypsaly a cíl se nekontroloval.
 Ruční workflow_dispatch token relace nespustil; kontrola se spustila z pull requestu.
+Access check doběhl s chybou kontrolního podu access-check-postgres bez řádku OK nebo FAIL; SSH, Kubernetes a secrety prošly. Příčina v logu Actions nebyla vidět, protože skript při chybě psql skončil přes set -e a výstup klienta zahodil. Skript teď při neúspěšném přihlášení vypíše FAIL bez hostu a hesla. Hodnoty secretů se nevypsaly a služby se nenasazovaly.

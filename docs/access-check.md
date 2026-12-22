@@ -13,6 +13,7 @@ Skript: `scripts/ci-access-check.sh`.
 - Z namespace `edw-sbx` se bootstrapový účet MariaDB přihlásí na `MARIADB_HOST`:`MARIADB_PORT` a má `CREATE USER`, `CREATE` pro sandboxové databáze a `GRANT OPTION`, bez `SUPER`.
 
 Chybí-li secret, běh skončí chybou se seznamem názvů. Hodnoty se nevypisují.
+Když se bootstrapový účet nepřihlásí, kontrolní pod vypíše řádek `FAIL` bez hostu, hesla a výstupu klienta. Když pod skončí bez řádku `OK` nebo `FAIL`, běh vypíše jen fázi, důvod a exit kód kontejneru.
 
 Dočasný kontrolní Secret a pody v `edw-sbx` se po kontrole mažou. Pokud namespace `edw-sbx` ještě není, kontrola ho založí, aby šlo ověřit připojení z budoucího sandboxového namespace. Helm release se neinstaluje.
 

@@ -173,11 +173,17 @@ PY
     fi
     sleep 2
   done
-  local logs
+  local logs reason exit_code
   logs=$(kubectl -n edw-sbx logs "$name" 2>/dev/null || true)
+  reason=$(kubectl -n edw-sbx get pod "$name" -o jsonpath='{.status.containerStatuses[0].state.terminated.reason}{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true)
+  exit_code=$(kubectl -n edw-sbx get pod "$name" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}' 2>/dev/null || true)
   kubectl -n edw-sbx delete pod "$name" --ignore-not-found --wait=false >/dev/null
   if [[ $phase != Succeeded ]]; then
     printf '%s\n' "$logs" | grep -E '^(OK|FAIL):' || true
+    if ! printf '%s\n' "$logs" | grep -q '^FAIL:'; then
+      printf 'Kontrolní pod %s: fáze %s, důvod %s, exit %s. Výstup klienta se nevypisuje.\n' \
+        "$name" "${phase:-neznámá}" "${reason:-neznámý}" "${exit_code:-neznámý}" >&2
+    fi
     fail "Kontrolní pod $name neskončil úspěchem."
   fi
   printf '%s\n' "$logs" | grep -E '^(OK|FAIL):' || true
@@ -189,7 +195,10 @@ PY
 postgres_script='
 set -eu
 export PGPASSWORD="$POSTGRES_BOOTSTRAP_PASSWORD"
-out=$(psql -X -w -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_BOOTSTRAP_USER" -d postgres -Atqc "SELECT rolcanlogin::int||rolcreatedb::int||rolcreaterole::int||rolsuper::int||rolreplication::int||rolbypassrls::int FROM pg_roles WHERE rolname = current_user")
+if ! out=$(psql -X -w -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_BOOTSTRAP_USER" -d postgres -Atqc "SELECT rolcanlogin::int||rolcreatedb::int||rolcreaterole::int||rolsuper::int||rolreplication::int||rolbypassrls::int FROM pg_roles WHERE rolname = current_user" 2>/dev/null); then
+  echo "FAIL: PostgreSQL bootstrap účet se nepřihlásil nebo databáze není dosažitelná."
+  exit 1
+fi
 if [ "$out" != "111000" ]; then
   echo "FAIL: PostgreSQL bootstrap účet nemá LOGIN CREATEDB CREATEROLE bez SUPERUSER REPLICATION BYPASSRLS."
   exit 1
@@ -200,7 +209,10 @@ echo "OK: PostgreSQL bootstrap účet je dosažitelný a má požadovaná privil
 mariadb_script='
 set -eu
 export MYSQL_PWD="$MARIADB_BOOTSTRAP_PASSWORD"
-grants=$(mariadb --protocol=TCP --host="$MARIADB_HOST" --port="$MARIADB_PORT" --user="$MARIADB_BOOTSTRAP_USER" --batch --skip-column-names -e "SHOW GRANTS FOR CURRENT_USER()")
+if ! grants=$(mariadb --protocol=TCP --host="$MARIADB_HOST" --port="$MARIADB_PORT" --user="$MARIADB_BOOTSTRAP_USER" --batch --skip-column-names -e "SHOW GRANTS FOR CURRENT_USER()" 2>/dev/null); then
+  echo "FAIL: MariaDB bootstrap účet se nepřihlásil nebo databáze není dosažitelná."
+  exit 1
+fi
 printf "%s\n" "$grants" | grep -q "CREATE USER" || { echo "FAIL: MariaDB bootstrap účet nemá CREATE USER."; exit 1; }
 printf "%s\n" "$grants" | grep -q "GRANT OPTION" || { echo "FAIL: MariaDB bootstrap účet nemá GRANT OPTION."; exit 1; }
 printf "%s\n" "$grants" | grep -Eq "CREATE.*wallet" || { echo "FAIL: MariaDB bootstrap účet nemá CREATE pro sandboxové databáze."; exit 1; }

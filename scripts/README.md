@@ -6,7 +6,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | --- | --- |
 | `ci-access-check.sh` | V Actions ověří dosažitelnost a oprávnění povinných přístupů. Bootstrapové databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu; tajné hodnoty nevypisuje a služby nenasazuje. |
 | `ci-bootstrap-db-deploy.sh` | Najde Ready pod pojmenovaného StatefulSetu a přes `kubectl exec` založí nebo sjednotí deploy účty `wallet_sandbox_deploy`; běží v Actions nebo přes schválený lokální bootstrap. |
-| `ci-bootstrap-app-db.py` | V Actions založí aplikační databáze a Kubernetes Secrets; existující Secret nemění a tajné hodnoty nevypisuje. `NAMESPACE` smí být `edw-sbx` nebo `edw-sbx-restore`. |
+| `ci-bootstrap-app-db.py` | V Actions založí aplikační databáze a Kubernetes Secrets; existující Secret nemění a tajné hodnoty nevypisuje. PostgreSQL databázi vlastní bootstrap účet a aplikační roli udělí práva, protože `CREATE DATABASE … OWNER` vyžaduje `SET ROLE`. `NAMESPACE` smí být `edw-sbx` nebo `edw-sbx-restore`. |
 | `ci-prepare-apk-signing.sh` | V Actions zapíše keystore z GitHub secrets do souboru `sign`; klíč negeneruje a hodnoty nevypisuje. |
 | `local-apk-signing-secrets.py` | Na stroji uživatele vygeneruje podpis APK do `~/.config/wallet-sandbox/apk-signing/` a předá hodnoty do GitHub secrets přes `gh`; hodnoty nevypisuje. Agent skript nespouští. |
 | `test-local-apk-signing-secrets.py` | Testuje lokální podpis s náhradami `keytool` a `gh`, bez GitHubu a bez výpisu tajných hodnot. |
@@ -23,7 +23,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `test-stage06.sh` | Lokálně ověří šablony EUDIPLO a převod PKCS#12 etapy 06 bez clusteru a bez výpisu tajných hodnot. |
 | `eudiplo-p12-to-import.py` | Převede PKCS#12 na `keyPem` a `crt` pro import do EUDIPLO; tajné hodnoty nevypisuje. |
 | `ci-stage06.sh` | V Actions připraví konfiguraci tenantu `sandbox` pro ověření mdoc PID; cluster mění jen s kubeconfigem. |
-| `ci-stage06.py` | V Actions importuje přístupový klíč a šablony prezentace; tajné hodnoty nevypisuje. |
+| `ci-stage06.py` | V Actions importuje přístupový klíč a šablony prezentace; klíče Secretu čte z JSON, protože kubectl jsonpath s tečkou v názvu klíče vrací prázdný řetězec. Tajné hodnoty nevypisuje. |
 | `ci-stage06-verify.sh` | Po přípravě etapy 06 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `test-stage07.sh` | Lokálně ověří šablony SD-JWT, EAA a attribute provider bez clusteru. |
 | `test-eaa-provider.py` | Lokálně spustí attribute provider a ověří odvození jména z PID; hodnoty neloguje jako provozní záznam. |

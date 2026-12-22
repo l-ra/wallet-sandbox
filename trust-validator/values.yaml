@@ -23,5 +23,8 @@ truststore:
   fileName: truststore.jks
   keyStoreType: JKS
 
+dss:
+  cacheLocation: /tmp/dss-cache
+
 persistence:
   enabled: false

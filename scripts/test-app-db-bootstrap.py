@@ -134,6 +134,10 @@ esac
             self.assertIn("wallet_sandbox_ejbca", sql)
             self.assertIn("'wallet_sandbox_rp_registrar'@'%'", sql)
             self.assertNotIn("SUPERUSER", sql.replace("NOSUPERUSER", ""))
+            self.assertIn("CREATE DATABASE wallet_sandbox_keycloak'", sql)
+            self.assertNotIn("CREATE DATABASE wallet_sandbox_keycloak OWNER", sql)
+            self.assertIn("GRANT CONNECT, CREATE, TEMPORARY ON DATABASE wallet_sandbox_keycloak", sql)
+            self.assertIn("GRANT USAGE, CREATE ON SCHEMA public TO wallet_sandbox_keycloak", sql)
 
             args_before = (root / "args").read_text()
             result = run()

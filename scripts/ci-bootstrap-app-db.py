@@ -188,6 +188,10 @@ def ensure_namespace() -> None:
 
 
 def postgres_sql(database: str, username: str, password: str) -> str:
+    # CREATE DATABASE … OWNER vyžaduje SET ROLE na aplikační roli.
+    # Účet s CREATEROLE po založení role SET ROLE ve výchozím stavu nemá
+    # (PostgreSQL 16: admin_option ano, set_option ne). Bootstrap proto
+    # databázi vlastní a aplikační roli udělí CONNECT, CREATE a TEMPORARY.
     return f"""DO $bootstrap$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{username}') THEN
@@ -197,7 +201,7 @@ BEGIN
   END IF;
 END
 $bootstrap$;
-SELECT 'CREATE DATABASE {database} OWNER {username}'
+SELECT 'CREATE DATABASE {database}'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '{database}')\\gexec
 GRANT CONNECT, CREATE, TEMPORARY ON DATABASE {database} TO {username};
 """

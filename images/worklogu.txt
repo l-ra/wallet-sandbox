@@ -1,3 +1,4 @@
 Připraveny Dockerfile pro Keycloak ABCA, registrátor RP a RC signer s připnutými kandidátními verzemi; image se v této revizi nesestavovaly ani nenahrávaly do GHCR.
 Cíl se neměnil.
 Dockerfile Keycloak ABCA připnut na Keycloak 26.8.4-1 a ABCA 0.2.3; image se v této revizi nesestavovaly ani nenahrávaly do GHCR.
+Dockerfile registrátoru RP přešel na python:3.9.22-slim-bookworm a zdroj stahuje Pythonem bez apt wget a unzip, protože Debian bullseye-security vrací 404 pro tyto balíčky. Image se v této revizi znovu nesestavoval a cíl se neměnil.

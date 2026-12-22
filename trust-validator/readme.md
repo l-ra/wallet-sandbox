@@ -8,6 +8,8 @@ Služba zůstává interní. Veřejný Ingress se nevytváří.
 
 Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-trust-validator:v0.1.0` podle [docs/versions.md](../docs/versions.md). Tato stabilní verze načítá důvěru z Java KeyStore, ne z LoTE JWT. Truststore s Wallet Provider CA vzniká ve workflow etapy 03 jako Secret `trust-validator-truststore`. Heslo se do Gitu nezapisuje.
 
+Image `v0.1.0` vyžaduje `trust-validator.dss.cache-location`. Chart ho nastaví na `/tmp/dss-cache` přes `TRUST_VALIDATOR_DSS_CACHE_LOCATION`. Bez této hodnoty proces při startu skončí a rollout nedosáhne Ready. Sonda zůstává `GET /actuator/health`.
+
 Lokální kontrola bez clusteru:
 
 ```sh

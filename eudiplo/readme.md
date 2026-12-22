@@ -23,11 +23,11 @@ Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresá
 | TLS | certifikát pro každý host: Secret `eudiplo-web-tls` a `eudiplo-api-tls`, cert-manager, ClusterIssuer `letsencrypt-issuer`, ACME HTTP-01. Wildcard se nepoužívá. |
 | PVC | `eudiplo-data`, 2Gi, StorageClass `local-path` |
 | Secret | `eudiplo-env` |
-| Navržená záloha | `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster. `$HOME` je home účtu `TARGET_SERVER_USER`; přihlašovací jméno v Gitu není, hodnota secretu se nevypisuje. Cesta čeká na schválení v PR. Záloha vznikne až po prvním startu a jen přes GitHub Actions. |
+| Záloha | `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster. `$HOME` je home účtu `TARGET_SERVER_USER`; přihlašovací jméno v Gitu není, hodnota secretu se nevypisuje. Cesta je schválená. Záloha vznikne jen přes GitHub Actions. |
 
 Veřejná DNS jména `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info` (`188.245.185.250`). HTTP přesměruje na HTTPS. Certifikáty Let's Encrypt jsou vystavené zvlášť pro každý host. UI, `/health`, `/api/docs` a `/docs` vracejí 200. Anonymní `GET /api/tenant` vrací 401.
 
-První běh `helm-install.yaml` ([51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142)) release nainstaloval, rollout i certifikáty prošly. Ověření ve workflow spadlo, protože Ingress `eudiplo` ještě neměl adresu ve `status.loadBalancer`. DNS, HTTPS a přihlášení root klienta proto workflow nedokončilo. Access check na tomto PR potvrdil release `default` ve stavu `deployed`, revision 1. Ingress `eudiplo` adresu ve `status.loadBalancer` stále nemá. Kontrola teď na adresu Ingress čeká až 5 minut. Když adresa ani potom není, ověří překlad veřejných hostů a pokračuje HTTPS.
+První běh `helm-install.yaml` ([51093315142](https://github.com/l-ra/wallet-sandbox/actions/runs/51093315142)) release nainstaloval, rollout i certifikáty prošly. Ověření ve workflow spadlo, protože čekalo na adresu Ingress `eudiplo` ve `status.loadBalancer`. Infrastruktura tuto adresu nenastavuje. Veřejné HTTPS přitom odpovídalo. Kontrola proto ověřuje přímé HTTPS requesty na hostname a na adresu Ingress nečeká. Access check potvrdil release `default` ve stavu `deployed`, revision 1.
 
 ## Nastavení a instalace
 
@@ -42,7 +42,9 @@ bash scripts/helm-lint.sh eudiplo default edw-sbx
 bash -n scripts/ci-eudiplo-verify.sh
 ```
 
-Instalaci nebo upgrade spouští ruční workflow `.github/workflows/helm-install.yaml` s chartem `eudiplo`, release `default` a namespace `edw-sbx`. Bez GitHub secret `KUBECONFIG` se cluster nemění. Workflow před instalací připraví chybějící Secret `eudiplo-env` z GitHub secrets `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a `EUDIPLO_AUTH_CLIENT_SECRET`. Existující Secret nemění. Po instalaci počká na PVC, rollout obou Deploymentů, Ready certifikáty a adresu Ingress, ověří DNS vůči Ingress, veřejné HTTPS, odmítnutí anonymní správy tenantů, přihlášení root klienta a stejné kontroly po restartu gateway. Tajné hodnoty nevypisuje.
+Instalaci nebo upgrade spouští ruční workflow `.github/workflows/helm-install.yaml` s chartem `eudiplo`, release `default` a namespace `edw-sbx`. Bez GitHub secret `KUBECONFIG` se cluster nemění. Workflow před instalací připraví chybějící Secret `eudiplo-env` z GitHub secrets `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a `EUDIPLO_AUTH_CLIENT_SECRET`. Existující Secret nemění. Po instalaci počká na PVC, rollout obou Deploymentů a Ready certifikáty a ověří veřejné HTTPS requesty, odmítnutí anonymní správy tenantů a přihlášení root klienta. Na adresu Ingress nečeká. Tajné hodnoty nevypisuje.
+
+Tenant, restart a zálohu spouští ruční workflow `.github/workflows/eudiplo-accept.yaml`. Založí tenant `sandbox` s klientem `sandbox-admin`, Client Secret uloží do Kubernetes Secretu `eudiplo-sandbox-tenant`, restartuje gateway, znovu ověří HTTPS a tenant a zálohu uloží do `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru. Tajné hodnoty nevypisuje.
 
 Release se jmenuje `default` v namespace `edw-sbx`. Gateway běží v jedné replice se strategií `Recreate`: restart i upgrade mohou krátce vracet HTTP 503. SQLite (`/app/data/service.db`) a nahrané soubory (`/app/data/uploads`) jsou na 2Gi PVC `eudiplo-data` (`local-path`, data vázána na uzel). Nepoužívat produkční data. Před odinstalací nebo výměnou úložiště zálohujte data i `MASTER_SECRET`; odinstalace Helm release odstraní PVC.
 
@@ -50,9 +52,9 @@ Nová instance neobnovuje tenanty, SQLite ani `MASTER_SECRET` z předchozí inst
 
 ## Záloha a obnova
 
-Záloha se připraví až po prvním úspěšném startu nové instance. Patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` a `MASTER_SECRET` ze Secretu `eudiplo-env`. Navržené umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má mít práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
+Záloha patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` a `MASTER_SECRET` ze Secretu `eudiplo-env`. Umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
 
-Tuto cestu musí ještě schválit review PR. Do schválení se zálohovací workflow nezakládá a na server se nic nezapisuje. Po schválení zálohu i obnovu spustí jen GitHub Actions: zkopíruje data z PVC a `MASTER_SECRET` ze Secretu, při obnově gateway zastaví, data i `MASTER_SECRET` vrátí a gateway znovu spustí. Agent zálohu ze své relace na cíl nekopíruje.
+Zálohu spouští workflow `eudiplo-accept.yaml`: zkopíruje data z PVC a `MASTER_SECRET` ze Secretu. Obnova zatím není automatizovaná: při obnově by gateway zastavila, data i `MASTER_SECRET` vrátila a gateway znovu spustila. Agent zálohu ze své relace na cíl nekopíruje.
 
 ## První přihlášení
 
@@ -73,4 +75,4 @@ Bootstrap ukládá `MASTER_SECRET`, `AUTH_CLIENT_ID` a `AUTH_CLIENT_SECRET` jen 
 
 - Web a `/health` musí přes HTTPS vrátit 200; anonymní `GET /api/tenant` musí vrátit 401. Po získání tokenu z `POST /api/oauth2/token` musí autorizovaný `GET /api/tenant` jako root uspět.
 - S testovacím tenantem a syntetickými údaji připravte zkušební doklad, přijměte jej v testovací peněžence, potom jej prezentujte zpět a ověřte výsledek relace. Viz [First credential](https://docs.eudiplo.dev/cookbooks/first-credential/) a [First presentation](https://docs.eudiplo.dev/cookbooks/first-presentation/).
-- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta, založení testovacího tenantu, restart gateway, záloha a test s peněženkou zatím neproběhly. Cesta zálohy `$HOME/wallet-sandbox/backups/eudiplo/` čeká na schválení.
+- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověří `helm-install.yaml`. Testovací tenant `sandbox`, restart gateway a záloha ověří `eudiplo-accept.yaml`. Test s peněženkou zatím neproběhl.

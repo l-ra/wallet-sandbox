@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Po Helm instalaci EUDIPLO počká na PVC, rollout a certifikáty a ověří veřejné HTTPS.
+# Na adresu Ingress ve status.loadBalancer se nečeká; infrastruktura ji nenastavuje.
 # Tajné hodnoty, tokeny ani obsah Secretů nevypisuje.
 set +x
 set -euo pipefail
@@ -19,11 +20,6 @@ command -v kubectl >/dev/null || fail 'Chybí kubectl.'
 command -v curl >/dev/null || fail 'Chybí curl.'
 command -v python3 >/dev/null || fail 'Chybí python3.'
 
-resolve_a() {
-  local host=$1
-  getent ahostsv4 "$host" | awk '{print $1}' | sort -u
-}
-
 printf 'Čekám na PVC eudiplo-data, rollout a certifikáty v namespace %s.\n' "$namespace"
 kubectl -n "$namespace" wait --for=jsonpath='{.status.phase}'=Bound pvc/eudiplo-data --timeout=5m
 kubectl -n "$namespace" rollout status deployment/eudiplo-api --timeout=5m
@@ -31,56 +27,6 @@ kubectl -n "$namespace" rollout status deployment/eudiplo-web --timeout=5m
 kubectl -n "$namespace" wait --for=condition=Ready "certificate/${api_tls_secret}" --timeout=10m
 kubectl -n "$namespace" wait --for=condition=Ready "certificate/${web_tls_secret}" --timeout=10m
 printf 'PVC je Bound, oba Deploymenty jsou dostupné a certifikáty pro jednotlivé hosty jsou Ready.\n'
-
-printf 'Čekám na adresu Ingress eudiplo.\n'
-ingress_ips=
-for attempt in $(seq 1 50); do
-  ingress_ips=$(kubectl -n "$namespace" get ingress eudiplo -o jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{"\n"}{.hostname}{"\n"}{end}' | awk 'NF' | sort -u)
-  [[ -n $ingress_ips ]] && break
-  sleep 6
-done
-resolved_ingress_ips=()
-if [[ -n $ingress_ips ]]; then
-  printf 'Ingress eudiplo má adresu.\n'
-  while IFS= read -r item; do
-    if [[ $item =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-      resolved_ingress_ips+=("$item")
-    else
-      while IFS= read -r ip; do
-        [[ -n $ip ]] && resolved_ingress_ips+=("$ip")
-      done < <(resolve_a "$item")
-    fi
-  done <<<"$ingress_ips"
-  [[ ${#resolved_ingress_ips[@]} -gt 0 ]] || fail 'Adresu Ingress eudiplo nelze přeložit.'
-else
-  printf 'Ingress eudiplo nemá adresu ve status.loadBalancer. DNS se ověří překladem veřejných hostů.\n'
-fi
-
-check_host_points_to_ingress() {
-  local host=$1
-  local host_ips
-  host_ips=$(resolve_a "$host")
-  [[ -n $host_ips ]] || fail "DNS jméno $host se nepřekládá."
-  if [[ ${#resolved_ingress_ips[@]} -eq 0 ]]; then
-    printf 'DNS %s se překládá.\n' "$host"
-    return 0
-  fi
-  local host_ip ingress_ip
-  local matched=false
-  while IFS= read -r host_ip; do
-    for ingress_ip in "${resolved_ingress_ips[@]}"; do
-      if [[ $host_ip == "$ingress_ip" ]]; then
-        matched=true
-        break 2
-      fi
-    done
-  done <<<"$host_ips"
-  $matched || fail "DNS jméno $host nesměřuje na Ingress clusteru."
-  printf 'DNS %s směřuje na Ingress clusteru.\n' "$host"
-}
-
-check_host_points_to_ingress "$web_host"
-check_host_points_to_ingress "$api_host"
 
 http_code() {
   local url=$1
@@ -172,12 +118,6 @@ PY
   client_secret=
 }
 
-verify_public
-login_root
-
-printf 'Restartuji gateway a znovu ověřím dostupnost a přihlášení.\n'
-kubectl -n "$namespace" rollout restart deployment/eudiplo-api
-kubectl -n "$namespace" rollout status deployment/eudiplo-api --timeout=5m
 verify_public
 login_root
 

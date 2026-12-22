@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
 
-Veřejný host je `rp-verifier.sandbox.walletmap.eu` s vlastním TLS secretem `rp-verifier-sandbox-tls`.
+Veřejný host je `rp-verifier.sandbox.walletmap.eu` s vlastním TLS secretem `rp-verifier-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
 
 Přístupový keystore patří do Secretu `rp-verifier-env`.
 

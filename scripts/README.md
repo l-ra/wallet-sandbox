@@ -25,4 +25,4 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `test-local-db-deploy-bootstrap.py` | Testuje lokální bootstrap včetně potvrzení cíle, ochrany env souboru a opakování, bez přístupu ke clusteru. |
 | `README.md` | Stručný přehled souborů v této složce. |
 
-Zásahy do cílového prostředí probíhají pouze přes GitHub Actions; výjimkou je výslovně schválený lokální databázový bootstrap. Podrobnosti viz [pravidla repozitáře](../AGENTS.md), [GitHub secrets](../docs/github-secrets.md) a [databázový bootstrap](../docs/database-bootstrap.md). Opakovatelný postup až po `all.env` a předání secrets popisuje [lokální runbook](../docs/local-bootstrap-runbook.md).
+Zásahy do cílového prostředí probíhají pouze přes GitHub Actions; výjimkou je výslovně schválený lokální databázový bootstrap. Podrobnosti viz [pravidla repozitáře](../AGENTS.md), [GitHub secrets](../docs/github-secrets.md) a [databázový bootstrap](../docs/database-bootstrap.md). Opakovatelný postup až po `all.env` a předání secrets popisuje [lokální runbook](../docs/local-bootstrap-runbook.md). Kontrola přístupů na cíli už jednou prošla a služby se nenasazovaly.

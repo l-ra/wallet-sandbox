@@ -2,6 +2,8 @@
 
 Tajné hodnoty do tohoto souboru, do Gitu, do PR ani do logů nepatří. Níže jsou jen **názvy** secretů, které skripty a workflow očekávají.
 
+Kontrola přístupů prošla. Hodnoty secrets se sem nezapisují.
+
 Společné předání existujících secrets a databázových variables:
 `python3 scripts/local-gh-secrets.py upload --repo OWNER/REPO`.
 Výchozí vstupy jsou soukromé `~/.config/wallet-sandbox/all.env` (secrets) a
@@ -100,7 +102,7 @@ GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které 
 | `POSTGRES_BOOTSTRAP_PASSWORD` | Heslo bootstrapového účtu PostgreSQL. |
 | `MARIADB_HOST` | Host MariaDB dostupný z clusteru. |
 | `MARIADB_PORT` | Port MariaDB. |
-| `MARIADB_BOOTSTRAP_USER` | Bootstrapový účet MariaDB s `CREATE USER`, `CREATE`, `GRANT OPTION` a privilegii předávanými aplikačním účtům. Privilegium `SUPER` není potřeba. |
+| `MARIADB_BOOTSTRAP_USER` | Bootstrapový účet MariaDB `wallet_sandbox_deploy` s hostitelem `%`. Má globální `CREATE USER` bez globálního `GRANT OPTION`. Databázová privilegia s `GRANT OPTION` jen pro názvy s prefixem `wallet_sandbox_`. Privilegium `SUPER` není potřeba. Podrobnosti jsou v [database-bootstrap.md](database-bootstrap.md). |
 | `MARIADB_BOOTSTRAP_PASSWORD` | Heslo bootstrapového účtu MariaDB. |
 
 Dřívější názvy `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MARIADB_USER` a `MARIADB_PASSWORD` se už nepoužívají.

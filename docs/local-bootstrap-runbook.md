@@ -1,6 +1,7 @@
 # Lokální stroj: od kubeconfigu k GitHub secrets
 
-Zadání: [issue #14](https://github.com/l-ra/wallet-sandbox/issues/14), návaznost na
+Zadání: [issue #14](https://github.com/l-ra/wallet-sandbox/issues/14) (uzavření jako
+hotové patří k této revizi; runbook zůstává postupem opakování), návaznost na
 [provozní předání #8](https://github.com/l-ra/wallet-sandbox/issues/8).
 
 Cíl: opakovatelně připravit deploy účty, zachovat jejich hesla v soukromém
@@ -14,8 +15,10 @@ probíhá jen přes Actions. Tento postup sám instalaci nespouští.
 Nedávná dostupná shellová historie zachycuje přihlášení `gh auth login`, ruční
 nastavování secrets a `KUBECONFIG`, spuštění
 `python3 scripts/local-bootstrap-db-deploy.py apply` a práci s env souborem.
-Worklog zachycuje discovery a přípravu deploy přístupů; dokončení SQL oznámil
-operátor, nezávislá akceptace grantů a připojení zatím doložena není.
+Worklog zachycuje discovery a přípravu deploy přístupů. Kontrola přístupů později
+ověřila bootstrap účty, SSH a Kubernetes
+([běh 51053823968](https://github.com/l-ra/wallet-sandbox/actions/runs/51053823968)).
+Aplikační konektivita zůstává neověřená a patří do etapy 02.
 
 Při přípravě tohoto postupu byla ověřena existence `bootstrap.env`,
 `bootstrap-config.json` a `all.env` s právy `0600`, nikoli jejich obsah. Historie
@@ -241,6 +244,6 @@ exportu kubeconfigu, víceřádkové hodnoty, odmítnutí přepisu/symlinku a ch
 práv, zákaz administrátorských klíčů, validace obou vstupů před zápisem, oddělení
 secrets od sedmi variables, hodnoty pouze přes stdin a opakování částečného
 předání včetně selhání během zápisu variables. Testy používají náhrady podprocesů, ne skutečné přístupy.
-Skutečné granty, přihlášení deploy účtů, vytvoření testovací databáze a aplikační
-konektivita vyžadují zvláštní schválenou provozní akceptaci; nejsou součástí tohoto
-lokálního předání secrets.
+Přihlášení a privilegia bootstrap účtů ověřila kontrola přístupů. Vytvoření
+testovací databáze a aplikační konektivita zůstávají zvláštní provozní akceptací
+etapy 02; nejsou součástí tohoto lokálního předání secrets.

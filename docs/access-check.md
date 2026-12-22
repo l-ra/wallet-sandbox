@@ -2,6 +2,8 @@
 
 Workflow `.github/workflows/access-check.yaml` ověřuje, že požadované přístupy jsou dosažitelné a mají odpovídající oprávnění. Nestačí existence názvu secretu. Kontrola používá GitHub secrets a variables v Actions, nenasazuje služby a tajné hodnoty nevypisuje.
 
+Poslední rozhodující běh [51053823968](https://github.com/l-ra/wallet-sandbox/actions/runs/51053823968) na revizi `f29881d` prošel. Kubernetes API bylo dosažitelné, namespace `edw-sbx` existuje, oprávnění v tomto namespace a Ingress/TLS předpoklady byly v pořádku, SSH uspělo, bootstrap účty PostgreSQL i MariaDB prošly. Služby se nenasazovaly. Tajné hodnoty se nevypsaly. Kontrola neověřila DNS `*.sandbox.walletmap.eu`, založení aplikačních databází ani připojení aplikačním účtem z podu v `edw-sbx`. Další kontrola zůstává ruční nebo na pull requestu.
+
 Skript: `scripts/ci-access-check.sh`.
 
 Databáze už na clusteru běží. Správa a ověření bootstrapových účtů proto najde Ready pod pojmenovaného StatefulSetu a příkazy spustí přes `kubectl exec`. Dočasný klientský pod v `edw-sbx` se k databázi nepřipojuje. Host a port zůstávají údaji pro pozdější připojení aplikací.

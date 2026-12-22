@@ -58,8 +58,8 @@ Administrátorská hesla nesmějí obsahovat nový řádek. Hodnoty secretů se 
 ne na příkazové řádce. Pro pozdější aplikační
 nasazení nastavte také `POSTGRES_BOOTSTRAP_USER` a `MARIADB_BOOTSTRAP_USER` na
 `wallet_sandbox_deploy` a připojovací hosty/porty podle
-[github-secrets.md](github-secrets.md). Tyto připojovací adresy nelze bez znalosti
-clusteru odhadovat.
+[github-secrets.md](github-secrets.md). Variables a secrets už jsou nastavené.
+Hodnoty do Gitu nepatří.
 
 ## Oprávnění a opakování
 
@@ -117,9 +117,12 @@ klientů je potlačen, protože může obsahovat heslo. Nezapínat ladicí výpi
    Tento skript zatím funkční akceptaci z podů automaticky neprovádí.
 
 Historický průběh lokálního discovery, přípravy env a operátorem hlášeného
-bootstrapu zaznamenává `database-bootstrap/worklogu.txt`. Nejde o nezávislé
-ověření grantů nebo aplikační konektivity. Lokální testy používají náhradu
-`kubectl`; neověřují SQL proti skutečným databázím.
+bootstrapu zaznamenává `database-bootstrap/worklogu.txt`. Přihlášení a privilegia
+bootstrap účtů ověřila kontrola přístupů
+([běh 51053823968](https://github.com/l-ra/wallet-sandbox/actions/runs/51053823968)).
+Založení a odstranění testovací databáze a připojení aplikačním účtem z podu
+v `edw-sbx` ověřené není. Lokální testy používají náhradu `kubectl`; neověřují
+SQL proti skutečným databázím.
 
 ## Lokální pi agent: první krok bez GitHub Actions
 

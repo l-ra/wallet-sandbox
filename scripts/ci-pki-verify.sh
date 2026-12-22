@@ -12,7 +12,9 @@ host=${TRUST_HOST:-trust.sandbox.walletmap.eu}
 command -v curl >/dev/null || fail 'Chybí curl.'
 command -v openssl >/dev/null || fail 'Chybí openssl.'
 
-workdir=$(mktemp -d "${RUNNER_TEMP:-$HOME/.cache}/wallet-sandbox-lote-verify.XXXXXX")
+verify_root=${RUNNER_TEMP:-$HOME/.cache}
+mkdir -p "$verify_root"
+workdir=$(mktemp -d "$verify_root/wallet-sandbox-lote-verify.XXXXXX")
 cleanup() { rm -rf "$workdir"; }
 trap cleanup EXIT
 

@@ -19,6 +19,9 @@ command -v openssl >/dev/null || fail 'Chybí openssl.'
 command -v keytool >/dev/null || fail 'Chybí keytool.'
 command -v node >/dev/null || fail 'Chybí node.'
 
+if [[ -z ${RUNNER_TEMP:-} ]]; then
+  mkdir -p "$HOME/.cache"
+fi
 work=${RUNNER_TEMP:-$(mktemp -d "$HOME/.cache/wallet-sandbox-pki.XXXXXX")}
 pki_dir="$work/pki"
 publish_dir="$work/publish"

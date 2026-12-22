@@ -6,6 +6,7 @@ set +x
 repo_root=$(git rev-parse --show-toplevel)
 cd -- "$repo_root"
 
+mkdir -p "$HOME/.cache"
 workdir=$(mktemp -d "$HOME/.cache/wallet-sandbox-pki-lote.XXXXXX")
 cleanup() {
   rm -rf "$workdir"

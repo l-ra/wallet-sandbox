@@ -1,2 +1,3 @@
 Připraven generátor podepsaných LoTE nad připnutým @owf/eudi-lote@0.9.0; seznamy se na cíl zatím nepublikovaly.
 Lokální ověření prošlo schématem, profilem, podpisem ES256 a kontrolou NextUpdate.
+Lokální test PKI a LoTE zakládá `$HOME/.cache`, pokud v Actions ještě neexistuje.

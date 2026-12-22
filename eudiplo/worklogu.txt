@@ -16,3 +16,4 @@ Prověřeny veřejné informace k ELSTER a CGI Deutschland: CGI uvádí Handelsr
 Předchozí instalace EUDIPLO na hostech eudiplo.apps2.r73.info a eudiplo-api.apps2.r73.info už podle zadání neběží a v této revizi se neověřuje ani nepřesouvá.
 Chart, values a dokumentace v Gitu se upravují na nové nasazení v namespace edw-sbx s hosty eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu; release default v tomto namespace nekoliduje s názvem chartu.
 Cluster ani server se v této revizi nemění; nové nasazení, DNS, TLS ani Secret na cíli se nevytvářejí.
+Rozhodnuto, že data předchozí instalace EUDIPLO se nemigrují; etapa 01 je čistá instalace v namespace edw-sbx.

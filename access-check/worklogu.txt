@@ -1,0 +1,4 @@
+Připravena kontrola dosažitelnosti a oprávnění přístupů včetně bootstrapových účtů PostgreSQL a MariaDB; skript bere hodnoty z prostředí Actions a tajné hodnoty nevypisuje.
+Issue #1 se z této relace nepodařilo upravit; token nemá oprávnění updateIssue.
+Založeno issue #18 pro připnutí matice verzí; matice se v této změně nepřipíná.
+Cílový cluster, server ani databáze se z relace agenta neověřují; kontrola patří do GitHub Actions.

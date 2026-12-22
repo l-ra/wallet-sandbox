@@ -4,6 +4,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 
 | Soubor | Účel |
 | --- | --- |
+| `ci-access-check.sh` | V Actions ověří dosažitelnost a oprávnění povinných přístupů včetně bootstrapových databázových účtů; tajné hodnoty nevypisuje a služby nenasazuje. |
 | `ci-bootstrap-db-deploy.sh` | Zakládá nebo sjednocuje deploy účty `wallet_sandbox_deploy` v PostgreSQL a MariaDB; běží v Actions nebo přes schválený lokální bootstrap. |
 | `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |
 | `ci-require-kubeconfig.sh` | V Actions uloží kubeconfig do soukromého souboru a nastaví výstup `ready`; bez konfigurace umožní přeskočit zásah do clusteru. |
@@ -13,6 +14,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `local-bootstrap-db-deploy.py` | Zajišťuje schválený lokální bootstrap: výpis metadat, přípravu soukromého env mimo checkout a změnu deploy účtů po potvrzení operátorem. |
 | `local-gh-secrets.py` | Z bootstrap.env připraví soukromý all.env s obsahem kubeconfigu a odděleně předá povolené secrets do gh přes stdin, bez source. |
 | `test-local-gh-secrets.py` | Ověří lokální přípravu a předání secrets s náhradami podprocesů, bez clusteru nebo GitHubu. |
+| `test-access-check.py` | Testuje, že kontrola přístupů při chybějících secretech selže a nevypíše hodnoty. |
 | `test-db-deploy-bootstrap.py` | Testuje databázový bootstrap s náhradou `kubectl`, bez clusteru a skutečných přístupových údajů. |
 | `test-local-db-deploy-bootstrap.py` | Testuje lokální bootstrap včetně potvrzení cíle, ochrany env souboru a opakování, bez přístupu ke clusteru. |
 | `README.md` | Stručný přehled souborů v této složce. |

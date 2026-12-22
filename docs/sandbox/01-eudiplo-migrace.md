@@ -1,8 +1,8 @@
-# 01 Nasazení EUDIPLO na sandbox.walletmap.eu
+# 01 Čistá instalace EUDIPLO na sandbox.walletmap.eu
 
 ## Výsledek
 
-EUDIPLO 11.2.0 je nově nasazené v namespace `edw-sbx` a dostupné na UI a API hostname z [plánu](../plan.md). Předchozí instalace na `*.apps2.r73.info` už neběží a nepřesouvá se na místě. Nová instance začíná s čistým SQLite, novým PVC a novým Secret `eudiplo-env`.
+EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a dostupné na UI a API hostname z [plánu](../plan.md). Předchozí instalace na `*.apps2.r73.info` už neběží. Data, tenanty, PVC ani `MASTER_SECRET` ze starého nasazení se nemigrují. Nová instance začíná s čistým SQLite, novým PVC a novým Secret `eudiplo-env`.
 
 ## Práce
 

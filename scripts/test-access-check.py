@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Lokální testy kontroly přístupů bez clusteru a bez skutečných secretů."""
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+SCRIPT = Path(__file__).with_name("ci-access-check.sh")
+DUMMY = "dummy-secret-value-must-not-leak"
+
+
+class AccessCheckTest(unittest.TestCase):
+    def run_script(self, env):
+        return subprocess.run(
+            ["bash", str(SCRIPT)],
+            env=env,
+            text=True,
+            capture_output=True,
+        )
+
+    def test_missing_secrets_fail_without_values(self):
+        env = {k: v for k, v in os.environ.items() if k not in {
+            "KUBECONFIG_CONTENT", "TARGET_SERVER_HOST", "TARGET_SERVER_USER",
+            "TARGET_SERVER_SSH_KEY", "EUDIPLO_MASTER_SECRET",
+            "EUDIPLO_AUTH_CLIENT_ID", "EUDIPLO_AUTH_CLIENT_SECRET",
+            "POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_BOOTSTRAP_USER",
+            "POSTGRES_BOOTSTRAP_PASSWORD", "MARIADB_HOST", "MARIADB_PORT",
+            "MARIADB_BOOTSTRAP_USER", "MARIADB_BOOTSTRAP_PASSWORD",
+        }}
+        env["POSTGRES_BOOTSTRAP_PASSWORD"] = DUMMY
+        result = self.run_script(env)
+        self.assertNotEqual(result.returncode, 0)
+        combined = result.stdout + result.stderr
+        self.assertIn("KUBECONFIG_CONTENT", combined)
+        self.assertIn("MARIADB_BOOTSTRAP_PASSWORD", combined)
+        self.assertNotIn(DUMMY, combined)
+
+    def test_script_disables_tracing(self):
+        text = SCRIPT.read_text()
+        self.assertIn("set +x", text)
+        self.assertNotIn("echo \"$POSTGRES_BOOTSTRAP_PASSWORD\"", text)
+        self.assertNotIn("echo \"$KUBECONFIG_CONTENT\"", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

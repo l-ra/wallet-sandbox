@@ -61,3 +61,5 @@ GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které 
 Dřívější názvy `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MARIADB_USER` a `MARIADB_PASSWORD` se už nepoužívají.
 
 Skutečné hodnoty sem nepatří. Požádejte o ně uživatele a uložte je přes skripty výše.
+
+Dosažitelnost a oprávnění těchto přístupů ověřuje workflow `.github/workflows/access-check.yaml` podle [access-check.md](access-check.md). Kontrola nestačí jen podle názvu secretu.

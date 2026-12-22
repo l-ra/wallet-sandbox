@@ -109,7 +109,7 @@ python3 scripts/local-apk-signing-secrets.py --repo OWNER/REPO
 | `ANDROID_KEY_ALIAS` | Alias klíče. Gradle čte `ANDROID_KEY_ALIAS`. |
 | `ANDROID_KEY_PASSWORD` | Heslo keystore i klíče. Upstream používá stejnou hodnotu pro obojí. |
 
-Skript spusťte až po schválení těchto názvů a před prvním během CI, který má sestavit podepsané `sandboxRelease`. Bez secretů workflow `android-apk.yaml` sestaví jen `sandboxDebug` a podepsané release přeskočí.
+Skript spusťte až po schválení těchto názvů a před prvním během CI, který má sestavit podepsané `sandboxRelease`. Workflow `android-apk.yaml` se spouští jen ručně (`workflow_dispatch`). Bez secretů sestaví jen `sandboxDebug` a podepsané release přeskočí.
 
 ## Databáze na cílovém serveru
 

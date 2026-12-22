@@ -68,5 +68,6 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 
 - Lint chartů: `.github/workflows/helm-lint.yaml` (bez clusteru).
 - Kontrola přístupů: `.github/workflows/access-check.yaml`. Ověřuje dosažitelnost a oprávnění včetně bootstrapových databázových účtů. Databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu. Tajné hodnoty nevypisuje a služby nenasazuje.
+- Sestavení Android APK: `.github/workflows/android-apk.yaml`, spouštěné ručně (`workflow_dispatch`).
 - Instalace nebo upgrade služby: `.github/workflows/helm-install.yaml`, spouštěné ručně (`workflow_dispatch`). Bez `KUBECONFIG` se cluster nemění.
 - Agent workflow na cíl sám nespouští, pokud o to uživatel výslovně nepožádá. I pak jde o Actions, ne o příkazy z relace agenta.

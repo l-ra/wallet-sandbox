@@ -19,3 +19,9 @@ Cluster ani server se v této revizi nemění; nové nasazení, DNS, TLS ani Sec
 Rozhodnuto, že data předchozí instalace EUDIPLO se nemigrují; etapa 01 je čistá instalace v namespace edw-sbx.
 Kontrola přístupů prošla; instance EUDIPLO na cíli stále není; nové nasazení se v této revizi nezapisuje, dokud neproběhne.
 Veřejná DNS jména eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu se překládají; HTTP vrací 404; HTTPS zatím nemá certifikát; instance není nasazená; cíl se z této revize neměnil.
+Ověřeno veřejné DNS: hosty eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu jsou CNAME na hamp.r73.info; HTTP na Ingress vrací 404; HTTPS zatím nemá certifikát pro tyto hosty.
+Chart Ingress má certifikát pro každý host: Secrets eudiplo-web-tls a eudiplo-api-tls, ClusterIssuer letsencrypt-issuer, bez wildcardu.
+Zapsán plánovaný release default, image 11.2.0, Ingress eudiplo, PVC eudiplo-data a navržená záloha /var/backups/wallet-sandbox/eudiplo na cílovém serveru mimo cluster; cesta čeká na schválení.
+Do helm-install doplněno čekání na PVC, rollout, certifikáty a ověření DNS, HTTPS a přihlášení root klienta; tajné hodnoty se nevypisují.
+Lokálně prošel helm lint, helm template a bash -n ověřovacího skriptu.
+Cluster, server, DNS, TLS, Secret ani záloha se v této revizi nevytvářejí; helm-install se nespouští; instance na cíli zatím není.

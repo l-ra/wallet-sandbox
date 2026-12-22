@@ -31,7 +31,7 @@ První běh `helm-install.yaml` ([51093315142](https://github.com/l-ra/wallet-sa
 
 ## Nastavení a instalace
 
-Chart je připnutý na EUDIPLO **11.2.0** a nemá žádné Helm dependencies. Nasazuje dva Deploymenty (gateway a webový klient) s interními službami a jeden HTTPS Ingress. Oba DNS názvy musí směřovat na Ingress clusteru. Hosty a další parametry jsou ve `values.yaml`. TLS obstarává cert-manager přes IngressClass `nginx` a ClusterIssuer `letsencrypt-issuer`. Pro každý host vznikne samostatný certifikát a TLS Secret. API používá svůj HTTPS hostname jako `PUBLIC_URL`, web tentýž hostname jako `API_BASE_URL`. `CORS_ORIGINS` dovoluje webovému klientu volat management API z prohlížeče; CORS nenahrazuje autentizaci.
+Chart je připnutý na EUDIPLO **11.3.0** a nemá žádné Helm dependencies. Na clusteru zatím běží nasazená **11.2.0**; upgrade na 11.3.0 až po merge a výslovném spuštění `helm-install.yaml`. Nasazuje dva Deploymenty (gateway a webový klient) s interními službami a jeden HTTPS Ingress. Oba DNS názvy musí směřovat na Ingress clusteru. Hosty a další parametry jsou ve `values.yaml`. TLS obstarává cert-manager přes IngressClass `nginx` a ClusterIssuer `letsencrypt-issuer`. Pro každý host vznikne samostatný certifikát a TLS Secret. API používá svůj HTTPS hostname jako `PUBLIC_URL`, web tentýž hostname jako `API_BASE_URL`. `CORS_ORIGINS` dovoluje webovému klientu volat management API z prohlížeče; CORS nenahrazuje autentizaci.
 
 Lokální kontrola bez clusteru, z kořene repozitáře:
 

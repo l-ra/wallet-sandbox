@@ -27,7 +27,7 @@ jobs:
         run: |
           image="${{ inputs.image }}"
           case "$image" in
-            keycloak-abca) tag="0.2.3-kc26.8.2-3" ;;
+            keycloak-abca) tag="0.2.3-kc26.8.4-1" ;;
             rp-registrar) tag="v0.2.2" ;;
             rprc-signer) tag="c0ab35cd21b59fe93567ed450e4582eb0918ed40" ;;
             *) printf 'Neznámý image.\n' >&2; exit 1 ;;

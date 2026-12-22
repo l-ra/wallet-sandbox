@@ -6,7 +6,7 @@ Veřejný host je `trust.sandbox.walletmap.eu` s vlastním TLS secretem `trust-s
 
 Obsah LoTE doplní etapa 03 na PVC. Chart jen publikuje host `trust.sandbox.walletmap.eu`.
 
-Kandidátní verze image `nginxinc/nginx-unprivileged:1.27.4-alpine` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `nginxinc/nginx-unprivileged:1.30.6-alpine` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

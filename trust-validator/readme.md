@@ -6,7 +6,7 @@ Služba nemá veřejný Ingress.
 
 Služba zůstává interní. Veřejný Ingress se nevytváří.
 
-Kandidátní verze image `ghcr.io/eu-digital-identity-wallet/eudi-srv-trust-validator:v0.3.2-alpha` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-trust-validator:v0.1.0` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

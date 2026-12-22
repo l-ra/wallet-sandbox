@@ -1,6 +1,6 @@
 image:
   repository: nginxinc/nginx-unprivileged
-  tag: "1.27.4-alpine"
+  tag: "1.30.6-alpine"
 
 service:
   port: 8080

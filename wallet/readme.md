@@ -5,7 +5,7 @@ Import referenční Android peněženky pro sandbox. Pravidla: [AGENTS.md](../AG
 ## Původ
 
 - Upstream: [eu-digital-identity-wallet/eudi-app-android-wallet-ui](https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui)
-- Kandidátní release: `2026.12.44-Demo`
+- Připnutý release: `2026.12.44-Demo`
 - Commit: `267e08b9a32ccaa69b60fce26d29c7dd1722db31`
 - Licence: EUPL-1.2, soubor `android/LICENSE.txt`
 

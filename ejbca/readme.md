@@ -6,7 +6,7 @@ Služba nemá veřejný Ingress. Databáze `wallet_sandbox_ejbca` a aplikační 
 
 Správa EJBCA zůstává interní. Veřejný Ingress se nevytváří.
 
-Kandidátní verze image `keyfactor/ejbca-ce:9.6.3` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `keyfactor/ejbca-ce:9.6.3` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

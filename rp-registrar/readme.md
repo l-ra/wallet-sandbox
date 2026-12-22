@@ -6,7 +6,7 @@ Veřejný host je `rp-registry.sandbox.walletmap.eu` s vlastním TLS secretem `r
 
 Oficiální verzovaný image není; chart čeká image sestavený z připnutého zdroje `v0.2.2` do GHCR tohoto repozitáře.
 
-Kandidátní verze image `ghcr.io/l-ra/wallet-sandbox/rp-registrar:v0.2.2` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `ghcr.io/l-ra/wallet-sandbox/rp-registrar:v0.2.2` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

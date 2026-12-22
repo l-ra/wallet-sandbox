@@ -2,5 +2,5 @@ apiVersion: v2
 name: keycloak
 description: Keycloak s rozšířením ABCA pro sandbox
 version: 0.1.0
-appVersion: "26.8.2-3"
+appVersion: "26.8.4-1"
 type: application

@@ -1,2 +1,3 @@
 Zapsány společné veřejné adresy sandboxu pro nové charty; TLS zůstává per host.
 Cíl se neměnil.
+Matice verzí sandboxu připnuta v docs/versions.md; cíl se neměnil.

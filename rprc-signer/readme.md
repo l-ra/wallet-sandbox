@@ -6,7 +6,7 @@ Služba nemá veřejný Ingress.
 
 Upstream nemá release; image se sestaví z připnutého commitu `c0ab35cd21b59fe93567ed450e4582eb0918ed40`.
 
-Kandidátní verze image `ghcr.io/l-ra/wallet-sandbox/rprc-signer:c0ab35cd21b59fe93567ed450e4582eb0918ed40` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `ghcr.io/l-ra/wallet-sandbox/rprc-signer:c0ab35cd21b59fe93567ed450e4582eb0918ed40` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

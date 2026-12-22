@@ -1,1 +1,2 @@
 Připraven Helm chart rp-verifier pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
+Verze Verifier v0.12.3 zapsána jako připnutá matice docs/versions.md; cíl se neměnil.

@@ -1,1 +1,2 @@
 Připraven Helm chart trust pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
+Chart trust připnut na nginxinc/nginx-unprivileged:1.30.6-alpine podle matice docs/versions.md; cíl se neměnil.

@@ -6,7 +6,7 @@ Veřejný host je `pid.sandbox.walletmap.eu` s vlastním TLS secretem `pid-sandb
 
 Veřejné issuer ID je `https://pid.sandbox.walletmap.eu`. Keystore a klientské údaje Keycloaku patří do Secretu `pid-issuer-env`. Demo keystore z upstream compose do Gitu nepatří.
 
-Kandidátní verze image `ghcr.io/eu-digital-identity-wallet/eudi-srv-pid-issuer:v0.11.3` není připnutá matice [#18](https://github.com/l-ra/wallet-sandbox/issues/18).
+Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-pid-issuer:v0.11.3` podle [docs/versions.md](../docs/versions.md).
 
 Lokální kontrola bez clusteru:
 

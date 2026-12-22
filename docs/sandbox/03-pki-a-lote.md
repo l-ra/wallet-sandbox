@@ -16,4 +16,4 @@ Peněženka a backendové služby používají důvěru řízenou naší sandbox
 
 Seznamy mají použitelné podpisy, platnost a očekávané certifikáty. Android přijme podepsaná metadata místního vydavatele a EUDIPLO načte důvěru pro jeho PID. Interní validace přijme atestaci našeho Wallet Provideru a odmítne atestaci od jiného testovacího podepisovatele.
 
-[Android konfigurace důvěry](https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui/blob/Wallet/Demo_Version%3D2026.12.44-Demo_Build%3D44/wiki/CONFIGURATION.md) · [EUDIPLO Trust Lists v11.2.0](https://github.com/EUDIPLO/eudiplo/blob/v11.2.0/apps/docs/docs/trust/trust-lists.md) · [LoTE SDK](https://github.com/openwallet-foundation-labs/identity-common-ts/tree/main/packages/eudi-lote)
+[Android konfigurace důvěry](https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui/blob/Wallet/Demo_Version%3D2026.12.44-Demo_Build%3D44/wiki/CONFIGURATION.md) · [EUDIPLO Trust Lists v11.3.0](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/trust-lists.md) · [LoTE SDK](https://github.com/openwallet-foundation-labs/identity-common-ts/tree/main/packages/eudi-lote)

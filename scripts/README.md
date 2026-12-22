@@ -10,6 +10,10 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-prepare-apk-signing.sh` | V Actions zapíše keystore z GitHub secrets do souboru `sign`; klíč negeneruje a hodnoty nevypisuje. |
 | `local-apk-signing-secrets.py` | Na stroji uživatele vygeneruje podpis APK do `~/.config/wallet-sandbox/apk-signing/` a předá hodnoty do GitHub secrets přes `gh`; hodnoty nevypisuje. Agent skript nespouští. |
 | `test-local-apk-signing-secrets.py` | Testuje lokální podpis s náhradami `keytool` a `gh`, bez GitHubu a bez výpisu tajných hodnot. |
+| `pki-generate.sh` | Vygeneruje nebo znovu použije sandboxovou PKI v `$HOME/.local/share/wallet-sandbox/pki`; privátní klíče nevypisuje. |
+| `test-pki-lote.sh` | Lokálně ověří PKI, podpisy LoTE a truststore bez clusteru a bez výpisu tajných hodnot. |
+| `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. |
+| `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; na adresu Ingress nečeká. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |
 | `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |
 | `resolve-statefulset-pod.py` | Z metadat vypíše Ready pod pojmenovaného StatefulSetu; tajné hodnoty nečte. |

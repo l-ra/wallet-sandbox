@@ -24,12 +24,24 @@ spec:
             capabilities:
               drop: [ALL]
           env:
-            - name: TRUST_VALIDATOR_LOTE_LOCATION
-              value: "https://trust.sandbox.walletmap.eu/PIDProviders.jwt"
+            - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_LOCATION
+              value: {{ printf "file:%s/%s" .Values.truststore.mountPath .Values.truststore.fileName | quote }}
+            - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_KEY_STORE_TYPE
+              value: {{ .Values.truststore.keyStoreType | quote }}
+            - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.truststoreSecret | quote }}
+                  key: password
+                  optional: true
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
                 optional: true
+          volumeMounts:
+            - name: truststore
+              mountPath: {{ .Values.truststore.mountPath | quote }}
+              readOnly: true
           startupProbe:
             httpGet:
               path: /actuator/health
@@ -49,6 +61,11 @@ spec:
             timeoutSeconds: 5
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: truststore
+          secret:
+            secretName: {{ .Values.truststoreSecret | quote }}
+            optional: true
 ---
 apiVersion: v1
 kind: Service

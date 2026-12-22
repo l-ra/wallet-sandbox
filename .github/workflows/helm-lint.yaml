@@ -19,6 +19,17 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v4
 
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
       - name: Lint a render sandboxových chartů
         run: bash scripts/helm-lint-all.sh
 
@@ -27,3 +38,6 @@ jobs:
 
       - name: Test lokálního podpisu APK
         run: python3 scripts/test-local-apk-signing-secrets.py
+
+      - name: Test PKI a LoTE
+        run: bash scripts/test-pki-lote.sh

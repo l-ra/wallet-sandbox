@@ -1,0 +1,3 @@
+Připravena OpenSSL bootstrap PKI pro namespace edw-sbx; klíče se v této revizi negenerovaly do Gitu a cíl se neměnil.
+Zapsána mapa účelů, vydavatelů, platnosti a úložišť v pki/profiles.md.
+Lokální generátor zapisuje do domova uživatele; opakovaný běh existující klíče nemění.

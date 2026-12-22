@@ -1,0 +1,60 @@
+name: PKI a LoTE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Lokální kontrola PKI a LoTE
+        run: bash scripts/test-pki-lote.sh
+
+      - name: Lint chartů trust
+        run: |
+          bash scripts/helm-lint.sh trust trust edw-sbx
+          bash scripts/helm-lint.sh trust-validator trust-validator edw-sbx
+
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+
+      - name: Publikovat PKI a LoTE
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          NAMESPACE: edw-sbx
+        run: bash scripts/ci-pki-lote.sh
+
+      - name: Ověřit veřejné HTTPS LoTE
+        if: steps.kube.outputs.ready == 'true'
+        run: bash scripts/ci-pki-verify.sh
+
+      - name: Bez KUBECONFIG se cluster nemění
+        if: steps.kube.outputs.ready != 'true'
+        run: printf 'Publikace přeskočena, protože GitHub secret KUBECONFIG není nastavený.\n'

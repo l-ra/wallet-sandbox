@@ -4,7 +4,7 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 Veřejný host je `trust.sandbox.walletmap.eu` s vlastním TLS secretem `trust-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
 
-Obsah LoTE doplní etapa 03 na PVC. Chart jen publikuje host `trust.sandbox.walletmap.eu`.
+Chart publikuje host `trust.sandbox.walletmap.eu`. Podepsané LoTE a veřejné certifikáty zapisuje na PVC workflow `.github/workflows/pki-lote.yaml`. NGINX servíruje `.jwt` jako `application/jwt`.
 
 Připnutá verze image je `nginxinc/nginx-unprivileged:1.30.6-alpine` podle [docs/versions.md](../docs/versions.md).
 

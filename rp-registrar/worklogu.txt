@@ -1,2 +1,3 @@
 Připraven Helm chart rp-registrar pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
 Verze registrátoru RP v0.2.2 zapsána jako připnutá matice docs/versions.md; cíl se neměnil.
+Doplněno schéma MariaDB, CA_HOST a mounty WRPRC i důvěry PID; služba se nenasazovala.

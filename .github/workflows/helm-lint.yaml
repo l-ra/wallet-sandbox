@@ -44,3 +44,6 @@ jobs:
 
       - name: Test etapy 04
         run: bash scripts/test-stage04.sh
+
+      - name: Test etapy 05
+        run: bash scripts/test-stage05.sh

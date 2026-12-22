@@ -16,6 +16,10 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-stage04.sh` | V Actions nasadí služby etapy 04; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
 | `ci-stage04.py` | V Actions připraví Secrets, schéma a syntetické osoby etapy 04; tajné hodnoty nevypisuje. |
 | `ci-stage04-verify.sh` | Po nasazení etapy 04 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
+| `test-stage05.sh` | Lokálně ověří schéma a charty etapy 05 bez clusteru. |
+| `ci-stage05.sh` | V Actions nasadí služby etapy 05; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
+| `ci-stage05.py` | V Actions připraví Secrets a schéma etapy 05; tajné hodnoty nevypisuje. |
+| `ci-stage05-verify.sh` | Po nasazení etapy 05 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. |
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; na adresu Ingress nečeká. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |

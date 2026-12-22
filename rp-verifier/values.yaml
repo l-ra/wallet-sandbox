@@ -21,6 +21,7 @@ ingress:
   tlsSecret: rp-verifier-sandbox-tls
 
 existingSecret: rp-verifier-env
+keysSecret: rp-verifier-keys
 
 persistence:
   enabled: false

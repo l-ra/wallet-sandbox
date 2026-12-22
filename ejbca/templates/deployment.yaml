@@ -19,6 +19,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: https
+              containerPort: 8443
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -36,6 +38,12 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.database.existingSecret | quote }}
                   key: password
+            - name: TLS_SETUP_ENABLED
+              value: simple
+            - name: HTTP_PORT
+              value: "8080"
+            - name: HTTPS_PORT
+              value: "8443"
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
@@ -48,7 +56,7 @@ spec:
               path: /ejbca/publicweb/healthcheck/ejbcahealth
               port: http
             periodSeconds: 10
-            failureThreshold: 30
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /ejbca/publicweb/healthcheck/ejbcahealth
@@ -78,3 +86,6 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+    - name: https
+      port: 8443
+      targetPort: https

@@ -4,7 +4,7 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 Služba nemá veřejný Ingress. Databáze `wallet_sandbox_ejbca` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `ejbca-db`.
 
-Správa EJBCA zůstává interní. Veřejný Ingress se nevytváří.
+Správa EJBCA zůstává interní. Veřejný Ingress se nevytváří. Služba poslouchá HTTP 8080 a HTTPS 8443; registrátor používá HTTPS 8443.
 
 Připnutá verze image je `keyfactor/ejbca-ce:9.6.3` podle [docs/versions.md](../docs/versions.md).
 

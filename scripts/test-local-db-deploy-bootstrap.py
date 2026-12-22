@@ -26,7 +26,7 @@ class LocalBootstrapTest(unittest.TestCase):
             config.update(KUBECONFIG=str(kube), BOOTSTRAP_CONTEXT='selected-context',
                           MARIADB_ACCOUNT_HOST='10.0.0.0/255.255.0.0')
             for engine in bootstrap.ENGINES:
-                config.update({f'{engine}_NAMESPACE': 'db', f'{engine}_POD': engine.lower(),
+                config.update({f'{engine}_NAMESPACE': 'db', f'{engine}_STATEFULSET': engine.lower(),
                                f'{engine}_CONTAINER': 'db', f'{engine}_PORT': '5432'})
             config_path = root / 'config.json'
             config_path.write_text(json.dumps(config))
@@ -34,10 +34,17 @@ class LocalBootstrapTest(unittest.TestCase):
             mock = root / 'kubectl'
             mock.write_text('''#!/bin/sh
 printf '%s\\n' "$*" >> "$MOCK_ARGS"
+pod='{"metadata":{"name":"postgres-0","namespace":"db","ownerReferences":[{"kind":"StatefulSet","name":"postgres"}]},"spec":{"containers":[{"name":"db","image":"postgres:17"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}'
+maria='{"metadata":{"name":"mariadb-0","namespace":"db","ownerReferences":[{"kind":"StatefulSet","name":"mariadb"}]},"spec":{"containers":[{"name":"db","image":"mariadb:11"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}'
 case " $* " in
+  *" get statefulset postgres "*) printf '%s\\n' '{"spec":{"selector":{"matchLabels":{"app":"postgres"}}}}' ;;
+  *" get statefulset mariadb "*) printf '%s\\n' '{"spec":{"selector":{"matchLabels":{"app":"mariadb"}}}}' ;;
+  *" get statefulsets "*) printf '%s\\n' '{"items":[{"metadata":{"name":"postgres","namespace":"db"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"postgres"}}}},{"metadata":{"name":"mariadb","namespace":"db"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"mariadb"}}}}]}' ;;
+  *" get pods "*"app=postgres"*) printf '{"items":[%s]}\\n' "$pod" ;;
+  *" get pods "*"app=mariadb"*) printf '{"items":[%s]}\\n' "$maria" ;;
+  *" get pods "*) printf '{"items":[%s,%s]}\\n' "$pod" "$maria" ;;
+  *" get services "*) printf '%s\\n' '{"items":[{"metadata":{"name":"pg-service","namespace":"db"},"spec":{"selector":{"app":"postgres"},"ports":[{"port":5432,"targetPort":5432}]}}]}' ;;
   *" exec "*) cat >> "$MOCK_SQL"; exit "${MOCK_FAIL:-0}" ;;
-  *" get pods "*) printf 'db\\tpg\\tmap[app:pg]\\tdb=postgres:17;\\n';;
-  *" get services "*) printf 'db\\tpg-service\\tmap[app:pg]\\t5432:5432;\\n';;
 esac
 ''')
             mock.chmod(0o700)
@@ -54,7 +61,9 @@ esac
             result = run('discover', '--kubeconfig', str(kube), '--context', 'selected-context',
                          '--namespace', 'db')
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads(result.stdout)['pods'][0]['name'], 'pg')
+            discovered = json.loads(result.stdout)
+            self.assertEqual(discovered['statefulsets'][0]['name'], 'postgres')
+            self.assertEqual(discovered['statefulsets'][0]['pods'][0]['name'], 'postgres-0')
             self.assertNotIn('secret', (root / 'args').read_text())
             result = run('prepare', '--config', str(config_path), '--env', str(env_path))
             self.assertEqual(result.returncode, 0, result.stderr)

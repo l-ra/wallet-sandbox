@@ -57,8 +57,8 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 
 - Lokální pi agent smí po výslovném souhlasu uživatele a poskytnutí přístupu spustit bootstrap databázových deploy účtů přímo ze své relace pomocí `scripts/local-bootstrap-db-deploy.py` podle `docs/database-bootstrap.md`.
 - Souhlas lze udělit i v relaci, která změnu pravidel připravila; není nutná nová relace ani předchozí merge PR. Tato výjimka nenahrazuje níže požadované potvrzení konkrétního cíle před SQL změnami. Změny v Gitu nadále podléhají pravidlům větve, PR a review.
-- Smí číst metadata podů a Services v odsouhlaseném rozsahu a navrhnout výběr PostgreSQL a MariaDB. Nesmí číst Kubernetes Secrets, prostředí či logy kontejnerů ani sám hledat hesla.
-- Před SQL změnami musí uživateli předložit kontext, namespace, pod, kontejner a MariaDB account host. Potvrzení musí dát uživatel, agent je nesmí sám zadat nebo obejít.
+- Smí číst metadata StatefulSetů, jejich podů a Services v odsouhlaseném rozsahu a navrhnout výběr PostgreSQL a MariaDB. Správa databáze najde Ready pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`. Nesmí číst Kubernetes Secrets, prostředí či logy kontejnerů ani sám hledat hesla.
+- Před SQL změnami musí uživateli předložit kontext, namespace, StatefulSet, nalezený pod, kontejner a MariaDB account host. Potvrzení musí dát uživatel, agent je nesmí sám zadat nebo obejít.
 - Jedinou povolenou změnou je založení/srovnání účtů `wallet_sandbox_deploy` existujícím bootstrap skriptem. Žádné instalace, nové aplikační databáze, změny Secrets, DNS ani jiné zásahy.
 - Deploy přístupy se uloží před SQL změnami do soukromého env mimo checkout s právy `0600`. Agent soubor nečte do kontextu modelu, nevypisuje ani nesourcuje; používají jej jen skripty. Administrátorské údaje zadává operátor skrytým vstupem nebo bezpečně předaným prostředím.
 - Při selhání se uchová stejný env pro opakování. Běh se zaznamená do `database-bootstrap/worklogu.txt` s revizí, rozsahem, výsledkem a neprovedenými kontrolami, bez tajných hodnot.
@@ -67,6 +67,6 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 ## GitHub Actions
 
 - Lint chartů: `.github/workflows/helm-lint.yaml` (bez clusteru).
-- Kontrola přístupů: `.github/workflows/access-check.yaml`. Ověřuje dosažitelnost a oprávnění včetně bootstrapových databázových účtů. Tajné hodnoty nevypisuje a služby nenasazuje.
+- Kontrola přístupů: `.github/workflows/access-check.yaml`. Ověřuje dosažitelnost a oprávnění včetně bootstrapových databázových účtů. Databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu. Tajné hodnoty nevypisuje a služby nenasazuje.
 - Instalace nebo upgrade služby: `.github/workflows/helm-install.yaml`, spouštěné ručně (`workflow_dispatch`). Bez `KUBECONFIG` se cluster nemění.
 - Agent workflow na cíl sám nespouští, pokud o to uživatel výslovně nepožádá. I pak jde o Actions, ne o příkazy z relace agenta.

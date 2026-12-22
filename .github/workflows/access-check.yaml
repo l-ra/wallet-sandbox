@@ -34,4 +34,10 @@ jobs:
           MARIADB_PORT: ${{ secrets.MARIADB_PORT }}
           MARIADB_BOOTSTRAP_USER: ${{ secrets.MARIADB_BOOTSTRAP_USER }}
           MARIADB_BOOTSTRAP_PASSWORD: ${{ secrets.MARIADB_BOOTSTRAP_PASSWORD }}
+          POSTGRES_NAMESPACE: ${{ vars.POSTGRES_NAMESPACE }}
+          POSTGRES_STATEFULSET: ${{ vars.POSTGRES_STATEFULSET }}
+          POSTGRES_CONTAINER: ${{ vars.POSTGRES_CONTAINER }}
+          MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
+          MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
+          MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
         run: bash scripts/ci-access-check.sh

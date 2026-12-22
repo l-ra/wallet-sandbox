@@ -55,10 +55,11 @@ python3 scripts/local-bootstrap-db-deploy.py discover \
 ```
 
 Pro různé namespace opakujte discovery; vynechání `--namespace` vyžaduje souhlas
-se čtením metadat všech namespace. Potvrďte primární zapisovatelné databázové
-pody, kontejnery, Services a MariaDB account host. Do soukromého
+se čtením metadat všech namespace. Potvrďte namespace a název StatefulSetu,
+kontejnery, Services a MariaDB account host. Pod se před SQL najde jako Ready
+pod tohoto StatefulSetu a správa proběhne přes `kubectl exec`. Do soukromého
 `~/.config/wallet-sandbox/bootstrap-config.json` vložte schéma uvedené v odkazované
-dokumentaci. Pro připojení aplikací použijte Service DNS, nikoli IP podu.
+dokumentaci. Pro připojení aplikací použijte Service DNS.
 MariaDB account host omezuje zdroj připojení; není to adresa serveru a může jej
 ovlivnit SNAT. Z konkrétního staršího běhu jej nekopírujte bez ověření.
 
@@ -75,8 +76,9 @@ Potom operátor ve vlastním terminálu:
 python3 scripts/local-bootstrap-db-deploy.py apply
 ```
 
-Osobně zkontroluje vypsaný kontext, namespace, pod, kontejner a MariaDB account
-host, zadá `ANO` a skrytě administrátorské údaje. Agent souhlas nesimuluje.
+Osobně zkontroluje vypsaný kontext, namespace, StatefulSet, nalezený pod,
+kontejner a MariaDB account host, zadá `ANO` a skrytě administrátorské údaje.
+Agent souhlas nesimuluje.
 `prepare` vytváří hesla před SQL; při chybě se opakuje jen `apply` se stejným env,
 ne nové generování hesel. Administrátorské údaje se do env neukládají.
 Úspěch `apply` není ověřením aplikační konektivity ani úplným auditem grantů.
@@ -205,6 +207,7 @@ python3 scripts/test-db-deploy-bootstrap.py
 python3 scripts/test-local-db-deploy-bootstrap.py
 python3 scripts/test-local-gh-secrets.py
 python3 scripts/test-install-target-authorized-key.py
+python3 scripts/test-resolve-statefulset-pod.py
 bash -n scripts/ci-bootstrap-db-deploy.sh
 git diff --check
 ```

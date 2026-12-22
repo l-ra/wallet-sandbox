@@ -12,20 +12,26 @@ a bezpečným předáním deploy přístupů do GitHub secrets.
 
 ## Předpoklady
 
-Pro Actions správce poskytne názvy namespace, podů a kontejnerů sdílených databází.
-Lokální varianta pomůže vyhledáním kandidátů z metadat; výběr potvrzuje uživatel.
+Databáze už existují a běží jako StatefulSety. Správa najde Ready pod
+pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec` v tomto podu.
+Pro Actions správce poskytne názvy namespace, StatefulSetů a kontejnerů.
+Lokální varianta vypíše StatefulSety a jejich odvozené pody; výběr potvrzuje uživatel.
 Kubernetes Secrets se nečtou ani v jedné variantě. V kontejneru
 PostgreSQL musí být `sh` a `psql`, v MariaDB `sh` a `mariadb`. Obě databáze musí
 přijímat TCP spojení na `127.0.0.1` na standardním portu. Administrátorské účty musí
 mít příslušná oprávnění a možnost připojení touto cestou. Kubeconfig sám neposkytuje
-SQL oprávnění; potřebuje přístup na oba pody a `pods/exec`. GitHub runner musí mít
+SQL oprávnění; potřebuje čtení StatefulSetů a podů a `pods/exec`. GitHub runner musí mít
 síťový přístup ke Kubernetes API. Skript neinstaluje žádné Kubernetes prostředky,
 proto nevytváří Helm chart.
 
+Pod vybere `scripts/resolve-statefulset-pod.py`. Když je Ready právě jeden pod
+StatefulSetu, použije se ten. Když je Ready více podů, použije se `{StatefulSet}-0`,
+pokud je Ready. Starší lokální env s hotovým názvem podu lze ještě použít k opakování.
+
 ### GitHub Actions variables
 
-- `POSTGRES_NAMESPACE`, `POSTGRES_POD`, `POSTGRES_CONTAINER`
-- `MARIADB_NAMESPACE`, `MARIADB_POD`, `MARIADB_CONTAINER`
+- `POSTGRES_NAMESPACE`, `POSTGRES_STATEFULSET`, `POSTGRES_CONTAINER`
+- `MARIADB_NAMESPACE`, `MARIADB_STATEFULSET`, `MARIADB_CONTAINER`
 - `MARIADB_ACCOUNT_HOST`: host účtu povolený pro připojení z podů sandboxu, například
   správcem potvrzená IP/maska. Nepoužívat `%` bez posouzení síťového omezení.
 
@@ -89,9 +95,10 @@ ověření grantů nebo aplikační konektivity. Lokální testy používají n�
 ### 1. Přístup a dohledání
 
 Operátor poskytne lokální kubeconfig a odsouhlasí konkrétní kontext a rozsah čtení.
-Přístup musí umožnit čtení podů a Services a následně `pods/exec` pouze v potřebném
-rozsahu. Agent nesmí číst Secrets, logy ani proměnné prostředí podů. Správcovská
-SQL hesla nejsou součástí kubeconfigu a dodá je operátor samostatně.
+Přístup musí umožnit čtení StatefulSetů, jejich podů a Services a následně
+`pods/exec` pouze v potřebném rozsahu. Agent nesmí číst Secrets, logy ani
+proměnné prostředí podů. Správcovská SQL hesla nejsou součástí kubeconfigu a
+dodá je operátor samostatně.
 
 ```sh
 python3 scripts/local-bootstrap-db-deploy.py discover \
@@ -100,12 +107,10 @@ python3 scripts/local-bootstrap-db-deploy.py discover \
 ```
 
 Bez `--namespace` se čtou metadata všech namespace; i tento rozsah musí uživatel
-odsouhlasit. Nástroj vypíše kandidátní kontejnery podle image a metadata Services.
-Nejde o spolehlivou detekci enginu nebo primární instance: vlastní image mohou
-chybět a repliky nelze automaticky vybrat. Uživatel potvrdí primární zapisovatelnou
-instanci, správný kontejner a připojovací Service podle selectorů/labels a znalosti
-provozu. Port a host pro aplikace nejsou odvozovány z IP podu. Nejasný výběr znamená
-zastavení, ne zkoušení SQL na více instancích.
+odsouhlasit. Nástroj vypíše StatefulSety, jejich odvozené pody a metadata Services.
+Uživatel potvrdí namespace a název StatefulSetu, správný kontejner a připojovací
+Service podle selectorů a znalosti provozu. Port a host pro aplikace se z IP
+podu neodvozují. Nejasný výběr znamená zastavení.
 
 ### 2. Konfigurace a vytvoření soukromého env
 
@@ -117,12 +122,12 @@ Mimo checkout vytvořte JSON s přesně následujícími klíči (všechny hodno
   "KUBECONFIG": "/bezpecna/cesta/config",
   "BOOTSTRAP_CONTEXT": "POTVRZENY_KONTEXT",
   "POSTGRES_NAMESPACE": "POSTGRES_NAMESPACE",
-  "POSTGRES_POD": "PRIMARNI_POSTGRES_POD",
+  "POSTGRES_STATEFULSET": "POSTGRES_STATEFULSET",
   "POSTGRES_CONTAINER": "POSTGRES_CONTAINER",
   "POSTGRES_HOST": "POSTGRES_SERVICE.POSTGRES_NAMESPACE.svc",
   "POSTGRES_PORT": "5432",
   "MARIADB_NAMESPACE": "MARIADB_NAMESPACE",
-  "MARIADB_POD": "PRIMARNI_MARIADB_POD",
+  "MARIADB_STATEFULSET": "MARIADB_STATEFULSET",
   "MARIADB_CONTAINER": "MARIADB_CONTAINER",
   "MARIADB_HOST": "MARIADB_SERVICE.MARIADB_NAMESPACE.svc",
   "MARIADB_PORT": "3306",
@@ -157,7 +162,7 @@ přikládání do issue. Skript ho parsuje jako data, nespouští jeho obsah.
 python3 scripts/local-bootstrap-db-deploy.py apply
 ```
 
-Nástroj ukáže kontext a vybrané kontejnery. Operátor sám zadá `ANO`; agent potvrzení
+Nástroj ukáže kontext, StatefulSet, nalezený pod a kontejner. Operátor sám zadá `ANO`; agent potvrzení
 nesmí simulovat. Poté operátor zadá skrytě správcovská jména a hesla. Alternativou
 je bezpečně předané prostředí `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
 `MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD`; nikdy hodnoty na příkazové řádce
@@ -166,8 +171,9 @@ nemá bezpečný způsob předání interaktivního vstupu operátorovi, `apply`
 operátor ve vlastním terminálu; agent potvrzení ani hesla nepřebírá přes chat.
 
 Všechny operace používají explicitní uložený kontext, ne aktuální kontext kubectl.
-Společný skript nejprve ověří dostupnost obou podů a pak provede PostgreSQL a
-MariaDB SQL. Nemění Kubernetes Secrets, Services ani aplikace. Existující účty
+Společný skript nejprve najde Ready pod každého StatefulSetu, ověří jeho
+dostupnost a pak přes `kubectl exec` provede PostgreSQL a MariaDB SQL.
+Nemění Kubernetes Secrets, Services ani aplikace. Existující účty
 musí být předem správcem zkontrolovány dle oddílu o oprávněních. Při částečném
 selhání opakujte `apply` se stejným env. Přístupové údaje do aplikací a síťovou
 dostupnost z jejich podů tento krok ještě neověřuje.
@@ -190,5 +196,6 @@ Lokální kontrola bez clusteru:
 ```sh
 python3 scripts/test-db-deploy-bootstrap.py
 python3 scripts/test-local-db-deploy-bootstrap.py
+python3 scripts/test-resolve-statefulset-pod.py
 bash -n scripts/ci-bootstrap-db-deploy.sh
 ```

@@ -11,9 +11,9 @@ if [[ ${GITHUB_ACTIONS:-} != true ]]; then
   fi
   kubectl_cmd+=(--context "$BOOTSTRAP_CONTEXT")
 fi
-required=(KUBECONFIG POSTGRES_NAMESPACE POSTGRES_POD POSTGRES_CONTAINER
+required=(KUBECONFIG POSTGRES_NAMESPACE POSTGRES_CONTAINER
   POSTGRES_ADMIN_USER POSTGRES_ADMIN_PASSWORD POSTGRES_BOOTSTRAP_PASSWORD
-  MARIADB_NAMESPACE MARIADB_POD MARIADB_CONTAINER MARIADB_ADMIN_USER
+  MARIADB_NAMESPACE MARIADB_CONTAINER MARIADB_ADMIN_USER
   MARIADB_ADMIN_PASSWORD MARIADB_BOOTSTRAP_PASSWORD MARIADB_ACCOUNT_HOST)
 for name in "${required[@]}"; do
   if [[ -z ${!name:-} ]]; then
@@ -24,6 +24,31 @@ done
 [[ -r $KUBECONFIG ]] || { printf 'Kubeconfig nelze číst.\n' >&2; exit 1; }
 command -v kubectl >/dev/null
 command -v python3 >/dev/null
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+resolver="$script_dir/resolve-statefulset-pod.py"
+
+resolve_pod() {
+  local engine=$1
+  local ns_var="${engine}_NAMESPACE" sts_var="${engine}_STATEFULSET" pod_var="${engine}_POD"
+  if [[ -n ${!sts_var:-} ]]; then
+    local resolved
+    local resolver_args=(--namespace "${!ns_var}" --statefulset "${!sts_var}")
+    if [[ -n ${KUBECONFIG:-} ]]; then
+      resolver_args+=(--kubeconfig "$KUBECONFIG")
+    fi
+    if [[ ${GITHUB_ACTIONS:-} != true && -n ${BOOTSTRAP_CONTEXT:-} ]]; then
+      resolver_args+=(--context "$BOOTSTRAP_CONTEXT")
+    fi
+    if ! resolved=$(python3 "$resolver" "${resolver_args[@]}"); then
+      printf 'Pod StatefulSetu pro %s není dostupný.\n' "$engine" >&2
+      exit 1
+    fi
+    printf -v "$pod_var" '%s' "$resolved"
+  elif [[ -z ${!pod_var:-} ]]; then
+    printf 'Chybí %s; databáze se nemění.\n' "$sts_var"
+    exit 0
+  fi
+}
 
 # Pevný název účtu; omezená abeceda hesel umožní bezpečné SQL v obou enginech.
 for name in POSTGRES_BOOTSTRAP_PASSWORD MARIADB_BOOTSTRAP_PASSWORD; do
@@ -44,8 +69,10 @@ if [[ ! $MARIADB_ACCOUNT_HOST =~ ^[a-zA-Z0-9.%:/_-]+$ ]]; then
   exit 1
 fi
 
+# Pod se bere z pojmenovaného StatefulSetu. Starší env s hotovým názvem podu zůstává.
 # Preflight obou podů ještě před první změnou. Výstup API se záměrně neloguje.
 for engine in POSTGRES MARIADB; do
+  resolve_pod "$engine"
   ns="${engine}_NAMESPACE"; pod="${engine}_POD"
   if ! "${kubectl_cmd[@]}" -n "${!ns}" get pod "${!pod}" -o name >/dev/null 2>&1; then
     printf 'Pod pro %s není dostupný.\n' "$engine" >&2

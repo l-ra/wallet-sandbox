@@ -29,12 +29,14 @@ Workflow umí předat tyto hodnoty do Kubernetes Secretu `eudiplo-env` v namespa
 
 Ruční workflow `db-deploy-bootstrap.yaml` zakládá účty `wallet_sandbox_deploy`.
 Vyžaduje navíc secrets `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD`,
-`MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD` a proměnné s umístěním podů.
+`MARIADB_ADMIN_USER`, `MARIADB_ADMIN_PASSWORD` a proměnné s namespace,
+StatefulSetem a kontejnerem. Pod se najde z pojmenovaného StatefulSetu a SQL
+proběhne přes `kubectl exec`.
 Úplné předpoklady, oprávnění a postup jsou v [database-bootstrap.md](database-bootstrap.md).
 Samotný kubeconfig nenahrazuje databázová správcovská oprávnění.
 
 Alternativou prvního kroku je lokální `scripts/local-bootstrap-db-deploy.py`:
-pomůže dohledat databázové pody, připraví soukromý env s deploy přístupy a po
+vypíše StatefulSety a jejich pody, připraví soukromý env s deploy přístupy a po
 potvrzení operátorem zavolá stejné SQL. Administrátorské údaje se neukládají.
 Předání deploy přístupů z lokálního env zajišťuje oddělený
 `scripts/local-gh-secrets.py`: `prepare` vytvoří soukromý `all.env` včetně obsahu
@@ -45,7 +47,7 @@ klíče odmítá. Úplný postup, opakování a omezení popisuje
 
 ## Databáze na cílovém serveru
 
-GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Workflow pro zakládání databází jednotlivých aplikací zatím neexistuje. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky; připojuje se správcovskými účty uvnitř určených podů.
+GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Workflow pro zakládání databází jednotlivých aplikací zatím neexistuje. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky. Správa najde pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`. Host a port v této tabulce slouží k pozdějšímu připojení aplikací.
 
 | Název | Význam |
 | --- | --- |
@@ -62,4 +64,4 @@ Dřívější názvy `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MARIADB_USER` a `MAR
 
 Skutečné hodnoty sem nepatří. Požádejte o ně uživatele a uložte je přes skripty výše.
 
-Dosažitelnost a oprávnění těchto přístupů ověřuje workflow `.github/workflows/access-check.yaml` podle [access-check.md](access-check.md). Kontrola nestačí jen podle názvu secretu.
+Dosažitelnost a oprávnění těchto přístupů ověřuje workflow `.github/workflows/access-check.yaml` podle [access-check.md](access-check.md). Kontrola nestačí jen podle názvu secretu. Bootstrapové účty ověří přes `kubectl exec` v podu StatefulSetu uvedeného ve variables `POSTGRES_STATEFULSET` a `MARIADB_STATEFULSET`.

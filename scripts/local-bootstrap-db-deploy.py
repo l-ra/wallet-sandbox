@@ -14,50 +14,70 @@ import sys
 ENGINES = ('POSTGRES', 'MARIADB')
 CONFIG_KEYS = {'KUBECONFIG', 'BOOTSTRAP_CONTEXT', 'MARIADB_ACCOUNT_HOST'} | {
     f'{engine}_{key}' for engine in ENGINES
+    for key in ('NAMESPACE', 'STATEFULSET', 'CONTAINER', 'HOST', 'PORT')}
+LEGACY_CONFIG_KEYS = {'KUBECONFIG', 'BOOTSTRAP_CONTEXT', 'MARIADB_ACCOUNT_HOST'} | {
+    f'{engine}_{key}' for engine in ENGINES
     for key in ('NAMESPACE', 'POD', 'CONTAINER', 'HOST', 'PORT')}
 ENV_KEYS = CONFIG_KEYS | {f'{engine}_{key}' for engine in ENGINES
                           for key in ('BOOTSTRAP_USER', 'BOOTSTRAP_PASSWORD')}
+LEGACY_ENV_KEYS = LEGACY_CONFIG_KEYS | {f'{engine}_{key}' for engine in ENGINES
+                                       for key in ('BOOTSTRAP_USER', 'BOOTSTRAP_PASSWORD')}
 SCRIPT = Path(__file__).with_name('ci-bootstrap-db-deploy.sh')
+RESOLVER = Path(__file__).with_name('resolve-statefulset-pod.py')
 DEFAULT_ENV = Path.home() / '.config/wallet-sandbox/bootstrap.env'
 
 
+def kubectl_json(base, args):
+    response = subprocess.run(base + args + ['-o', 'json'],
+                              capture_output=True, text=True)
+    if response.returncode:
+        raise ValueError('Čtení metadat selhalo; zkontrolujte přístup a namespace.')
+    return json.loads(response.stdout)
+
+
 def discover(args):
-    # Jen metadata vybraných prostředků, nikdy Secrets, env ani logy podů.
+    # Jen metadata StatefulSetů, odvozených podů a Services.
+    # Secrets, env ani logy podů se nečtou.
     base = ['kubectl', '--kubeconfig', args.kubeconfig, '--context', args.context]
-    result = {'context': args.context, 'pods': [], 'services': []}
-    for kind in ('pods', 'services'):
-        command = base + ['get', kind]
-        command += ['-n', args.namespace] if args.namespace else ['-A']
-        # Kubectl projektuje jen potřebná pole; plný Pod s případnými env
-        # hodnotami se nikdy nevrací do procesu Python ani do výstupu agenta.
-        prefix = r'{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}'
-        if kind == 'pods':
-            fields = (r'{.metadata.labels}{"\t"}{range .spec.containers[*]}'
-                      r'{.name}{"="}{.image}{";"}{end}')
-        else:
-            fields = (r'{.spec.selector}{"\t"}{range .spec.ports[*]}'
-                      r'{.port}{":"}{.targetPort}{";"}{end}')
-        projection = prefix + fields + r'{"\n"}{end}'
-        response = subprocess.run(command + ['-o', 'jsonpath=' + projection],
-                                  capture_output=True, text=True)
-        if response.returncode:
-            raise ValueError('Čtení metadat selhalo; zkontrolujte přístup a namespace.')
-        for line in response.stdout.splitlines():
-            namespace, name, labels, details = line.split('\t')
-            record = {'namespace': namespace, 'name': name}
-            if kind == 'pods':
-                record['labels'] = labels
-                record['containers'] = [dict(zip(('name', 'image'), entry.split('=', 1)))
-                                        for entry in details.split(';') if entry]
-                # Heuristika; finální výběr vždy potvrdí operátor.
-                if not any(term in c['image'].lower()
-                           for c in record['containers']
-                           for term in ('postgres', 'mariadb', 'mysql')):
-                    continue
-            else:
-                record['selector'] = labels
-                record['ports'] = [entry for entry in details.split(';') if entry]
-            result[kind].append(record)
+    scope = ['-n', args.namespace] if args.namespace else ['-A']
+    result = {'context': args.context, 'statefulsets': [], 'services': []}
+    statefulsets = kubectl_json(base, ['get', 'statefulsets', *scope])
+    pods = kubectl_json(base, ['get', 'pods', *scope])
+    services = kubectl_json(base, ['get', 'services', *scope])
+    pods_by_owner = {}
+    for pod in pods.get('items') or []:
+        namespace = pod.get('metadata', {}).get('namespace', '')
+        for owner in pod.get('metadata', {}).get('ownerReferences') or []:
+            if owner.get('kind') != 'StatefulSet':
+                continue
+            pods_by_owner.setdefault((namespace, owner.get('name')), []).append({
+                'name': pod.get('metadata', {}).get('name'),
+                'phase': pod.get('status', {}).get('phase'),
+                'containers': [
+                    {'name': container.get('name'), 'image': container.get('image')}
+                    for container in pod.get('spec', {}).get('containers') or []
+                ],
+            })
+    for sts in statefulsets.get('items') or []:
+        namespace = sts.get('metadata', {}).get('namespace', '')
+        name = sts.get('metadata', {}).get('name', '')
+        result['statefulsets'].append({
+            'namespace': namespace,
+            'name': name,
+            'replicas': (sts.get('spec') or {}).get('replicas'),
+            'selector': (sts.get('spec') or {}).get('selector', {}).get('matchLabels') or {},
+            'pods': pods_by_owner.get((namespace, name), []),
+        })
+    for service in services.get('items') or []:
+        result['services'].append({
+            'namespace': service.get('metadata', {}).get('namespace', ''),
+            'name': service.get('metadata', {}).get('name', ''),
+            'selector': (service.get('spec') or {}).get('selector') or {},
+            'ports': [
+                f"{port.get('port')}:{port.get('targetPort')}"
+                for port in (service.get('spec') or {}).get('ports') or []
+            ],
+        })
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
@@ -99,7 +119,8 @@ def load_env(path):
             if key in values:
                 raise ValueError('Duplicitní klíč env.')
             values[key] = value
-    if set(values) != ENV_KEYS or not all(values.values()):
+    keys = set(values)
+    if keys not in (ENV_KEYS, LEGACY_ENV_KEYS) or not all(values.values()):
         raise ValueError('Env nemá očekávané klíče nebo obsahuje prázdné hodnoty.')
     return values
 
@@ -108,7 +129,20 @@ def apply(args):
     values = load_env(args.env)
     print('Kontext:', values['BOOTSTRAP_CONTEXT'])
     for engine in ENGINES:
-        print(engine, '/'.join(values[f'{engine}_{k}'] for k in ('NAMESPACE', 'POD', 'CONTAINER')))
+        target = values.get(f'{engine}_STATEFULSET') or values[f'{engine}_POD']
+        print(engine, '/'.join((values[f'{engine}_NAMESPACE'], target, values[f'{engine}_CONTAINER'])))
+        if f'{engine}_STATEFULSET' in values:
+            resolved = subprocess.run(
+                ['python3', str(RESOLVER),
+                 '--kubeconfig', values['KUBECONFIG'],
+                 '--context', values['BOOTSTRAP_CONTEXT'],
+                 '--namespace', values[f'{engine}_NAMESPACE'],
+                 '--statefulset', values[f'{engine}_STATEFULSET']],
+                capture_output=True, text=True,
+            )
+            if resolved.returncode:
+                raise ValueError('Pod StatefulSetu není dostupný.')
+            print(engine, 'pod', resolved.stdout.strip())
     print('MariaDB account host:', values['MARIADB_ACCOUNT_HOST'])
     if input('Založit/srovnat deploy účty? Napište ANO: ') != 'ANO':
         raise ValueError('Zrušeno bez změny databází.')

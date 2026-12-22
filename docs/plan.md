@@ -58,6 +58,8 @@ GitHub secrets drží vstup pro Actions: host a port obou enginů a bootstrapov�
 
 Vygenerované přihlašovací údaje aplikačních účtů workflow zapíše jen do Kubernetes Secrets v namespace `edw-sbx`. Aplikace čtou tyto Kubernetes Secrets. Do GitHub secrets se vygenerovaná aplikační hesla nezapisují: vznikají až při nasazení na cíli, Helm na ně odkazuje názvem Kubernetes Secretu a zápis zpět do GitHub secrets by vyžadoval další oprávnění, které současný model Actions nemá. Bootstrapové účty zůstávají jen v GitHub secrets a do aplikačních Kubernetes Secretů se nekopírují.
 
+Správa existujících databází najde Ready pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec` v tomto podu. Host a port slouží k připojení aplikací.
+
 Při nasazení GitHub Actions, před Helm instalací služby:
 
 1. Načte bootstrapové údaje z GitHub secrets. Chybí-li, databáze se nezakládají a instalace služby, která databázi potřebuje, se přeskočí, stejně jako při chybějícím `KUBECONFIG`.

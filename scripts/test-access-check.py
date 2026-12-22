@@ -26,6 +26,8 @@ class AccessCheckTest(unittest.TestCase):
             "POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_BOOTSTRAP_USER",
             "POSTGRES_BOOTSTRAP_PASSWORD", "MARIADB_HOST", "MARIADB_PORT",
             "MARIADB_BOOTSTRAP_USER", "MARIADB_BOOTSTRAP_PASSWORD",
+            "POSTGRES_NAMESPACE", "POSTGRES_STATEFULSET", "POSTGRES_CONTAINER",
+            "MARIADB_NAMESPACE", "MARIADB_STATEFULSET", "MARIADB_CONTAINER",
         }}
         env["POSTGRES_BOOTSTRAP_PASSWORD"] = DUMMY
         result = self.run_script(env)
@@ -43,10 +45,13 @@ class AccessCheckTest(unittest.TestCase):
 
     def test_client_failure_prints_fail_without_client_output(self):
         text = SCRIPT.read_text()
-        self.assertIn("FAIL: PostgreSQL bootstrap účet se nepřihlásil nebo databáze není dosažitelná.", text)
-        self.assertIn("FAIL: MariaDB bootstrap účet se nepřihlásil nebo databáze není dosažitelná.", text)
+        self.assertIn("FAIL: PostgreSQL bootstrap účet se nepřihlásil v podu StatefulSetu.", text)
+        self.assertIn("FAIL: MariaDB bootstrap účet se nepřihlásil v podu StatefulSetu.", text)
+        self.assertIn("resolve-statefulset-pod.py", text)
+        self.assertIn("kubectl -n \"$namespace\" exec -i", text)
+        self.assertNotIn("postgres:16", text)
+        self.assertNotIn("access-check-postgres", text)
         self.assertIn("2>/dev/null", text)
-        self.assertIn("Výstup klienta se nevypisuje.", text)
 
 
 if __name__ == "__main__":

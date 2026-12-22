@@ -1,0 +1,6 @@
+Importován kandidátní Android zdroj 2026.12.44-Demo z commitu 267e08b9a32ccaa69b60fce26d29c7dd1722db31 do wallet/android se zachováním licence EUPL-1.2.
+Přidána varianta sandbox s navrženým applicationId eu.walletmap.sandbox ke schválení v PR; demo endpointy eudiw.dev jsou z této varianty odstraněné.
+Název APK, verze a telefon se neurčovaly; podpisový klíč se nevytvářel a do Gitu nešel.
+Veřejný certifikát podepisovatele LoTE zůstává na etapu 03; cíl se neměnil.
+CI sestavení APK selhalo na setup-android v3, protože výchozí balík tools už Google nenabízí; workflow přešlo na setup-android v4 s platform-tools a JDK 17. Tajné hodnoty se nevypisovaly.
+Přidán lokální skript local-apk-signing-secrets.py pro vygenerování podpisu do domova uživatele a předání do GitHub secrets; skript se v této revizi nespouštěl a tajné hodnoty se nevytvářely.

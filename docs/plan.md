@@ -75,7 +75,7 @@ Cílový postup při nasazení, před Helm instalací služby:
 
 Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Zkouška obnovy v etapě 08 použije stejný bootstrap s jinými názvy databází a Secretů.
 
-Workflow pro založení aplikačních databází a aplikačních Kubernetes Secrets zatím v repozitáři není; [github-secrets.md](github-secrets.md) to uvádí. Doplnění tohoto workflow patří do etapy 02, před první službu, která databázi potřebuje.
+Aplikační databáze a aplikační Kubernetes Secrets zakládá workflow `.github/workflows/app-db-bootstrap.yaml`. Stejný bootstrap běží před Helm instalací služby, která databázi potřebuje. Tato revize workflow na cíl nespouští.
 
 Bootstrap účty už jsou založené a kontrola přístupů je ověřila. Další práce na cíli (TLS, instalace služeb, aplikační databáze) půjde jen přes GitHub Actions.
 

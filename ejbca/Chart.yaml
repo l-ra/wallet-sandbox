@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ejbca
+description: Interní EJBCA CE pro sandboxovou PKI
+version: 0.1.0
+appVersion: "9.6.3"
+type: application

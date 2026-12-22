@@ -1,0 +1,6 @@
+apiVersion: v2
+name: rp-verifier
+description: Verifier pro přihlášení do registrátoru
+version: 0.1.0
+appVersion: "0.12.3"
+type: application

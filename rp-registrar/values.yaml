@@ -1,0 +1,33 @@
+image:
+  repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar
+  tag: "v0.2.2"
+
+service:
+  port: 5000
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: rp-registry.sandbox.walletmap.eu
+  tlsSecret: rp-registry-sandbox-tls
+
+database:
+  engine: mariadb
+  host: ""
+  port: "3306"
+  name: wallet_sandbox_rp_registrar
+  existingSecret: rp-registrar-db
+
+existingSecret: rp-registrar-env
+
+persistence:
+  enabled: false

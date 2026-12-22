@@ -1,0 +1,33 @@
+image:
+  repository: keyfactor/ejbca-ce
+  tag: "9.6.3"
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: false
+
+database:
+  engine: mariadb
+  host: ""
+  port: "3306"
+  name: wallet_sandbox_ejbca
+  existingSecret: ejbca-db
+
+existingSecret: ejbca-env
+
+persistence:
+  enabled: true
+  storageClassName: local-path
+  size: 2Gi
+  claimName: ejbca-data
+  mountPath: /mnt/persistent

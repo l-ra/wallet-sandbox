@@ -1,0 +1,1 @@
+Připraven Helm chart pid-issuer pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.

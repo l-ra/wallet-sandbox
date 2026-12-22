@@ -1,0 +1,6 @@
+apiVersion: v2
+name: trust-validator
+description: Interní Trust Validator sandboxu
+version: 0.1.0
+appVersion: "0.3.2-alpha"
+type: application

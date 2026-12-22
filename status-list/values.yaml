@@ -1,0 +1,30 @@
+image:
+  repository: ghcr.io/eu-digital-identity-wallet/eudi-srv-statuslist-py
+  tag: "0.10.0"
+
+service:
+  port: 5000
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: status.sandbox.walletmap.eu
+  tlsSecret: status-sandbox-tls
+
+existingSecret: status-list-env
+
+persistence:
+  enabled: true
+  storageClassName: local-path
+  size: 2Gi
+  claimName: status-list-data
+  mountPath: /var/opt/status_lists

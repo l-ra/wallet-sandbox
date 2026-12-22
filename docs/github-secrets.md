@@ -90,9 +90,30 @@ kubeconfigu, `upload --repo OWNER/REPO --dry-run` ověří oba vstupy a názvy a
 odmítá a hodnoty obou lokálních souborů zachovává. Úplný postup, opakování a omezení popisuje
 [lokální runbook](local-bootstrap-runbook.md). Nepoužívat `source all.env`.
 
+## Podpis sandboxového APK
+
+Podpis připraví uživatel na svém stroji skriptem `scripts/local-apk-signing-secrets.py`. Skript potřebuje `gh` přihlášené k GitHubu a `keytool` z JDK. Agent skript nespouští. Hodnoty se sem nezapisují a nevymýšlejí. Návrh názvů čeká na schválení v PR.
+
+Lokální úložiště je `~/.config/wallet-sandbox/apk-signing/` v domově přihlášeného uživatele, adresář `0700`, soubory `sign` a `signing.env` s právy `0600`. První ostrý běh keystore vygeneruje. Další běh stejné soubory znovu použije a GitHub secrets přepíše stejnými hodnotami. Úložiště zálohujte; bez něj nejde sestavit aktualizace se stejným podpisem.
+
+```sh
+python3 scripts/local-apk-signing-secrets.py --repo OWNER/REPO --dry-run
+python3 scripts/local-apk-signing-secrets.py --repo OWNER/REPO
+```
+
+`--dry-run` nic negeneruje, GitHub nemění a vypíše jen cestu a názvy secretů. Ostrý běh předá hodnoty přes stdin `gh secret set`. Heslo ani keystore se nevypisují a na příkazovou řádku nejdou. Stejné tři názvy lze nastavit i ručně přes `scripts/gh-secret-set.sh`; pro nový podpis je určený tento skript.
+
+| Název | Význam |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Keystore soubor kódovaný Base64. Workflow ho zapíše jako `wallet/android/sign`. |
+| `ANDROID_KEY_ALIAS` | Alias klíče. Gradle čte `ANDROID_KEY_ALIAS`. |
+| `ANDROID_KEY_PASSWORD` | Heslo keystore i klíče. Upstream používá stejnou hodnotu pro obojí. |
+
+Skript spusťte až po schválení těchto názvů a před prvním během CI, který má sestavit podepsané `sandboxRelease`. Bez secretů workflow `android-apk.yaml` sestaví jen `sandboxDebug` a podepsané release přeskočí.
+
 ## Databáze na cílovém serveru
 
-GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Workflow pro zakládání databází jednotlivých aplikací zatím neexistuje. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky. Správa najde pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`. Host a port v této tabulce slouží k pozdějšímu připojení aplikací.
+GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které smějí zakládat sandboxové databáze a aplikační účty. Aplikační hesla služeb vznikají při nasazení a workflow je zapisuje do Kubernetes Secrets, ne sem. Bootstrap a požadovaná privilegia popisuje [plán](plan.md#databáze-a-bootstrap). Aplikační databáze zakládá workflow `.github/workflows/app-db-bootstrap.yaml` a před instalací služby také `helm-install.yaml`. Workflow pro založení deploy účtů používá pouze bootstrapová hesla z této tabulky. Správa najde pod pojmenovaného StatefulSetu a SQL spustí přes `kubectl exec`. Host a port v této tabulce slouží k připojení aplikací.
 
 | Název | Význam |
 | --- | --- |

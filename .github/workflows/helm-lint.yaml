@@ -41,3 +41,6 @@ jobs:
 
       - name: Test PKI a LoTE
         run: bash scripts/test-pki-lote.sh
+
+      - name: Test etapy 04
+        run: bash scripts/test-stage04.sh

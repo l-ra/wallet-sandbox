@@ -32,15 +32,18 @@ spec:
           env:
             - name: STATUS_LIST_CONFIG_PATH
               value: "/etc/statuslist_config/config_statuslist.yaml"
-          envFrom:
-            - secretRef:
-                name: {{ .Values.existingSecret | quote }}
-                optional: true
           volumeMounts:
             - name: data
               mountPath: {{ .Values.persistence.mountPath | quote }}
+            - name: backup
+              mountPath: /var/opt/status_list_backup
+            - name: logs
+              mountPath: /var/log/status_lists
             - name: config
               mountPath: /etc/statuslist_config
+              readOnly: true
+            - name: keys
+              mountPath: /etc/statuslist_keys
               readOnly: true
           startupProbe:
             tcpSocket:
@@ -60,9 +63,16 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.claimName | quote }}
+        - name: backup
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
         - name: config
-          configMap:
-            name: status-list-config
+          secret:
+            secretName: {{ .Values.configSecret | quote }}
+        - name: keys
+          secret:
+            secretName: {{ .Values.keysSecret | quote }}
 ---
 apiVersion: v1
 kind: Service

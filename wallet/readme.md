@@ -25,7 +25,7 @@ Název APK, `versionName` a cílový telefon zatím nejsou určené. `version.pr
 - Wallet Provider: `https://wallet-provider.sandbox.walletmap.eu`
 - LoTE: `https://trust.sandbox.walletmap.eu/{PID,WRPAC,WRPRC,PubEAA}Providers.jwt`
 - Referenční demo endpointy `*.eudiw.dev` ve variantě `sandbox` nejsou.
-- Veřejný certifikát podepisovatele LoTE doplní etapa 03. Do té doby konfigurace odkazuje na upstream raw resource, aby šel strom zkompilovat.
+- Veřejný certifikát podepisovatele LoTE doplní etapa 03 po publikaci. Do té doby konfigurace odkazuje na upstream raw resource, aby šel strom zkompilovat. Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE.
 
 Návratová URI zůstávají schémata z upstream BuildConfig.
 

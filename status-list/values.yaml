@@ -21,6 +21,8 @@ ingress:
   tlsSecret: status-sandbox-tls
 
 existingSecret: status-list-env
+configSecret: status-list-config
+keysSecret: status-list-keys
 
 persistence:
   enabled: true

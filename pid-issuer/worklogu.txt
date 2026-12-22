@@ -1,3 +1,4 @@
 Připraven Helm chart pid-issuer pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
 Verze PID Issuer v0.11.3 zapsána jako připnutá matice docs/versions.md; cíl se neměnil.
 Bootstrap přístupový certifikát PID Issueru je v mapě PKI etapy 03; služba se nenasazovala.
+Doplněno schéma V1, keystore mount a napojení na Keycloak, Trust Validator a stavové seznamy; služba se nenasazovala.

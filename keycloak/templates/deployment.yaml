@@ -11,6 +11,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: keycloak
+      annotations:
+        checksum/realm: {{ .Files.Get "realms/pid-issuer-realm.json" | sha256sum }}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -24,6 +26,8 @@ spec:
           image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
           args:
             - start
+            - --import-realm
+            - --features=dpop,passkeys
           ports:
             - name: http
               containerPort: 8080
@@ -66,6 +70,10 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.existingSecret | quote }}
                   key: password
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
           startupProbe:
             httpGet:
               path: /health/ready
@@ -85,6 +93,10 @@ spec:
             timeoutSeconds: 5
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm
 ---
 apiVersion: v1
 kind: Service

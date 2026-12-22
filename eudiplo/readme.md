@@ -2,7 +2,7 @@
 
 Pravidla práce v tomto repozitáři: [AGENTS.md](../AGENTS.md). Instalace a upgrade na cílovém clusteru jdou jen přes GitHub Actions.
 
-Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresář popisuje nové nasazení do namespace `edw-sbx` na adresách `*.sandbox.walletmap.eu`. Chart v Gitu ještě neznamená, že instance na cíli běží. Kontrola přístupů prošla a namespace `edw-sbx` existuje.
+Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresář popisuje nové nasazení do namespace `edw-sbx` na adresách `*.sandbox.walletmap.eu`. Chart v Gitu ještě neznamená, že instance na cíli běží. Kontrola přístupů prošla a namespace `edw-sbx` existuje. DNS jména se překládají; HTTPS zatím neodpovídá, protože instance není nasazená.
 
 | Rozhraní | Adresa |
 | --- | --- |

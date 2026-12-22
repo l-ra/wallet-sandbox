@@ -1,7 +1,7 @@
 # Lokální stroj: od kubeconfigu k GitHub secrets
 
-Zadání: [issue #14](https://github.com/l-ra/wallet-sandbox/issues/14) (uzavření jako
-hotové patří k této revizi; runbook zůstává postupem opakování), návaznost na
+Zadání: [issue #14](https://github.com/l-ra/wallet-sandbox/issues/14) je uzavřené.
+Runbook zůstává postupem opakování. Návaznost na
 [provozní předání #8](https://github.com/l-ra/wallet-sandbox/issues/8).
 
 Cíl: opakovatelně připravit deploy účty, zachovat jejich hesla v soukromém
@@ -17,7 +17,7 @@ nastavování secrets a `KUBECONFIG`, spuštění
 `python3 scripts/local-bootstrap-db-deploy.py apply` a práci s env souborem.
 Worklog zachycuje discovery a přípravu deploy přístupů. Kontrola přístupů později
 ověřila bootstrap účty, SSH a Kubernetes
-([běh 51053823968](https://github.com/l-ra/wallet-sandbox/actions/runs/51053823968)).
+([běh 51056960470](https://github.com/l-ra/wallet-sandbox/actions/runs/51056960470)).
 Aplikační konektivita zůstává neověřená a patří do etapy 02.
 
 Při přípravě tohoto postupu byla ověřena existence `bootstrap.env`,

@@ -18,3 +18,4 @@ Chart, values a dokumentace v Gitu se upravují na nové nasazení v namespace e
 Cluster ani server se v této revizi nemění; nové nasazení, DNS, TLS ani Secret na cíli se nevytvářejí.
 Rozhodnuto, že data předchozí instalace EUDIPLO se nemigrují; etapa 01 je čistá instalace v namespace edw-sbx.
 Kontrola přístupů prošla; instance EUDIPLO na cíli stále není; nové nasazení se v této revizi nezapisuje, dokud neproběhne.
+Veřejná DNS jména eudiplo.sandbox.walletmap.eu a eudiplo-api.sandbox.walletmap.eu se překládají; HTTP vrací 404; HTTPS zatím nemá certifikát; instance není nasazená; cíl se z této revize neměnil.

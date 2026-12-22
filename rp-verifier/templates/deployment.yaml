@@ -26,10 +26,31 @@ spec:
           env:
             - name: VERIFIER_PUBLICURL
               value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            - name: VERIFIER_CLIENTIDPREFIX
+              value: x509_san_dns
+            - name: VERIFIER_ORIGINALCLIENTID
+              value: rp-verifier.sandbox.walletmap.eu
+            - name: VERIFIER_ACCESS_CERTIFICATE_KEYSTORE
+              value: file:///keys/verifier.jks
+            - name: VERIFIER_ACCESS_CERTIFICATE_KEYSTORE_TYPE
+              value: jks
+            - name: VERIFIER_ACCESS_CERTIFICATE_ALIAS
+              value: rp-verifier-access
+            - name: VERIFIER_ACCESS_CERTIFICATE_SIGNING_ALGORITHM
+              value: ES256
+            - name: VERIFIER_TRUSTVALIDATOR_SERVICEURL
+              value: "http://trust-validator:8080/trust"
+            - name: VERIFIER_ATTESTATIONCLASSIFICATIONS_PID_DOCTYPES
+              value: eu.europa.ec.eudi.pid.1
+            - name: VERIFIER_ATTESTATIONCLASSIFICATIONS_PID_VCTS
+              value: urn:eudi:pid:1
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
-                optional: true
+          volumeMounts:
+            - name: keys
+              mountPath: /keys
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: http
@@ -44,6 +65,10 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: keys
+          secret:
+            secretName: {{ .Values.keysSecret | quote }}
 ---
 apiVersion: v1
 kind: Service

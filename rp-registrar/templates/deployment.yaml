@@ -30,6 +30,28 @@ spec:
               value: "5000"
             - name: VERIFIER
               value: "rp-verifier.sandbox.walletmap.eu"
+            - name: TRUSTED_CAS_PATH
+              value: /etc/registrar/trusted-cas
+            - name: CA_HOST
+              value: "ejbca:8443"
+            - name: CLIENTP12_ARCHIVE_FILEPATH
+              value: /etc/registrar/ejbca/client.p12
+            - name: managementCA
+              value: /etc/registrar/ejbca/management-ca.pem
+            - name: MANAGEMENT_CA
+              value: /etc/registrar/ejbca/management-ca.pem
+            - name: CERTIFICATE_PROFILE_NAME
+              value: WRPAC
+            - name: END_ENTITY_PROFILE_NAME
+              value: WRPAC
+            - name: SCA_SIGNER_URL
+              value: "http://rprc-signer:8086"
+            - name: URL_STATUSLIST
+              value: "http://status-list:5000/token_status_list/take"
+            - name: WRPRC_PRIVATEkEY
+              value: /etc/registrar/wrprc/wrprc-signer.key
+            - name: WRPRC_CERTIFICATE
+              value: /etc/registrar/wrprc/wrprc-signer.crt
             - name: DB_HOST
               value: {{ .Values.database.host | quote }}
             - name: DB_PORT
@@ -46,12 +68,19 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.database.existingSecret | quote }}
                   key: password
-            - name: EJBCA_URL
-              value: "http://ejbca:8080/ejbca"
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
-                optional: true
+          volumeMounts:
+            - name: trusted-cas
+              mountPath: /etc/registrar/trusted-cas
+              readOnly: true
+            - name: wrprc
+              mountPath: /etc/registrar/wrprc
+              readOnly: true
+            - name: ejbca
+              mountPath: /etc/registrar/ejbca
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: http
@@ -66,6 +95,16 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: trusted-cas
+          secret:
+            secretName: {{ .Values.trustedCasSecret | quote }}
+        - name: wrprc
+          secret:
+            secretName: {{ .Values.wrprcSecret | quote }}
+        - name: ejbca
+          secret:
+            secretName: {{ .Values.ejbcaClientSecret | quote }}
 ---
 apiVersion: v1
 kind: Service

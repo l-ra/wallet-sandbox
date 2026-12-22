@@ -28,6 +28,9 @@ database:
   existingSecret: rp-registrar-db
 
 existingSecret: rp-registrar-env
+trustedCasSecret: rp-registrar-trusted-cas
+wrprcSecret: rp-registrar-wrprc
+ejbcaClientSecret: rp-registrar-ejbca
 
 persistence:
   enabled: false

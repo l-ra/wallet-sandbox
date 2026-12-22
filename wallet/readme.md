@@ -31,7 +31,7 @@ Návratová URI zůstávají schémata z upstream BuildConfig.
 
 ## Podpis
 
-Uživatel vygeneruje podpisový klíč a uloží ho do GitHub secrets. Klíč se v této revizi nevytváří a do Gitu nepatří.
+Podpis připraví uživatel skriptem [`scripts/local-apk-signing-secrets.py`](../scripts/local-apk-signing-secrets.py) na stroji s `gh` a `keytool`. Agent skript nespouští. Keystore zůstává v `~/.config/wallet-sandbox/apk-signing/` a do Gitu nepatří. Podrobnosti jsou v [github-secrets.md](../docs/github-secrets.md#podpis-sandboxového-apk).
 
 Navržené názvy secretů:
 
@@ -41,23 +41,18 @@ Navržené názvy secretů:
 | `ANDROID_KEY_ALIAS` | Alias klíče v keystore. |
 | `ANDROID_KEY_PASSWORD` | Heslo keystore i klíče; upstream používá stejnou hodnotu pro obojí. |
 
-Bez těchto secretů CI sestaví `sandboxDebug` a podepsané `sandboxRelease` přeskočí. Hodnoty secretů se nevymýšlejí.
+Skript spusťte po schválení názvů secretů a před prvním podepsaným `sandboxRelease` v CI. Bez těchto secretů CI sestaví `sandboxDebug` a podepsané `sandboxRelease` přeskočí. Hodnoty secretů se nevypisují.
 
 ## Sestavení
 
-Z čistého checkoutu, pokud je k dispozici Android SDK a JDK 21:
+Z čistého checkoutu, pokud je k dispozici Android SDK a JDK 17:
 
 ```sh
 cd wallet/android
 ./gradlew :app:assembleSandboxDebug
 ```
 
-Podepsané release:
-
-```sh
-# soubor sign a proměnné ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD připraví operátor mimo Git
-./gradlew :app:assembleSandboxRelease
-```
+Podepsané release v CI připraví workflow z GitHub secrets. Lokální Gradle čte soubor `wallet/android/sign` a proměnné `ANDROID_KEY_ALIAS` a `ANDROID_KEY_PASSWORD`. Keystore a heslo zůstávají v `~/.config/wallet-sandbox/apk-signing/`; do checkoutu se kopíruje jen soubor `sign`, který je v `.gitignore`. Hodnoty se nevypisují.
 
 Workflow `.github/workflows/android-apk.yaml` používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a ukládá APK jako `wallet-sandbox-<SHA>`. Balík SDK `tools` se neinstaluje; Google ho už nenabízí.
 

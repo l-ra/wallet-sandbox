@@ -92,7 +92,16 @@ odmítá a hodnoty obou lokálních souborů zachovává. Úplný postup, opakov
 
 ## Podpis sandboxového APK
 
-Uživatel vygeneruje podpisový klíč a uloží ho do GitHub secrets. Agent klíč nevytváří. Hodnoty se sem nezapisují a nevymýšlejí. Návrh názvů čeká na schválení v PR.
+Podpis připraví uživatel na svém stroji skriptem `scripts/local-apk-signing-secrets.py`. Skript potřebuje `gh` přihlášené k GitHubu a `keytool` z JDK. Agent skript nespouští. Hodnoty se sem nezapisují a nevymýšlejí. Návrh názvů čeká na schválení v PR.
+
+Lokální úložiště je `~/.config/wallet-sandbox/apk-signing/` v domově přihlášeného uživatele, adresář `0700`, soubory `sign` a `signing.env` s právy `0600`. První ostrý běh keystore vygeneruje. Další běh stejné soubory znovu použije a GitHub secrets přepíše stejnými hodnotami. Úložiště zálohujte; bez něj nejde sestavit aktualizace se stejným podpisem.
+
+```sh
+python3 scripts/local-apk-signing-secrets.py --repo OWNER/REPO --dry-run
+python3 scripts/local-apk-signing-secrets.py --repo OWNER/REPO
+```
+
+`--dry-run` nic negeneruje, GitHub nemění a vypíše jen cestu a názvy secretů. Ostrý běh předá hodnoty přes stdin `gh secret set`. Heslo ani keystore se nevypisují a na příkazovou řádku nejdou. Stejné tři názvy lze nastavit i ručně přes `scripts/gh-secret-set.sh`; pro nový podpis je určený tento skript.
 
 | Název | Význam |
 | --- | --- |
@@ -100,7 +109,7 @@ Uživatel vygeneruje podpisový klíč a uloží ho do GitHub secrets. Agent kl�
 | `ANDROID_KEY_ALIAS` | Alias klíče. Gradle čte `ANDROID_KEY_ALIAS`. |
 | `ANDROID_KEY_PASSWORD` | Heslo keystore i klíče. Upstream používá stejnou hodnotu pro obojí. |
 
-Bez těchto secretů workflow `android-apk.yaml` sestaví jen `sandboxDebug` a podepsané release přeskočí.
+Skript spusťte až po schválení těchto názvů a před prvním během CI, který má sestavit podepsané `sandboxRelease`. Bez secretů workflow `android-apk.yaml` sestaví jen `sandboxDebug` a podepsané release přeskočí.
 
 ## Databáze na cílovém serveru
 

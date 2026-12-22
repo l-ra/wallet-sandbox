@@ -24,3 +24,6 @@ jobs:
 
       - name: Test aplikačního bootstrapu
         run: python3 scripts/test-app-db-bootstrap.py
+
+      - name: Test lokálního podpisu APK
+        run: python3 scripts/test-local-apk-signing-secrets.py

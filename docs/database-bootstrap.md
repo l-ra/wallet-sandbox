@@ -5,9 +5,10 @@ MariaDB. Nezakládá databáze aplikací ani nenasazuje servery. SQL je společn
 ruční workflow `.github/workflows/db-deploy-bootstrap.yaml` i lokální nástroj
 `scripts/local-bootstrap-db-deploy.py`, který volá `scripts/ci-bootstrap-db-deploy.sh`.
 
-Lokální varianta je návrh ke schválení spolu s výjimkou v `AGENTS.md`. V přípravné
-relaci se na cíl nesahá. Po schválení ji může provést lokální pi agent s přístupem
-ke clusteru a výslovným souhlasem uživatele. Workflow se bez pokynu nespouští.
+Lokální variantu upravuje výjimka v `AGENTS.md`; vyžaduje výslovný souhlas
+uživatele a potvrzení konkrétního cíle před SQL. Workflow se bez pokynu nespouští.
+Úplný [lokální runbook](local-bootstrap-runbook.md) navazuje přípravou `all.env`
+a bezpečným předáním deploy přístupů do GitHub secrets.
 
 ## Předpoklady
 
@@ -78,8 +79,10 @@ klientů je potlačen, protože může obsahovat heslo. Nezapínat ladicí výpi
    ověřit založení a odstranění testovací databáze a aplikačního účtu pro oba enginy.
    Tento skript zatím funkční akceptaci z podů automaticky neprovádí.
 
-Dosud nebyl cluster prohlédnut, workflow spuštěn ani účet založen. Lokální testy
-používají náhradu `kubectl`; neověřují SQL proti skutečným databázím.
+Historický průběh lokálního discovery, přípravy env a operátorem hlášeného
+bootstrapu zaznamenává `database-bootstrap/worklogu.txt`. Nejde o nezávislé
+ověření grantů nebo aplikační konektivity. Lokální testy používají náhradu
+`kubectl`; neověřují SQL proti skutečným databázím.
 
 ## Lokální pi agent: první krok bez GitHub Actions
 
@@ -173,9 +176,10 @@ dostupnost z jejich podů tento krok ještě neověřuje.
 
 Do `database-bootstrap/worklogu.txt` zapište revizi, odsouhlasený rozsah, výsledek
 a neprovedené kontroly, bez hesel. Po ověření lze hosty/porty a deploy přístupy
-předat do odpovídajících GitHub secrets bezpečným lokálním postupem bez výpisu
-hodnot (například přes `scripts/gh-secret-set.sh`, který zadává operátor).
-Lokální skript do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
+předat do odpovídajících GitHub secrets podle
+[lokálního runbooku](local-bootstrap-runbook.md): `scripts/local-gh-secrets.py`
+připraví soukromý `all.env` a odděleným příkazem jej předá přes stdin do `gh`.
+Samotný `local-bootstrap-db-deploy.py` do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
 rozhodne operátor až po předání přístupů; automaticky se nemaže.
 
 Následné zakládání databází a aplikačních účtů zůstává plánovanou součástí nasazení

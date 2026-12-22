@@ -1,0 +1,187 @@
+# Lokální stroj: od kubeconfigu k GitHub secrets
+
+Zadání: [issue #14](https://github.com/l-ra/wallet-sandbox/issues/14), návaznost na
+[provozní předání #8](https://github.com/l-ra/wallet-sandbox/issues/8).
+
+Cíl: opakovatelně připravit deploy účty, zachovat jejich hesla v soukromém
+`~/.config/wallet-sandbox/bootstrap.env`, vytvořit `~/.config/wallet-sandbox/all.env`
+a předat jeho hodnoty do zvoleného GitHub repozitáře. Další nasazování aplikací
+probíhá jen přes Actions. Tento postup sám instalaci nespouští.
+
+## Co je doloženo a co ne
+
+Nedávná dostupná shellová historie zachycuje přihlášení `gh auth login`, ruční
+nastavování secrets a `KUBECONFIG`, spuštění
+`python3 scripts/local-bootstrap-db-deploy.py apply` a práci s env souborem.
+Worklog zachycuje discovery a přípravu deploy přístupů; dokončení SQL oznámil
+operátor, nezávislá akceptace grantů a připojení zatím doložena není.
+
+Při přípravě tohoto postupu byla ověřena existence `bootstrap.env`,
+`bootstrap-config.json` a `all.env` s právy `0600`, nikoli jejich obsah. Historie
+neobsahuje úplnou rekonstrukci vzniku `all.env`; níže uvedený postup nahrazuje ruční
+kroky, není tvrzením o přesném obsahu existujícího souboru. Existující `all.env`
+se automaticky neupravuje ani nepřepisuje.
+
+## 1. Předpoklady a připnutá revize
+
+Důvěryhodný lokální stroj, Python 3, Bash, `kubectl` a `gh`; přístup ke clusteru
+v lokálním kubeconfigu a oprávnění k nastavení repository secrets. Pracujte z
+reviewované revize a zaznamenejte ji:
+
+```sh
+git rev-parse HEAD
+gh auth login
+gh auth status
+umask 077
+mkdir -p ~/.config/wallet-sandbox
+chmod 700 ~/.config/wallet-sandbox
+```
+
+Nezapínejte `set -x`, záznam tajných vstupů ani výpis obsahu env. Tajné hodnoty
+nedávejte do příkazů, historie, chatu nebo dokumentace. Env nikdy nesourcujte.
+Administrátorské údaje poskytuje operátor skrytým vstupem, ne hledáním v clusteru.
+Samotná existence kubeconfigu neznamená souhlas s přístupem agenta na cíl.
+
+## 2. Discovery, konfigurace a bootstrap
+
+Postupujte podle [lokálního databázového bootstrapu](database-bootstrap.md#lokální-pi-agent-první-krok-bez-github-actions).
+Nejprve odsouhlaste kontext a rozsah čtení metadat. Používejte explicitní cestu
+ke kubeconfigu a kontext, ne pouze aktuální kontext nebo export `KUBECONFIG`:
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py discover \
+  --kubeconfig /bezpecna/cesta/config --context POTVRZENY_KONTEXT \
+  --namespace DATABAZOVY_NAMESPACE
+```
+
+Pro různé namespace opakujte discovery; vynechání `--namespace` vyžaduje souhlas
+se čtením metadat všech namespace. Potvrďte primární zapisovatelné databázové
+pody, kontejnery, Services a MariaDB account host. Do soukromého
+`~/.config/wallet-sandbox/bootstrap-config.json` vložte schéma uvedené v odkazované
+dokumentaci. Pro připojení aplikací použijte Service DNS, nikoli IP podu.
+MariaDB account host omezuje zdroj připojení; není to adresa serveru a může jej
+ovlivnit SNAT. Z konkrétního staršího běhu jej nekopírujte bez ověření.
+
+Pouze pokud ještě neexistuje `bootstrap.env`:
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py prepare \
+  --config ~/.config/wallet-sandbox/bootstrap-config.json
+```
+
+Potom operátor ve vlastním terminálu:
+
+```sh
+python3 scripts/local-bootstrap-db-deploy.py apply
+```
+
+Osobně zkontroluje vypsaný kontext, namespace, pod, kontejner a MariaDB account
+host, zadá `ANO` a skrytě administrátorské údaje. Agent souhlas nesimuluje.
+`prepare` vytváří hesla před SQL; při chybě se opakuje jen `apply` se stejným env,
+ne nové generování hesel. Administrátorské údaje se do env neukládají.
+Úspěch `apply` není ověřením aplikační konektivity ani úplným auditem grantů.
+
+Pokud již bootstrap proběhl a env existuje, tento krok neopakujte jen kvůli
+přípravě GitHub secrets. Starší worklog berte jako historický záznam, nikoli jako
+potvrzení aktuální dostupnosti podů.
+
+## 3. Příprava all.env bez změny hesel
+
+Pokud `all.env` už existuje, přejděte na krok 4. Pro nový soubor:
+
+```sh
+python3 scripts/local-gh-secrets.py prepare
+```
+
+Skript čte soukromý `bootstrap.env` jako data, převezme osm databázových hodnot
+(host, port, deploy uživatel a heslo pro oba enginy) a vytvoří `KUBECONFIG` jako
+**obsah**, nikoli cestu. Použije pouze lokální příkaz:
+
+```text
+kubectl --kubeconfig ULOZENA_CESTA --context ULOZENY_KONTEXT config view --raw --flatten --minify
+```
+
+Výstup se nezobrazuje; neprobíhá dotaz na cluster. `--flatten` vloží odkazované
+certifikáty/klíče, `--minify` omezí konfiguraci na potvrzený kontext. Konfigurace
+s `exec`/externím auth pluginem nemusí být přenositelná na Actions runner a může
+vyžadovat lokální program nebo obnovované přihlášení. Správce musí dodat vhodný
+omezený kubeconfig pro runner; skript sám nevytváří servisní účty ani tokeny.
+Runner navíc potřebuje síťový přístup k API, nejen platné přihlašovací údaje.
+
+`all.env` vzniká mimo checkout s `0600`, existující soubor ani symlink se
+nepřepisuje. Hesla deploy účtů se nemění. Soubor obsahuje i přístup ke clusteru:
+ukládejte jej jen do soukromého adresáře a důvěryhodného úložiště.
+
+Volitelně lze do nového `all.env` připojit soukromý soubor s vybranými hodnotami
+pro EUDIPLO nebo SSH:
+
+```sh
+python3 scripts/local-gh-secrets.py prepare \
+  --extra-env ~/.config/wallet-sandbox/extra.env
+```
+
+Povolené doplňkové klíče jsou `TARGET_SERVER_HOST`, `TARGET_SERVER_USER`,
+`TARGET_SERVER_SSH_KEY`, `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a
+`EUDIPLO_AUTH_CLIENT_SECRET`. Skript je negeneruje ani nehledá na cíli. `extra.env`
+musí mít `0600`; nevkládejte administrátorské databázové účty.
+Formát je shellové `NAZEV=hodnota`, případně shellově citovaná hodnota včetně
+víceřádkového PEM. Podporován je i prefix `export`. Neprovádí se shellová expanze,
+substituce příkazů ani čtení souboru z cesty uvedené jako hodnota secretu.
+U starého ručně vytvořeného env skript bezpečně odmítne nevyhovující formát;
+není dovoleno jej místo toho spouštět přes `source`.
+
+## 4. Kontrola názvů a předání do GitHubu
+
+Operátor nejprve provede lokální validaci (vypíše pouze názvy, ne hodnoty):
+
+```sh
+python3 scripts/local-gh-secrets.py upload --repo l-ra/wallet-sandbox --dry-run
+```
+
+Tento krok ověřuje formát, vlastníka, `0600` a povolené/povinné klíče, nikoli
+platnost přístupů, obsah kubeconfigu nebo přihlášení do GitHubu. U staršího
+`all.env` musí operátor zajistit, že `KUBECONFIG` obsahuje skutečnou konfiguraci,
+ne cestu. Nepřikládá soubor agentovi k posouzení.
+
+Na výslovný pokyn operátora:
+
+```sh
+python3 scripts/local-gh-secrets.py upload --repo l-ra/wallet-sandbox
+gh secret list --repo l-ra/wallet-sandbox
+```
+
+Každá hodnota jde přes stdin do `gh secret set`, nikdy jako argument příkazu.
+Nevypisují se hodnoty ani stderr podprocesů. Vypisují se jen názvy nastavených
+secretů. Nahrání přepisuje stejnojmenné repository secrets a není atomické;
+při selhání opakujte se stejným env. Nenastavuje GitHub variables, environment
+secrets ani nespouští workflow. Chybějící volitelné secrets nemaže ani nenastavuje.
+Jiný soubor lze vybrat pomocí `--env /bezpecna/cesta/all.env`.
+
+Pro běžná nasazení není třeba do GitHubu ukládat SQL administrátorské účty:
+první bootstrap už proběhl lokálně. Pro případný samostatný bootstrap přes
+Actions platí jiné požadavky v [přehledu secrets](github-secrets.md).
+`all.env` není vstupem pro opakované `apply`; to nadále používá `bootstrap.env`.
+
+## 5. Evidence, akceptace a opakování
+
+Do `database-bootstrap/worklogu.txt` zaznamenejte revizi, odsouhlasený rozsah,
+výsledek bootstrapu a předání secrets, případně neprovedené kontroly. Bez hodnot.
+O uchování souborů rozhoduje operátor; automaticky se nemažou.
+
+Lokálně bez clusteru a GitHubu:
+
+```sh
+python3 scripts/test-db-deploy-bootstrap.py
+python3 scripts/test-local-db-deploy-bootstrap.py
+python3 scripts/test-local-gh-secrets.py
+bash -n scripts/ci-bootstrap-db-deploy.sh
+git diff --check
+```
+
+Akceptace automatizace: zachování deploy hesel, explicitní kontext při lokálním
+exportu kubeconfigu, víceřádkové hodnoty, odmítnutí přepisu/symlinku a chybných
+práv, zákaz administrátorských klíčů, hodnoty pouze přes stdin a opakování
+částečného předání. Testy používají náhrady podprocesů, ne skutečné přístupy.
+Skutečné granty, přihlášení deploy účtů, vytvoření testovací databáze a aplikační
+konektivita vyžadují zvláštní schválenou provozní akceptaci; nejsou součástí tohoto
+lokálního předání secrets.

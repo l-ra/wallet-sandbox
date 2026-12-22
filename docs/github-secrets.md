@@ -13,7 +13,7 @@ Před prvním zásahem na cíl požádejte uživatele o přístup k cílovému s
 | `KUBECONFIG` | Obsah kubeconfigu pro cílový cluster. Bez tohoto secretu workflow instalace cluster nemění. |
 | `TARGET_SERVER_HOST` | Hostname nebo adresa cílového serveru. |
 | `TARGET_SERVER_USER` | Uživatel pro přístup na cílový server. |
-| `TARGET_SERVER_SSH_KEY` | Privátní SSH klíč k cílovému serveru, pokud se používá SSH. |
+| `TARGET_SERVER_SSH_KEY` | Privátní SSH klíč k cílovému serveru, pokud se používá SSH. Veřejná polovina musí být v `authorized_keys` účtu `TARGET_SERVER_USER`. Postup je v [lokálním runbooku](local-bootstrap-runbook.md). |
 
 ## EUDIPLO
 

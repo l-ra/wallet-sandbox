@@ -54,6 +54,12 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         run: helm upgrade --install "${{ inputs.release }}" "${{ inputs.chart }}" --namespace "${{ inputs.namespace }}" --create-namespace
 
+      - name: Počkat na rollout a ověřit EUDIPLO
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: bash scripts/ci-eudiplo-verify.sh
+
       - name: Bez KUBECONFIG se cluster nemění
         if: steps.kube.outputs.ready != 'true'
         run: printf 'Instalace přeskočena, protože GitHub secret KUBECONFIG není nastavený.\n'

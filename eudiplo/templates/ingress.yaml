@@ -8,9 +8,11 @@ metadata:
 spec:
   ingressClassName: {{ .Values.ingress.className | quote }}
   tls:
-    - secretName: {{ .Values.ingress.tlsSecret | quote }}
+    - secretName: {{ .Values.ingress.apiTlsSecret | quote }}
       hosts:
         - {{ .Values.apiHost | quote }}
+    - secretName: {{ .Values.ingress.webTlsSecret | quote }}
+      hosts:
         - {{ .Values.webHost | quote }}
   rules:
     - host: {{ .Values.apiHost | quote }}

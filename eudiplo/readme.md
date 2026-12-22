@@ -11,9 +11,25 @@ Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresá
 | Dokumentace management API | <https://eudiplo-api.sandbox.walletmap.eu/api/docs> |
 | Dokumentace protokolového API | <https://eudiplo-api.sandbox.walletmap.eu/docs> |
 
+## Plánované nasazení
+
+| Položka | Hodnota |
+| --- | --- |
+| Release | `default` |
+| Namespace | `edw-sbx` |
+| Image gateway | `ghcr.io/eudiplo/eudiplo:11.2.0` |
+| Image web | `ghcr.io/eudiplo/eudiplo-client:11.2.0` |
+| Ingress | `eudiplo`, IngressClass `nginx`, hosty `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` |
+| TLS | certifikát pro každý host: Secret `eudiplo-web-tls` a `eudiplo-api-tls`, cert-manager, ClusterIssuer `letsencrypt-issuer`, ACME HTTP-01. Wildcard se nepoužívá. |
+| PVC | `eudiplo-data`, 2Gi, StorageClass `local-path` |
+| Secret | `eudiplo-env` |
+| Navržená záloha | `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru mimo cluster. `$HOME` je home účtu `TARGET_SERVER_USER`; přihlašovací jméno v Gitu není, hodnota secretu se nevypisuje. Cesta čeká na schválení v PR. Záloha vznikne až po prvním startu a jen přes GitHub Actions. |
+
+Veřejná DNS jména `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` jsou CNAME na `hamp.r73.info`. HTTP na Ingress vrací 404. HTTPS zatím končí bez certifikátu pro tyto hosty.
+
 ## Nastavení a instalace
 
-Chart je připnutý na EUDIPLO **11.2.0** a nemá žádné Helm dependencies. Nasazuje dva Deploymenty (gateway a webový klient) s interními službami a jeden HTTPS Ingress. Oba DNS názvy musí směřovat na Ingress clusteru. Hosty a další parametry jsou ve `values.yaml`; TLS obstarává cert-manager přes IngressClass `nginx` a ClusterIssuer `letsencrypt-issuer`. API používá svůj HTTPS hostname jako `PUBLIC_URL`, web tentýž hostname jako `API_BASE_URL`. `CORS_ORIGINS` dovoluje webovému klientu volat management API z prohlížeče; CORS nenahrazuje autentizaci.
+Chart je připnutý na EUDIPLO **11.2.0** a nemá žádné Helm dependencies. Nasazuje dva Deploymenty (gateway a webový klient) s interními službami a jeden HTTPS Ingress. Oba DNS názvy musí směřovat na Ingress clusteru. Hosty a další parametry jsou ve `values.yaml`. TLS obstarává cert-manager přes IngressClass `nginx` a ClusterIssuer `letsencrypt-issuer`. Pro každý host vznikne samostatný certifikát a TLS Secret. API používá svůj HTTPS hostname jako `PUBLIC_URL`, web tentýž hostname jako `API_BASE_URL`. `CORS_ORIGINS` dovoluje webovému klientu volat management API z prohlížeče; CORS nenahrazuje autentizaci.
 
 Lokální kontrola bez clusteru, z kořene repozitáře:
 
@@ -21,13 +37,20 @@ Lokální kontrola bez clusteru, z kořene repozitáře:
 helm lint eudiplo
 helm template default eudiplo --namespace edw-sbx >/dev/null
 bash scripts/helm-lint.sh eudiplo default edw-sbx
+bash -n scripts/ci-eudiplo-verify.sh
 ```
 
-Instalaci nebo upgrade spouští ruční workflow `.github/workflows/helm-install.yaml` s chartem `eudiplo`, release `default` a namespace `edw-sbx`. Bez GitHub secret `KUBECONFIG` se cluster nemění. Workflow před instalací připraví chybějící Secret `eudiplo-env` z GitHub secrets `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a `EUDIPLO_AUTH_CLIENT_SECRET`. Existující Secret nemění.
+Instalaci nebo upgrade spouští ruční workflow `.github/workflows/helm-install.yaml` s chartem `eudiplo`, release `default` a namespace `edw-sbx`. Bez GitHub secret `KUBECONFIG` se cluster nemění. Workflow před instalací připraví chybějící Secret `eudiplo-env` z GitHub secrets `EUDIPLO_MASTER_SECRET`, `EUDIPLO_AUTH_CLIENT_ID` a `EUDIPLO_AUTH_CLIENT_SECRET`. Existující Secret nemění. Po instalaci počká na PVC, rollout obou Deploymentů a Ready certifikáty, ověří DNS vůči Ingress, veřejné HTTPS, odmítnutí anonymní správy tenantů, přihlášení root klienta a stejné kontroly po restartu gateway. Tajné hodnoty nevypisuje.
 
 Release se jmenuje `default` v namespace `edw-sbx`. Gateway běží v jedné replice se strategií `Recreate`: restart i upgrade mohou krátce vracet HTTP 503. SQLite (`/app/data/service.db`) a nahrané soubory (`/app/data/uploads`) jsou na 2Gi PVC `eudiplo-data` (`local-path`, data vázána na uzel). Nepoužívat produkční data. Před odinstalací nebo výměnou úložiště zálohujte data i `MASTER_SECRET`; odinstalace Helm release odstraní PVC.
 
 Nová instance neobnovuje tenanty, SQLite ani `MASTER_SECRET` z předchozí instalace.
+
+## Záloha a obnova
+
+Záloha se připraví až po prvním úspěšném startu nové instance. Patří do ní SQLite `/app/data/service.db`, nahrané soubory `/app/data/uploads` a `MASTER_SECRET` ze Secretu `eudiplo-env`. Navržené umístění je adresář `$HOME/wallet-sandbox/backups/eudiplo/` na cílovém serveru, mimo cluster, v home účtu, pod kterým se GitHub Actions na server přihlásí. Přihlašovací jméno je jen v GitHub secret `TARGET_SERVER_USER`; v Gitu není a hodnota se nevypisuje, proto se v cestě používá `$HOME`. Jednotlivé běhy mají podadresář s UTC časem. Adresář má mít práva `0700`, soubor s `MASTER_SECRET` práva `0600`. Tajné hodnoty do Gitu, worklogu ani logu Actions nepatří.
+
+Tuto cestu musí ještě schválit review PR. Do schválení se zálohovací workflow nezakládá a na server se nic nezapisuje. Po schválení zálohu i obnovu spustí jen GitHub Actions: zkopíruje data z PVC a `MASTER_SECRET` ze Secretu, při obnově gateway zastaví, data i `MASTER_SECRET` vrátí a gateway znovu spustí. Agent zálohu ze své relace na cíl nekopíruje.
 
 ## První přihlášení
 
@@ -48,4 +71,4 @@ Bootstrap ukládá `MASTER_SECRET`, `AUTH_CLIENT_ID` a `AUTH_CLIENT_SECRET` jen 
 
 - Web a `/health` musí přes HTTPS vrátit 200; anonymní `GET /api/tenant` musí vrátit 401. Po získání tokenu z `POST /api/oauth2/token` musí autorizovaný `GET /api/tenant` jako root uspět.
 - S testovacím tenantem a syntetickými údaji připravte zkušební doklad, přijměte jej v testovací peněžence, potom jej prezentujte zpět a ověřte výsledek relace. Viz [First credential](https://docs.eudiplo.dev/cookbooks/first-credential/) a [First presentation](https://docs.eudiplo.dev/cookbooks/first-presentation/).
-- Toto nové nasazení na cíli v této revizi dokumentace ještě neproběhlo. HTTPS, OAuth2, restart ani test s peněženkou se proto zatím neověřují.
+- Toto nové nasazení na cíli v této revizi dokumentace ještě neproběhlo. HTTPS, OAuth2, restart ani test s peněženkou se proto zatím neověřují. Založení testovacího tenantu, záloha a obnova patří až po prvním startu.

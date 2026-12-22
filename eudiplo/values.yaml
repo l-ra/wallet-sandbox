@@ -5,7 +5,8 @@ existingSecret: eudiplo-env
 ingress:
   className: nginx
   clusterIssuer: letsencrypt-issuer
-  tlsSecret: eudiplo-tls
+  webTlsSecret: eudiplo-web-tls
+  apiTlsSecret: eudiplo-api-tls
 
 persistence:
   storageClassName: local-path

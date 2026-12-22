@@ -74,7 +74,7 @@ Cílový postup při nasazení, před Helm instalací služby:
 4. Chybějící Kubernetes Secret vytvoří s hostem, portem, názvem databáze, aplikačním uživatelem a heslem. Existující Secret ponechá.
 5. Do logu, dokumentace ani worklogu nevypíše hesla, connection string s heslem ani obsah Secretu.
 
-Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Zkouška obnovy v etapě 08 použije stejný bootstrap s jinými názvy databází a Secretů.
+Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Zkouška obnovy v etapě 08 použije stejný bootstrap s `NAMESPACE=edw-sbx-restore` a databázemi `wallet_sandbox_restore_*`. Názvy Secretů zůstanou stejné, protože leží v jiném namespace.
 
 Aplikační databáze a aplikační Kubernetes Secrets zakládá workflow `.github/workflows/app-db-bootstrap.yaml`. Stejný bootstrap běží před Helm instalací služby, která databázi potřebuje. Tato revize workflow na cíl nespouští.
 
@@ -95,7 +95,7 @@ Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a bui
 | [05 Registrátor a bootstrap](sandbox/05-registrator-rp.md) | [#5](https://github.com/l-ra/wallet-sandbox/issues/5) | 04 | Přihlášení PID a registrace vydavatele i EUDIPLO |
 | [06 Ověření PID v EUDIPLO](sandbox/06-overeni-pid.md) | [#6](https://github.com/l-ra/wallet-sandbox/issues/6) | 05 | Registrovaná prezentace mdoc PID přes OpenID4VP |
 | [07 Druhý formát, životní cyklus a EAA](sandbox/07-zivotni-cyklus-a-eaa.md) | [#7](https://github.com/l-ra/wallet-sandbox/issues/7) | 06 | SD-JWT PID, operace s vydanými doklady a vlastní EAA |
-| [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Ověřený runbook od nasazení po výsledky ověření |
+| [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Runbook, předávací test a izolovaná zkouška obnovy; cíl se ověří až po výslovném workflow |
 | [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | [#9](https://github.com/l-ra/wallet-sandbox/issues/9) | přeskočeno | Etapa se nespouští; jádro zůstává na podepsaných LoTE |
 
 Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) je uzavřené (lokální bootstrap a předání secrets; runbook zůstává v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutá matice verzí v [docs/versions.md](versions.md); kompatibilita na cíli se ověří později).

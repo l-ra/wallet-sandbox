@@ -6,7 +6,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | --- | --- |
 | `ci-access-check.sh` | V Actions ověří dosažitelnost a oprávnění povinných přístupů. Bootstrapové databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu; tajné hodnoty nevypisuje a služby nenasazuje. |
 | `ci-bootstrap-db-deploy.sh` | Najde Ready pod pojmenovaného StatefulSetu a přes `kubectl exec` založí nebo sjednotí deploy účty `wallet_sandbox_deploy`; běží v Actions nebo přes schválený lokální bootstrap. |
-| `ci-bootstrap-app-db.py` | V Actions založí aplikační databáze a Kubernetes Secrets; existující Secret nemění a tajné hodnoty nevypisuje. |
+| `ci-bootstrap-app-db.py` | V Actions založí aplikační databáze a Kubernetes Secrets; existující Secret nemění a tajné hodnoty nevypisuje. `NAMESPACE` smí být `edw-sbx` nebo `edw-sbx-restore`. |
 | `ci-prepare-apk-signing.sh` | V Actions zapíše keystore z GitHub secrets do souboru `sign`; klíč negeneruje a hodnoty nevypisuje. |
 | `local-apk-signing-secrets.py` | Na stroji uživatele vygeneruje podpis APK do `~/.config/wallet-sandbox/apk-signing/` a předá hodnoty do GitHub secrets přes `gh`; hodnoty nevypisuje. Agent skript nespouští. |
 | `test-local-apk-signing-secrets.py` | Testuje lokální podpis s náhradami `keytool` a `gh`, bez GitHubu a bez výpisu tajných hodnot. |
@@ -30,6 +30,9 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-stage07.sh` | V Actions nasadí `eaa-provider` a připraví konfiguraci SD-JWT i EAA; cluster mění jen s kubeconfigem. |
 | `ci-stage07.py` | V Actions importuje Pub-EAA CA a šablony etapy 07; tajné hodnoty nevypisuje. |
 | `ci-stage07-verify.sh` | Po přípravě etapy 07 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
+| `test-stage08.sh` | Lokálně ověří runbook, bootstrap restore názvů a chart EUDIPLO bez veřejného Ingress. |
+| `ci-stage08.sh` | V Actions zálohuje `edw-sbx` a obnoví data do `edw-sbx-restore`; cluster mění jen s kubeconfigem. |
+| `ci-stage08.py` | V Actions zálohuje a obnoví databáze, Opaque Secrets a svazky; tajné hodnoty nevypisuje. |
 | `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. |
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; na adresu Ingress nečeká. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |

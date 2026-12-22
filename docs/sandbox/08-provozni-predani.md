@@ -4,13 +4,19 @@
 
 Provozovatel dokáže z monorepa sandbox nasadit, obnovit a zopakovat jeho hlavní scénáře. Runbook odpovídá ověřeným verzím a skutečnému provozu.
 
+Etapa 08 používá provozní namespace `edw-sbx`. Izolovaný namespace `edw-sbx-restore` je jen výjimka pro zkoušku obnovy. Důvěra jádra zůstává na podepsaných LoTE. Etapa 09 je přeskočená.
+
+## Stav této revize
+
+Git obsahuje [runbook](08-runbook.md), [předávací test](08-predavaci-test.md), bootstrap s volitelným `NAMESPACE` a restore názvy databází a ruční workflow `.github/workflows/stage-08.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Zkouška obnovy čte `edw-sbx`, zapisuje jen do `edw-sbx-restore` a restore databází `wallet_sandbox_restore_*`. Veřejné Ingress v restore namespace nevznikají.
+
 ## Práce
 
-- Zapsat pořadí instalace Helm releasů v namespace `edw-sbx`, DNS a TLS na `*.sandbox.walletmap.eu`, bootstrap databází, vytvoření Kubernetes Secrets, importy realmu a konfigurací, publikaci LoTE, bootstrap registrací a dostupnost APK. Zapsat, která služba používá kterou databázi, postup bootstrapu podle [plánu](../plan.md#databáze-a-bootstrap), připojení ke stávajícím instancím na `hamp.r73.info` a způsob zálohy jednotlivých sandboxových databází i Kubernetes Secretů s aplikačními údaji.
-- Provozní sandbox zůstává v `edw-sbx`. Běžný provoz do jiného namespace nepatří. Izolovaný namespace je jen výslovná výjimka pro zkoušku obnovy, s vlastními názvy databází. Stejný bootstrap založí vlastní testovací databáze a oddělené aplikační účty na stávajících instancích a zapíše údaje do Kubernetes Secretů tohoto testovacího namespace. Zálohu obnovit do těchto testovacích databází a ověřit obnovu klíčů a provozu po restartu. Udržovat tabulku ověřených verzí v Gitu.
-- Zapsat provozní kroky pro založení osoby, změnu údajů a deaktivaci, vydání a revokaci dokladu, registraci RP, obnovu certifikátů a LoTE a distribuci či aktualizaci APK. Pro logy a záznamy testů používat identifikátory relací a syntetická data.
-- Připravit krátký předávací test pro fyzický Android. Zahrnout čistou instalaci, aktualizaci, vydávání obou formátů, přihlášení do registrátoru, ověření PID přes EUDIPLO, vydání EAA a místní reset. Ověřit, že všechny veřejné sandboxové adresy v postupu jsou pod `*.sandbox.walletmap.eu`.
+- Runbook zapisuje pořadí Helm releasů, DNS a TLS, bootstrap databází, Secrets, realm, LoTE, registrace a APK. Tabulka databází a záloh je v runbooku. Připnuté verze zůstávají v [docs/versions.md](../versions.md). Ověřené dvojice na cíli se doplní až po běhu.
+- Provozní sandbox zůstává v `edw-sbx`. Stejný bootstrap s `NAMESPACE=edw-sbx-restore` založí oddělené databáze a aplikační účty. Záloha provozních databází, Opaque Secretů a PVC se obnoví do restore namespace. Charty v restore běží bez veřejného Ingress. Po restartu se ověří klíče a Ready stav.
+- Provozní kroky pro osobu, doklad, registraci RP, LoTE a APK jsou v runbooku. Životní cyklus dokladů je v [07-zivotni-cyklus.md](07-zivotni-cyklus.md).
+- Předávací test pro fyzický Android je v [08-predavaci-test.md](08-predavaci-test.md). Veřejné adresy jsou jen `*.sandbox.walletmap.eu`.
 
 ## Akceptace
 
-Celý postup projde podle runbooku z připnuté revize. Výsledek obsahuje verzi APK, verze služeb, očekávané výsledky scénářů a doloženou obnovu dat. Běžný provoz zůstává v `edw-sbx`. Obnova se ověří v izolovaném testovacím namespace jen jako výjimka pro tuto zkoušku.
+Celý postup projde podle runbooku z připnuté revize. Výsledek obsahuje verzi APK, verze služeb, očekávané výsledky scénářů a doloženou obnovu dat. Běžný provoz zůstává v `edw-sbx`. Obnova se ověří v izolovaném testovacím namespace jen jako výjimka pro tuto zkoušku. Akceptace na cíli čeká na merge předchozích etap, nasazené služby a výslovné spuštění workflow.

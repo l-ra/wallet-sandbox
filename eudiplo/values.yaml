@@ -3,6 +3,7 @@ webHost: eudiplo.sandbox.walletmap.eu
 existingSecret: eudiplo-env
 
 ingress:
+  enabled: true
   className: nginx
   clusterIssuer: letsencrypt-issuer
   webTlsSecret: eudiplo-web-tls

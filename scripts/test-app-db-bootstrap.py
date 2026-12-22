@@ -24,6 +24,7 @@ case " $* " in
   *" get statefulset mariadb "*) printf '%s\\n' '{"spec":{"selector":{"matchLabels":{"app":"mariadb"}}}}' ;;
   *" get pods "*"app=postgres"*) printf '%s\\n' '{"items":[{"metadata":{"name":"postgres-0","ownerReferences":[{"kind":"StatefulSet","name":"postgres"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}]}' ;;
   *" get pods "*"app=mariadb"*) printf '%s\\n' '{"items":[{"metadata":{"name":"mariadb-0","ownerReferences":[{"kind":"StatefulSet","name":"mariadb"}]},"status":{"phase":"Running","conditions":[{"type":"Ready","status":"True"}]}}]}' ;;
+  *" get namespace edw-sbx-restore "*) printf '%s\\n' 'namespace/edw-sbx-restore' ;;
   *" get namespace edw-sbx "*) printf '%s\\n' 'namespace/edw-sbx' ;;
   *" get secret "*)
     name=""
@@ -142,6 +143,36 @@ esac
             for password in passwords:
                 self.assertNotIn(password, result.stdout + result.stderr)
             self.assertGreater(len((root / "args").read_text()), len(args_before))
+
+            result = run(NAMESPACE="default")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("edw-sbx-restore", result.stderr)
+
+            restore_root = root / "restore"
+            restore_root.mkdir()
+            restore_secrets = restore_root / "secrets"
+            restore_secrets.mkdir()
+            restore_env = env | {
+                "NAMESPACE": "edw-sbx-restore",
+                "MOCK_ARGS": str(restore_root / "args"),
+                "MOCK_SQL": str(restore_root / "sql"),
+                "MOCK_SECRETS": str(restore_secrets),
+                "MOCK_SECRET_BODY": str(restore_root / "secret-body"),
+            }
+            result = subprocess.run(
+                ["python3", str(SCRIPT)],
+                env=restore_env,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            restore_sql = (restore_root / "sql").read_text()
+            self.assertIn("wallet_sandbox_restore_keycloak", restore_sql)
+            self.assertIn("wallet_sandbox_restore_ejbca", restore_sql)
+            self.assertNotIn("wallet_sandbox_keycloak", restore_sql.replace("wallet_sandbox_restore_keycloak", ""))
+            combined = result.stdout + result.stderr
+            self.assertNotIn(env["POSTGRES_BOOTSTRAP_PASSWORD"], combined)
+            self.assertIn("edw-sbx-restore", combined)
 
 
 if __name__ == "__main__":

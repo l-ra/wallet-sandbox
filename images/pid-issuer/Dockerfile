@@ -8,7 +8,7 @@ RUN curl -fsSL "https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issue
     && unzip -q /tmp/src.zip -d /tmp \
     && src=$(find /tmp -maxdepth 1 -type d -name 'eudi-srv-pid-issuer-*' | head -n 1) \
     && test -n "$src" \
-    && mv "$src"/. /src \
+    && cp -a "$src"/. /src/ \
     && chmod +x /src/gradlew
 RUN ./gradlew bootJar -x test --no-daemon -Dorg.gradle.configuration-cache=false
 RUN jar=$(find /src/build/libs -maxdepth 1 -name '*.jar' ! -name '*-plain.jar' | head -n 1) \

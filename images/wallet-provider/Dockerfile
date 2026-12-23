@@ -8,7 +8,7 @@ RUN curl -fsSL "https://github.com/eu-digital-identity-wallet/eudi-srv-wallet-pr
     && unzip -q /tmp/src.zip -d /tmp \
     && src=$(find /tmp -maxdepth 1 -type d -name 'eudi-srv-wallet-provider-*' | head -n 1) \
     && test -n "$src" \
-    && mv "$src"/. /src \
+    && cp -a "$src"/. /src/ \
     && chmod +x /src/gradlew
 RUN cat >/tmp/copy-runtime.init.gradle <<'EOF'
 allprojects {

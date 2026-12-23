@@ -33,6 +33,7 @@ case " $* " in
       printf '%s\\n' 'ERROR:  permission denied to alter role' >&2
       printf '%s\\n' 'DETAIL:  Only roles with the SUPERUSER attribute may change the SUPERUSER attribute.' >&2
       printf '%s\\n' "LINE 1: ALTER ROLE wallet_sandbox_deploy PASSWORD '$POSTGRES_BOOTSTRAP_PASSWORD'" >&2
+      printf '%s\\n' "ERROR 1045 (28000): Access denied for user 'admin'@'localhost' (using password: YES)" >&2
       exit 1
     fi
     exit 0
@@ -84,9 +85,11 @@ esac
             self.assertNotIn('NOREPLICATION', sql)
             self.assertNotIn('NOBYPASSRLS', sql)
             self.assertIn('`wallet_sandbox_%`.*', sql)
-            self.assertIn("Db = 'wallet\\\\_sandbox\\\\_%'", sql)
-            self.assertIn('REVOKE GRANT OPTION ON `wallet\\\\_sandbox\\\\_%`.*', sql)
-            self.assertIn('REVOKE ALL PRIVILEGES ON `wallet\\\\_sandbox\\\\_%`.*', sql)
+            self.assertIn(r"REPLACE(Db, '\\', '') = 'wallet_sandbox_%'", sql)
+            self.assertIn("Db <> 'wallet_sandbox_%'", sql)
+            self.assertNotIn("Db = 'wallet\\\\_sandbox\\\\_%'", sql)
+            self.assertIn(r"REVOKE GRANT OPTION ON `wallet\\\\_sandbox\\\\_%`.*", sql)
+            self.assertIn(r"REVOKE ALL PRIVILEGES ON `wallet\\\\_sandbox\\\\_%`.*", sql)
             self.assertNotIn('ON `wallet\\_sandbox\\_%`.* TO', sql)
             self.assertIn('GRANT CREATE USER ON *.*', sql)
             self.assertIn("'wallet_sandbox_deploy'@'%'", sql)
@@ -103,9 +106,10 @@ esac
             self.assertNotEqual(failed.returncode, 0)
             self.assertIn('permission denied to alter role', failed.stderr)
             self.assertIn('SUPERUSER attribute', failed.stderr)
+            self.assertIn('using password: YES', failed.stderr)
             self.assertNotIn(env['POSTGRES_BOOTSTRAP_PASSWORD'], failed.stdout + failed.stderr)
             self.assertNotIn(env['POSTGRES_ADMIN_PASSWORD'], failed.stdout + failed.stderr)
-            self.assertNotIn('PASSWORD', failed.stderr)
+            self.assertNotIn(env['POSTGRES_BOOTSTRAP_PASSWORD'], failed.stderr)
             result = run(POSTGRES_STATEFULSET='', MARIADB_STATEFULSET='',
                          POSTGRES_POD='postgres-0', MARIADB_POD='mariadb-0')
             self.assertEqual(result.returncode, 0)

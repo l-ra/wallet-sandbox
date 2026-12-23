@@ -176,19 +176,22 @@ for raw in text.splitlines():
     if not line:
         continue
     upper = line.upper()
-    if "PASSWORD" in upper or "IDENTIFIED BY" in upper:
-        continue
-    if (
+    interesting = (
         line.startswith(("ERROR:", "DETAIL:", "FATAL:", "HINT:", "PANIC:"))
         or upper.startswith("ERROR ")
         or line.lower().startswith("error:")
         or "password authentication failed" in line.lower()
+        or "access denied" in line.lower()
         or "could not connect" in line.lower()
         or "Nebezpecna existujici role" in line
         or "Existujici role nelze upravit" in line
         or "ADMIN OPTION" in line
-    ):
-        keep.append(line)
+    )
+    if not interesting:
+        continue
+    if "IDENTIFIED BY" in upper and not upper.startswith("ERROR"):
+        continue
+    keep.append(line)
 print(f"Bootstrap {engine} selhal.", file=sys.stderr)
 if keep:
     for line in keep[:20]:
@@ -205,19 +208,22 @@ password = os.environ['MARIADB_BOOTSTRAP_PASSWORD']
 print(f"CREATE USER IF NOT EXISTS {account} IDENTIFIED BY '{password}';")
 print(f"ALTER USER {account} IDENTIFIED BY '{password}';")
 print(f"GRANT CREATE USER ON *.* TO {account};")
-# Starší grant `wallet\_sandbox\_%` MariaDB uloží, ale GRANT na
-# wallet_sandbox_* skončí ERROR 1044. Odstraní se jen pokud existuje.
+# Starší grant `wallet\_sandbox\_%` MariaDB uloží s backslashi, ale GRANT na
+# wallet_sandbox_* skončí ERROR 1044. V mysql.db je vzor `wallet\\_sandbox\\_%`.
+# Porovnání bez REPLACE backslash proto starý grant nenajde. Odstraní se jen
+# escapovaný vzor, ne cílový `wallet_sandbox_%`.
 print("""SET @has_old_mariadb_grant = IFNULL((
   SELECT 1 FROM mysql.db
   WHERE User = 'wallet_sandbox_deploy' AND Host = '%'
-    AND Db = 'wallet\\\\_sandbox\\\\_%'
+    AND REPLACE(Db, '\\\\', '') = 'wallet_sandbox_%'
+    AND Db <> 'wallet_sandbox_%'
   LIMIT 1
 ), 0);
 SET @revoke_old_grant_option = IF(@has_old_mariadb_grant = 1,
-  'REVOKE GRANT OPTION ON `wallet\\\\_sandbox\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
+  'REVOKE GRANT OPTION ON `wallet\\\\\\\\_sandbox\\\\\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
   'DO 0');
 SET @revoke_old_grant = IF(@has_old_mariadb_grant = 1,
-  'REVOKE ALL PRIVILEGES ON `wallet\\\\_sandbox\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
+  'REVOKE ALL PRIVILEGES ON `wallet\\\\\\\\_sandbox\\\\\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
   'DO 0');
 PREPARE revoke_old_grant_option FROM @revoke_old_grant_option;
 EXECUTE revoke_old_grant_option;

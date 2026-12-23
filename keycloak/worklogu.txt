@@ -4,3 +4,4 @@ Připraven sanitizovaný import realmu pid-issuer-realm bez demo uživatelů, kl
 Zapsány dvě syntetické osoby sandbox-operator a sandbox-tester bez hesel; hesla na cíl zatím nevznikala.
 Realm už obsahuje scope eu.europa.ec.eudi.pid_vc_sd_jwt pro SD-JWT PID; cíl se neměnil.
 Dockerfile keycloak-abca staví Maven artefakt na multiplatformním builderu; publikace GHCR má být linux/amd64 a linux/arm64. Image se v této revizi ještě znovu nepublikoval a cíl se neměnil.
+Etapa 04 z main 4e60f76 nainstalovala Keycloak, ale rollout za 8 minut nedosáhl Ready a veřejné idp vracelo 503. Chart měl probe na /health/ready, image se stavěl bez --health-enabled a limit paměti byl 512Mi. Dockerfile teď health zapíná, probe používají /health/started, /health/ready a /health/live a limit je 1Gi. Image se v této revizi ještě znovu nepublikoval a cíl se z této revize znovu nenasazoval.

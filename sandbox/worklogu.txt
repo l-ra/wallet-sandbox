@@ -11,3 +11,4 @@ Připravena etapa 08: runbook, předávací test a izolovaná zkouška obnovy v 
 Etapy 06 a 07 čtou klíče Kubernetes Secretů z JSON; kubectl jsonpath s tečkou v názvu klíče vracel prázdný obsah a etapa 07 hlásila chybějící pubeaa-ca. Cíl se z této revize neměnil.
 Po úspěšném bootstrapu deploy účtů a aplikačních databází z aeaa958 etapa 03 znovu publikovala LoTE, ale Trust Validator nedosáhl Ready. Etapy 04 až 08 se nespouštěly. Veřejné EUDIPLO a LoTE odpovídají. Tajné hodnoty se nevypsaly.
 Připravena multiplatformní publikace sandboxových image pro linux/amd64 a linux/arm64. Etapy 04 až 08 se nespouštěly a cíl se neměnil.
+Z main 4e60f76 workflow pki-lote znovu nasadilo Trust Validator se sandboxovým arm64 image a LoTE zůstaly ověřené. Etapa 04 nainstalovala Trust Validator, status-list a Keycloak, ale Keycloak za 8 minut nedosáhl Ready. Veřejné idp vracelo 503. PID Issuer a Wallet Provider se nenasadily. Etapy 05 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.

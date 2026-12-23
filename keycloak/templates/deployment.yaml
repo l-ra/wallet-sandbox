@@ -76,10 +76,11 @@ spec:
               readOnly: true
           startupProbe:
             httpGet:
-              path: /health/ready
+              path: /health/started
               port: mgmt
-            periodSeconds: 10
-            failureThreshold: 30
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /health/ready
@@ -87,7 +88,7 @@ spec:
             timeoutSeconds: 5
           livenessProbe:
             httpGet:
-              path: /health/ready
+              path: /health/live
               port: mgmt
             periodSeconds: 20
             timeoutSeconds: 5

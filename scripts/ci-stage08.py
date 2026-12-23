@@ -290,6 +290,8 @@ def backup() -> None:
                 mount,
                 "--exclude=lost+found",
                 "--exclude=./lost+found",
+                "--exclude=.wallet-sandbox-restore",
+                "--exclude=./.wallet-sandbox-restore",
                 "-cf",
                 "-",
                 ".",
@@ -356,6 +358,19 @@ def restore_dumps() -> None:
     print(f"Obnoveno databází: {restored}.")
 
 
+def command_detail(result: subprocess.CompletedProcess) -> str:
+    raw = result.stderr or b""
+    text = raw if isinstance(raw, str) else raw.decode("utf-8", "replace")
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    detail = lines[-1][:240]
+    lowered = detail.lower()
+    if any(token in lowered for token in ("password", "token", "secret", "authorization", "bearer ")):
+        return ""
+    return detail
+
+
 def restore_volumes() -> None:
     root = backup_dir()
     volumes_dir = root / "volumes"
@@ -391,7 +406,7 @@ def restore_volumes() -> None:
                 "--",
                 "sh",
                 "-c",
-                'set -e; tmp=$(mktemp -d); tar -C "$tmp" -xf -; cp -a "$tmp"/. "$1"/; rm -rf "$tmp"',
+                'set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; rm -rf "$tmp"; mkdir "$tmp"; tar -C "$tmp" -xf -; cp -R "$tmp"/. "$dest"/; rm -rf "$tmp"',
                 "sh",
                 mount,
             ],
@@ -399,6 +414,9 @@ def restore_volumes() -> None:
             binary=True,
         )
         if result.returncode:
+            detail = command_detail(result)
+            if detail:
+                raise RuntimeError(f"Obnova svazku {app} selhala s kódem {result.returncode}: {detail}")
             raise RuntimeError(f"Obnova svazku {app} selhala s kódem {result.returncode}.")
         print(f"Svazek {app} je obnovený v {RESTORE_NAMESPACE}.")
 

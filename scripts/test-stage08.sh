@@ -44,7 +44,8 @@ assert "--clean --if-exists" in source
 print("Dump PostgreSQL je opakovatelný přes --clean --if-exists.")
 assert ".wallet-sandbox-restore" in source
 assert "lost+found" in source
-assert "cp -R" in source
+assert "index.html" in source
+assert "[ ! -w " in source
 print("Obnova svazku rozbalí archiv mimo přípojný bod.")
 
 import subprocess
@@ -57,18 +58,31 @@ src.mkdir()
 (src / "service.db").write_bytes(b"sqlite")
 (src / "uploads").mkdir()
 (src / "uploads" / "a.txt").write_text("x")
+(src / "lote.jwt").write_text("jwt")
+(src / "index.html").write_text("from-backup")
 archive = workdir / "data.tar"
 subprocess.check_call(["tar", "-C", str(src), "-cf", str(archive), "."])
 dest = workdir / "dest"
 dest.mkdir()
 (dest / "service.db").write_bytes(b"old")
-script = 'set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; rm -rf "$tmp"; mkdir "$tmp"; tar -C "$tmp" -xf -; cp -R "$tmp"/. "$dest"/; rm -rf "$tmp"'
-restored = subprocess.run(["sh", "-c", script, "sh", str(dest)], input=archive.read_bytes(), capture_output=True)
+(dest / "index.html").write_text("from-configmap")
+(dest / "index.html").chmod(0o444)
+restored = subprocess.run(["sh", "-c", mod.VOLUME_RESTORE_SCRIPT, "sh", str(dest)], input=archive.read_bytes(), capture_output=True)
 assert restored.returncode == 0, restored.stderr
 assert (dest / "service.db").read_bytes() == b"sqlite"
 assert (dest / "uploads" / "a.txt").read_text() == "x"
+assert (dest / "lote.jwt").read_text() == "jwt"
 assert not (dest / ".wallet-sandbox-restore").exists()
+import os
+if not os.access(dest / "index.html", os.W_OK):
+    assert (dest / "index.html").read_text() == "from-configmap"
 print("Obnova svazku zkopíruje obsah z podadresáře cíle.")
+
+class Detail:
+    stderr = b"cp: can't create '/usr/share/nginx/html/index.html': Read-only file system\ncommand terminated with exit code 1\n"
+
+assert "Read-only file system" in mod.command_detail(Detail())
+print("Chyba obnovy svazku bere vzdálený důvod, ne jen kód kubectl.")
 PY
 grep -q 'status-list-config' scripts/ci-stage08.sh
 bash -n scripts/ci-stage08.sh

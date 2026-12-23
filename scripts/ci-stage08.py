@@ -31,10 +31,21 @@ DUMPS = (
     ("MARIADB", "ejbca-db", "wallet_sandbox_ejbca", "wallet_sandbox_restore_ejbca", "ejbca.sql"),
 )
 VOLUMES = (
-    ("eudiplo-api", "api", "/app/data", "eudiplo-data.tar"),
-    ("status-list", "status-list", "/var/opt/status_lists", "status-list-data.tar"),
-    ("trust", "trust", "/usr/share/nginx/html", "trust-data.tar"),
-    ("ejbca", "ejbca", "/mnt/persistent", "ejbca-data.tar"),
+    ("eudiplo-api", "api", "/app/data", "eudiplo-data.tar", ()),
+    ("status-list", "status-list", "/var/opt/status_lists", "status-list-data.tar", ()),
+    ("trust", "trust", "/usr/share/nginx/html", "trust-data.tar", ("index.html", "./index.html")),
+    ("ejbca", "ejbca", "/mnt/persistent", "ejbca-data.tar", ()),
+)
+VOLUME_RESTORE_SCRIPT = (
+    'set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; '
+    'rm -rf "$tmp"; mkdir "$tmp"; tar -C "$tmp" -xf -; '
+    'for item in "$tmp"/.[!.]* "$tmp"/..?* "$tmp"/*; do '
+    'if [ ! -e "$item" ] && [ ! -L "$item" ]; then continue; fi; '
+    'base=${item##*/}; '
+    'if [ -e "$dest/$base" ] && [ ! -w "$dest/$base" ]; then continue; fi; '
+    'if [ -d "$item" ]; then mkdir -p "$dest/$base"; cp -R "$item"/. "$dest/$base"/; '
+    'else cp "$item" "$dest/$base"; fi; '
+    'done; rm -rf "$tmp"'
 )
 
 
@@ -260,7 +271,7 @@ def backup() -> None:
     volumes_dir = root / "volumes"
     volumes_dir.mkdir(exist_ok=True)
     os.chmod(volumes_dir, 0o700)
-    for app, container, mount, filename in VOLUMES:
+    for app, container, mount, filename, extra_excludes in VOLUMES:
         pod = kubectl(
             [
                 "-n",
@@ -292,6 +303,7 @@ def backup() -> None:
                 "--exclude=./lost+found",
                 "--exclude=.wallet-sandbox-restore",
                 "--exclude=./.wallet-sandbox-restore",
+                *[flag for name in extra_excludes for flag in ("--exclude", name)],
                 "-cf",
                 "-",
                 ".",
@@ -364,7 +376,9 @@ def command_detail(result: subprocess.CompletedProcess) -> str:
     lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
     if not lines:
         return ""
-    detail = lines[-1][:240]
+    skip = ("command terminated with exit code",)
+    useful = [line for line in lines if not any(token in line.lower() for token in skip)]
+    detail = (useful[0] if useful else lines[-1])[:240]
     lowered = detail.lower()
     if any(token in lowered for token in ("password", "token", "secret", "authorization", "bearer ")):
         return ""
@@ -374,7 +388,7 @@ def command_detail(result: subprocess.CompletedProcess) -> str:
 def restore_volumes() -> None:
     root = backup_dir()
     volumes_dir = root / "volumes"
-    for app, container, mount, filename in VOLUMES:
+    for app, container, mount, filename, _extra_excludes in VOLUMES:
         source = volumes_dir / filename
         if not source.is_file():
             print(f"Záloha svazku {filename} chybí; obnova se přeskočí.")
@@ -406,7 +420,7 @@ def restore_volumes() -> None:
                 "--",
                 "sh",
                 "-c",
-                'set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; rm -rf "$tmp"; mkdir "$tmp"; tar -C "$tmp" -xf -; cp -R "$tmp"/. "$dest"/; rm -rf "$tmp"',
+                VOLUME_RESTORE_SCRIPT,
                 "sh",
                 mount,
             ],

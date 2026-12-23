@@ -49,3 +49,5 @@ Z main 1a7299c etapa 08 obnovila svazky eudiplo-api, status-list, trust a ejbca.
 Etapa 08 ověří /health EUDIPLO v restore namespace přes curl. Cíl se z této revize ještě neměnil.
 Z main e66047a etapa 08 obnovila svazky eudiplo-api, status-list a trust. Obnova svazku ejbca selhala s kódem 1 bez vypsaného důvodu. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
 Etapa 08 u chyby obnovy svazku vypíše vzdálený důvod i tehdy, když cesta obsahuje slovo secret. Cíl se z této revize ještě neměnil.
+Z main 5d61f16 etapa 08 obnovila svazky eudiplo-api, status-list a trust. Obnova svazku ejbca selhala, protože cílový soubor v secrets nebyl zapisovatelný. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
+Etapa 08 před přepsáním odstraní nezapisovatelný soubor na PVC. Cíl se z této revize ještě neměnil.

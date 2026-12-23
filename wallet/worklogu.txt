@@ -9,3 +9,4 @@ Android release 2026.12.44-Demo zapsán jako připnutá matice docs/versions.md;
 Veřejný certifikát sandboxového podepisovatele LoTE se do APK vloží až po prvním běhu publikace etapy 03; do té doby zůstává upstream raw resource.
 Varianta sandbox povoluje vydavatele EUDIPLO pro testovací EAA; APK se v této revizi znovu nestavělo.
 Předávací test etapy 08 popisuje čistou instalaci, aktualizaci, oba formáty PID, registrátor, EUDIPLO, EAA a místní reset; APK se v této revizi nestavělo.
+Android APK se po publikaci LoTE a nasazení registrátoru znovu nesestavovalo. Certifikát podepisovatele LoTE ve variantě sandbox zůstává upstream raw resource. Tajné hodnoty se nevypsaly.

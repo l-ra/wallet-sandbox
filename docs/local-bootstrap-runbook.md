@@ -18,7 +18,9 @@ nastavování secrets a `KUBECONFIG`, spuštění
 Worklog zachycuje discovery a přípravu deploy přístupů. Kontrola přístupů později
 ověřila bootstrap účty, SSH a Kubernetes
 ([běh 51056960470](https://github.com/l-ra/wallet-sandbox/actions/runs/51056960470)).
-Aplikační konektivita zůstává neověřená a patří do etapy 02.
+Aplikační konektivitu později ověřilo nasazení služeb etapy 02 až 05:
+aplikační databáze existují a veřejné služby odpovídají. Tento lokální
+postup sám aplikační účty nezakládá.
 
 Při přípravě tohoto postupu byla ověřena existence `bootstrap.env`,
 `bootstrap-config.json` a `all.env` s právy `0600`, nikoli jejich obsah. Historie
@@ -244,6 +246,6 @@ exportu kubeconfigu, víceřádkové hodnoty, odmítnutí přepisu/symlinku a ch
 práv, zákaz administrátorských klíčů, validace obou vstupů před zápisem, oddělení
 secrets od sedmi variables, hodnoty pouze přes stdin a opakování částečného
 předání včetně selhání během zápisu variables. Testy používají náhrady podprocesů, ne skutečné přístupy.
-Přihlášení a privilegia bootstrap účtů ověřila kontrola přístupů. Vytvoření
-testovací databáze a aplikační konektivita zůstávají zvláštní provozní akceptací
-etapy 02; nejsou součástí tohoto lokálního předání secrets.
+Přihlášení a privilegia bootstrap účtů ověřila kontrola přístupů. Aplikační
+databáze a konektivita služeb patří do nasazení přes Actions; tento lokální
+postup je nezakládá.

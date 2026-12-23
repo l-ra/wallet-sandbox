@@ -144,8 +144,10 @@ Historický průběh lokálního discovery, přípravy env a operátorem hláše
 bootstrapu zaznamenává `database-bootstrap/worklogu.txt`. Přihlášení a privilegia
 bootstrap účtů ověřila kontrola přístupů
 ([běh 51056960470](https://github.com/l-ra/wallet-sandbox/actions/runs/51056960470)).
-Založení a odstranění testovací databáze a připojení aplikačním účtem z podu
-v `edw-sbx` ověřené není. Lokální testy používají náhradu `kubectl`; neověřují
+Aplikační databáze a aplikační účty později založil
+`app-db-bootstrap.yaml` a služby etapy 04 a 05 se k nim připojily.
+Oddělený test založení a odstranění testovací databáze zůstal mimo tento
+první krok. Lokální testy používají náhradu `kubectl`; neověřují
 SQL proti skutečným databázím.
 
 ## Lokální pi agent: první krok bez GitHub Actions
@@ -250,8 +252,9 @@ bez zápisu slouží stejný příkaz s `--dry-run`.
 Samotný `local-bootstrap-db-deploy.py` do GitHubu nic nenahrává. O uchování nebo bezpečném odstranění env
 rozhodne operátor až po předání přístupů; automaticky se nemaže.
 
-Následné zakládání databází a aplikačních účtů zůstává plánovanou součástí nasazení
-přes Actions. Automatizace tohoto druhého kroku zatím není hotová.
+Následné zakládání databází a aplikačních účtů provádí
+`.github/workflows/app-db-bootstrap.yaml` a bootstrap uvnitř etapových workflow.
+Provozní databáze služeb už na cíli existují.
 
 Lokální kontrola bez clusteru:
 

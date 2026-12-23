@@ -8,7 +8,7 @@ Etapa 07 používá stejnou instanci EUDIPLO v namespace `edw-sbx` na `https://e
 
 ## Stav této revize
 
-Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání testovacího EAA, interní attribute provider a ruční workflow `.github/workflows/stage-07.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, publikované LoTE, Secret `sandbox-pki` a registrace pro SD-JWT PID i EAA. Klíče `pubeaa-ca.key` a `pubeaa-ca.crt` se čtou z JSON Secretu. Chart EUDIPLO musí běžet ve verzi 11.3.0 s povoleným voláním interního provideru. Konfigurace EAA má `vct` na kořeni; EUDIPLO 11.3.0 neznámé pole `config.vct` odmítne HTTP 400. Chybí-li přístupový klíč nebo prezentace `mdoc-pid-name`, issuance konfigurace se přeskočí.
+Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání testovacího EAA, interní attribute provider a ruční workflow `.github/workflows/stage-07.yaml`. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, publikované LoTE, Secret `sandbox-pki` a registrace pro SD-JWT PID i EAA. Klíče `pubeaa-ca.key` a `pubeaa-ca.crt` se čtou z JSON Secretu. Chart EUDIPLO běží ve verzi 11.3.0 s povoleným voláním interního provideru. Konfigurace EAA má `vct` na kořeni; EUDIPLO 11.3.0 neznámé pole `config.vct` odmítne HTTP 400. Běh [51328154842](https://github.com/l-ra/wallet-sandbox/actions/runs/51328154842) nasadil `eaa-provider`, upgradoval EUDIPLO a založil `sandbox-membership`. SD-JWT, issuance i `eaa-membership` se přeskočily, protože chybí registrační JWT a přístupový klíč.
 
 ## Práce
 
@@ -21,6 +21,6 @@ Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání tes
 
 ## Akceptace
 
-SD-JWT PID projde úplným tokem a změněný údaj se objeví po novém vydání. Expirace a podporovaná revokace mají doložený výsledek ve verifieru. Z ověřeného PID vznikne EAA, které lze uložit do peněženky a předložit. Akceptace čeká na merge, upgrade EUDIPLO, registrace a výslovné spuštění workflow.
+SD-JWT PID projde úplným tokem a změněný údaj se objeví po novém vydání. Expirace a podporovaná revokace mají doložený výsledek ve verifieru. Z ověřeného PID vznikne EAA, které lze uložit do peněženky a předložit. EUDIPLO 11.3.0 a `eaa-provider` na cíli běží. Akceptace čeká na registrace etapy 05, PID na telefonu a doplnění přeskočených konfigurací.
 
 [PID Issuer v0.11.3](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/tree/v0.11.3) · [EUDIPLO Wallet Attestation](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/attestation.md) · [EUDIPLO Attribute Provider](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/issuance/attribute-provider.md)

@@ -1,6 +1,6 @@
 # Runbook sandboxu
 
-Tento postup opakuje nasazení, provoz a zkoušku obnovy z připnuté revize. Cíl se mění jen přes GitHub Actions. Tajné hodnoty do Gitu, worklogu ani logu nepatří. Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE.
+Tento postup opakuje nasazení, provoz a zkoušku obnovy z připnuté revize. Cíl se mění jen přes GitHub Actions. Tajné hodnoty do Gitu, worklogu ani logu nepatří. Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE. Skutečný stav nasazených komponent je v [shrnutí nasazení](nasazeni-shrnuti.md).
 
 Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
 
@@ -16,7 +16,7 @@ Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adre
 
 Všechny provozní releasy patří do namespace `edw-sbx`.
 
-1. `helm-install.yaml` s chartem `eudiplo`, release `default`. Chart v Gitu je 11.3.0. Na clusteru může ještě běžet 11.2.0; upgrade patří do výslovného běhu.
+1. `helm-install.yaml` s chartem `eudiplo`, release `default`. Chart i běžící release jsou 11.3.0.
 2. `eudiplo-accept.yaml` založí tenant `sandbox` a uloží zálohu EUDIPLO do `$HOME/wallet-sandbox/backups/eudiplo/`.
 3. `pki-lote.yaml` založí `sandbox-pki`, publikuje LoTE na `https://trust.sandbox.walletmap.eu/` a připraví truststore.
 4. Pokud se změnil MariaDB grant deploy účtu, nejdřív `db-deploy-bootstrap.yaml`. Potom `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
@@ -28,7 +28,7 @@ Všechny provozní releasy patří do namespace `edw-sbx`.
 10. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.
 11. `android-apk.yaml` sestaví APK. Podepsané release vyžaduje podpisové GitHub secrets.
 
-Bez `KUBECONFIG` workflow cluster nemění. Tuto revizi na cíl nespouštějte, dokud o to uživatel výslovně nepožádá.
+Bez `KUBECONFIG` workflow cluster nemění. Workflow na cíl nespouštějte, dokud o to uživatel výslovně nepožádá.
 
 ## Databáze
 

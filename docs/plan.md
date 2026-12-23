@@ -8,16 +8,16 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 
 ## Výchozí stav a rozhodnutí
 
-- Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. [Helm chart EUDIPLO](../eudiplo/) v repozitáři je připnutý na verzi 11.3.0: gateway, webový klient, NGINX Ingress, cert-manager a SQLite s PVC. Na clusteru zatím běží 11.2.0 z etapy 01. Nové nasazení patří do namespace `edw-sbx` a na hosty z tabulky veřejných adres. Akceptace na telefonu patří do etap 04 až 06.
+- Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. [Helm chart EUDIPLO](../eudiplo/) v repozitáři je připnutý na verzi 11.3.0: gateway, webový klient, NGINX Ingress, cert-manager a SQLite s PVC. Etapa 01 nasadila 11.2.0; etapa 07 release `default` upgradovala na 11.3.0. Nasazení patří do namespace `edw-sbx` a na hosty z tabulky veřejných adres. Akceptace na telefonu patří do etap 04 až 06 a zatím neproběhla.
 - Kontrola přístupů prošla: Kubernetes API, namespace `edw-sbx` (existuje), oprávnění v tomto namespace, IngressClass `nginx`, ClusterIssuer `letsencrypt-issuer`, SSH na cílový server, bootstrap účty PostgreSQL a MariaDB. Doložený běh a rozsah kontroly popisuje [access-check.md](access-check.md).
-- Bootstrap účty `wallet_sandbox_deploy` už existují. Aplikační databáze a aplikační účty služeb zatím založené nejsou.
-- EUDIPLO 11.2.0 je nasazené v namespace `edw-sbx` jako release `default`. Veřejné HTTPS na `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` odpovídá. Ostatní sandboxové služby zatím nasazené nejsou. Chart a values v Gitu samy o sobě nejsou důkazem běžící instance.
+- Bootstrap účty `wallet_sandbox_deploy` existují. Aplikační databáze a aplikační účty služeb založil bootstrap při nasazení. Skutečný stav komponent popisuje [shrnutí nasazení](sandbox/nasazeni-shrnuti.md).
+- EUDIPLO 11.3.0 běží v namespace `edw-sbx` jako release `default`. Veřejné HTTPS na `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` odpovídá. Ostatní sandboxové služby jádra jsou nasazené, včetně registrátoru na `rp-registry.sandbox.walletmap.eu`. Chart a values v Gitu samy o sobě nejsou důkazem běžící instance; důkazem jsou worklogy a přímé HTTPS.
 - Veřejná DNS jména `*.sandbox.walletmap.eu` se překládají na `hamp.r73.info`. EUDIPLO má certifikát pro každý host přes cert-manager a `letsencrypt-issuer`, bez wildcardu. Kontrola přístupů DNS ani TLS sama neověřuje.
 - Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká; infrastruktura ji nenastavuje.
 - Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
-- První build je Android, s připnutým release `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí je v [docs/versions.md](versions.md) podle pravidla nejnovější stabilní, jinak nejnovější vydaná verze; úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Kompatibilita sestavy na cíli zatím ověřená není.
-- Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. Etapa 09 je přeskočená: XML TL a LoTL se nepřidávají a jádro zůstává na podepsaných LoTE. Git etapy 03 připravuje PKI a generátor LoTE; publikace na `trust.sandbox.walletmap.eu` čeká na ruční workflow. EUDIPLO při ověření PID připíná certifikát podepisovatele LoTE k `PIDProviders.jwt`. Testovací EAA používá `PubEAAProviders.jwt` a atestaci peněženky `WalletProviders.jwt`.
+- První build je Android, s připnutým release `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí je v [docs/versions.md](versions.md) podle pravidla nejnovější stabilní, jinak nejnovější vydaná verze; úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Služby na cíli běží na připnutých verzích. Kompatibilita APK na telefonu zatím ověřená není.
+- Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. Etapa 09 je přeskočená: XML TL a LoTL se nepřidávají a jádro zůstává na podepsaných LoTE. Etapa 03 PKI založila a LoTE publikovala na `trust.sandbox.walletmap.eu`. EUDIPLO při ověření PID připíná certifikát podepisovatele LoTE k `PIDProviders.jwt`. Testovací EAA používá `PubEAAProviders.jwt` a atestaci peněženky `WalletProviders.jwt`.
 - Pracujeme se syntetickými osobami, sandboxovou PKI, jednou replikou na službu podle potřeby a vlastními testovacími přístupy. Privátní klíče a přístupové údaje patří do Kubernetes Secrets a do chráněné zálohy.
 - Všechny sandboxové služby se nasazují do Kubernetes namespace `edw-sbx`. Veřejné adresy jsou výhradně pod `*.sandbox.walletmap.eu`.
 - Pravidla práce, včetně Helm, GHCR, secrets, Actions, větví a PR, jsou v [AGENTS.md](../AGENTS.md).
@@ -76,13 +76,13 @@ Cílový postup při nasazení, před Helm instalací služby:
 
 Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Zkouška obnovy v etapě 08 použije stejný bootstrap s `NAMESPACE=edw-sbx-restore` a databázemi `wallet_sandbox_restore_*`. Názvy Secretů zůstanou stejné, protože leží v jiném namespace.
 
-Aplikační databáze a aplikační Kubernetes Secrets zakládá workflow `.github/workflows/app-db-bootstrap.yaml`. Stejný bootstrap běží před Helm instalací služby, která databázi potřebuje. Tato revize workflow na cíl nespouští.
+Aplikační databáze a aplikační Kubernetes Secrets zakládá workflow `.github/workflows/app-db-bootstrap.yaml`. Stejný bootstrap běží před Helm instalací služby, která databázi potřebuje. Provozní databáze Keycloak, PID Issuer, Wallet Provider, registrátor RP a EJBCA už na cíli existují.
 
-Bootstrap účty už jsou založené a kontrola přístupů je ověřila. Další práce na cíli (TLS, instalace služeb, aplikační databáze) půjde jen přes GitHub Actions.
+Bootstrap účty jsou založené a kontrola přístupů je ověřila. Další práce na cíli jde jen přes GitHub Actions.
 
 ## Etapy a závislosti
 
-Příprava přístupu (kontrola přístupů, bootstrap účty, secrets) je hotová a není samostatnou etapou nasazení. Etapa 01 zůstává první nasazovací prací. Další krok je [#1](https://github.com/l-ra/wallet-sandbox/issues/1) a [#2](https://github.com/l-ra/wallet-sandbox/issues/2).
+Příprava přístupu (kontrola přístupů, bootstrap účty, secrets) je hotová a není samostatnou etapou nasazení. Etapy 01 až 08 na cíli doběhly v rozsahu workflow; zbývající mezery jsou v [shrnutí nasazení](sandbox/nasazeni-shrnuti.md). Stav úkolů zůstává v issues [#1](https://github.com/l-ra/wallet-sandbox/issues/1) až [#8](https://github.com/l-ra/wallet-sandbox/issues/8).
 
 Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a buildů lze dělat souběžně. Podrobnosti upravujeme v souborech níže a [stav sledujeme v issues](https://github.com/l-ra/wallet-sandbox/issues).
 
@@ -95,10 +95,10 @@ Závislosti v tabulce určují pořadí akceptace. Přípravu konfigurací a bui
 | [05 Registrátor a bootstrap](sandbox/05-registrator-rp.md) | [#5](https://github.com/l-ra/wallet-sandbox/issues/5) | 04 | Přihlášení PID a registrace vydavatele i EUDIPLO |
 | [06 Ověření PID v EUDIPLO](sandbox/06-overeni-pid.md) | [#6](https://github.com/l-ra/wallet-sandbox/issues/6) | 05 | Registrovaná prezentace mdoc PID přes OpenID4VP |
 | [07 Druhý formát, životní cyklus a EAA](sandbox/07-zivotni-cyklus-a-eaa.md) | [#7](https://github.com/l-ra/wallet-sandbox/issues/7) | 06 | SD-JWT PID, operace s vydanými doklady a vlastní EAA |
-| [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Runbook, předávací test a izolovaná zkouška obnovy; cíl se ověří až po výslovném workflow |
+| [08 Opakovatelné nasazení a předání](sandbox/08-provozni-predani.md) | [#8](https://github.com/l-ra/wallet-sandbox/issues/8) | 07 | Runbook, předávací test a izolovaná zkouška obnovy; obnova doběhla, předávací test na telefonu zatím ne |
 | [09 Volitelná XML TL a LoTL](sandbox/09-xml-lotl.md) | [#9](https://github.com/l-ra/wallet-sandbox/issues/9) | přeskočeno | Etapa se nespouští; jádro zůstává na podepsaných LoTE |
 
-Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) je uzavřené (lokální bootstrap a předání secrets; runbook zůstává v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutá matice verzí v [docs/versions.md](versions.md); kompatibilita na cíli se ověří později).
+Související úkoly mimo tabulku etap: [#14](https://github.com/l-ra/wallet-sandbox/issues/14) je uzavřené (lokální bootstrap a předání secrets; runbook zůstává v `main`) a [#18](https://github.com/l-ra/wallet-sandbox/issues/18) (připnutá matice verzí v [docs/versions.md](versions.md); služby na cíli běží na připnutých verzích, kompatibilita APK na telefonu zatím ověřená není).
 
 ## Podmínka dokončení jádra
 

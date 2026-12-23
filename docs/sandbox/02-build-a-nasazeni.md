@@ -6,7 +6,7 @@ Monorepo umožní z připnutého zdroje zkompilovat a podepsat vlastní APK a se
 
 ## Výchozí stav
 
-Kontrola přístupů prošla. Bootstrap účty existují. Aplikační databáze zatím nejsou. Chart EUDIPLO v `eudiplo/` už je v repozitáři. Charty ostatních služeb, společné values a workflow aplikačních databází jsou v této větvi připravené k review. Na cíl se nenasazovalo. Navržené `applicationId` a názvy podpisových secretů čekají na schválení v PR. Podpis připraví uživatel skriptem `scripts/local-apk-signing-secrets.py` podle [github-secrets.md](../github-secrets.md#podpis-sandboxového-apk). Název APK, verze a telefon zatím určené nejsou.
+Kontrola přístupů prošla. Bootstrap účty existují. Aplikační databáze a Kubernetes Secrets služeb založil `app-db-bootstrap.yaml` a navazující etapy. Charty ostatních služeb jsou v repozitáři a na cíli nasazené. Dřívější běhy `android-apk.yaml` APK sestavily. Po publikaci LoTE a nasazení registrátoru se APK znovu nesestavovalo. Název APK, verze a telefon v [wallet/readme.md](../../wallet/readme.md) zatím určené nejsou. Aktuální stav je v [shrnutí nasazení](nasazeni-shrnuti.md).
 
 ## Práce
 

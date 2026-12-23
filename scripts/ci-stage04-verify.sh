@@ -61,7 +61,17 @@ body=$(curl --silent --show-error --max-time 30 "https://idp.sandbox.walletmap.e
 printf '%s' "$body" | python3 -c 'import json,sys; data=json.load(sys.stdin); assert "challenge_endpoint" in data, "chybi challenge_endpoint"; assert data.get("issuer","").startswith("https://idp.sandbox.walletmap.eu/")'
 printf 'OIDC metadata Keycloaku obsahují challenge_endpoint.\n'
 
-issuer=$(curl --silent --show-error --max-time 30 "https://pid.sandbox.walletmap.eu/.well-known/openid-credential-issuer")
-printf '%s' "$issuer" | python3 -c 'import json,sys; data=json.load(sys.stdin); assert data.get("credential_issuer")=="https://pid.sandbox.walletmap.eu"'
+issuer=$(curl --silent --show-error --max-time 30 -H 'Accept: application/json' "https://pid.sandbox.walletmap.eu/.well-known/openid-credential-issuer")
+printf '%s' "$issuer" | python3 -c '
+import base64, json, sys
+raw = sys.stdin.read().strip()
+if raw.startswith("{"):
+    data = json.loads(raw)
+else:
+    payload = raw.split(".")[1]
+    payload += "=" * (-len(payload) % 4)
+    data = json.loads(base64.urlsafe_b64decode(payload))
+assert data.get("credential_issuer") == "https://pid.sandbox.walletmap.eu"
+'
 printf 'Metadata PID Issueru uvádějí sandboxové issuer ID.\n'
 printf 'Veřejné HTTPS etapy 04 je ověřené.\n'

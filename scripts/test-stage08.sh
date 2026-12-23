@@ -70,9 +70,11 @@ dest.mkdir()
 (dest / "index.html").chmod(0o444)
 (src / "secrets").mkdir()
 (src / "secrets" / "server.storepasswd").write_text("new-store")
+(src / "secrets" / "server.keystore").write_text("new-keystore")
 (dest / "secrets").mkdir()
 (dest / "secrets" / "server.storepasswd").write_text("old-store")
 (dest / "secrets" / "server.storepasswd").chmod(0o400)
+(dest / "secrets" / "server.keystore").write_text("old-keystore")
 archive = workdir / "data.tar"
 subprocess.check_call(["tar", "-C", str(src), "-cf", str(archive), "."])
 restored = subprocess.run(["sh", "-c", mod.VOLUME_RESTORE_SCRIPT, "sh", str(dest)], input=archive.read_bytes(), capture_output=True)
@@ -81,6 +83,29 @@ assert (dest / "service.db").read_bytes() == b"sqlite"
 assert (dest / "uploads" / "a.txt").read_text() == "x"
 assert (dest / "lote.jwt").read_text() == "jwt"
 assert (dest / "secrets" / "server.storepasswd").read_text() == "new-store"
+assert (dest / "secrets" / "server.keystore").read_text() == "new-keystore"
+lote_src = workdir / "lote-src"
+lote_src.mkdir()
+stamp = lote_src / "..2026_12_22_21_02_59.3223962285"
+stamp.mkdir()
+(stamp / "PIDProviders.jwt").write_text("pid")
+(stamp / "PubEAAProviders.jwt").write_text("eaa")
+(lote_src / "..data").symlink_to(stamp.name)
+(lote_src / "PIDProviders.jwt").symlink_to("..data/PIDProviders.jwt")
+(lote_src / "PubEAAProviders.jwt").symlink_to("..data/PubEAAProviders.jwt")
+lote_archive = workdir / "lote.tar"
+subprocess.check_call(["tar", "-C", str(lote_src), "-cf", str(lote_archive), "."])
+lote_dest = workdir / "lote-dest"
+lote_dest.mkdir()
+lote_restored = subprocess.run(
+    ["sh", "-c", mod.VOLUME_RESTORE_SCRIPT, "sh", str(lote_dest)],
+    input=lote_archive.read_bytes(),
+    capture_output=True,
+)
+assert lote_restored.returncode == 0, lote_restored.stderr
+assert (lote_dest / "PIDProviders.jwt").read_text() == "pid"
+assert (lote_dest / "PubEAAProviders.jwt").read_text() == "eaa"
+assert (lote_dest / "PIDProviders.jwt").is_symlink()
 assert not (dest / ".wallet-sandbox-restore").exists()
 import os
 if not os.access(dest / "index.html", os.W_OK):

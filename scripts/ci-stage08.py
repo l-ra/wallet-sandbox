@@ -39,9 +39,12 @@ VOLUMES = (
 VOLUME_RESTORE_SCRIPT = (
     "set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; "
     'rm -rf "$tmp"; mkdir "$tmp"; tar -C "$tmp" -xf -; '
-    "copy_item() { "
+    "copy_item() ( "
     'src=$1; dst=$2; '
-    'if [ -d "$src" ]; then '
+    'if [ -L "$src" ]; then '
+    'if [ -e "$dst" ] || [ -L "$dst" ]; then rm -f "$dst" 2>/dev/null || return 0; fi; '
+    'ln -s "$(readlink "$src")" "$dst"; '
+    'elif [ -d "$src" ]; then '
     'mkdir -p "$dst"; '
     'for child in "$src"/.[!.]* "$src"/..?* "$src"/*; do '
     'if [ ! -e "$child" ] && [ ! -L "$child" ]; then continue; fi; '
@@ -51,7 +54,7 @@ VOLUME_RESTORE_SCRIPT = (
     'if [ -e "$dst" ] && [ ! -w "$dst" ]; then rm -f "$dst" 2>/dev/null || return 0; fi; '
     'cp "$src" "$dst"; '
     "fi; "
-    "}; "
+    "); "
     'for item in "$tmp"/.[!.]* "$tmp"/..?* "$tmp"/*; do '
     'if [ ! -e "$item" ] && [ ! -L "$item" ]; then continue; fi; '
     'copy_item "$item" "$dest/${item##*/}"; '

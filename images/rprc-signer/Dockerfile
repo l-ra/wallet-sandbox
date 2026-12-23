@@ -1,4 +1,4 @@
-FROM maven:3.8.5-eclipse-temurin-17 AS java_builder
+FROM --platform=$BUILDPLATFORM maven:3.8.5-eclipse-temurin-17 AS java_builder
 ARG COMMIT=c0ab35cd21b59fe93567ed450e4582eb0918ed40
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/* \

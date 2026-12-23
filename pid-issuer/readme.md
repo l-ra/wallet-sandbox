@@ -6,7 +6,7 @@ Veřejný host je `pid.sandbox.walletmap.eu` s vlastním TLS secretem `pid-sandb
 
 Veřejné issuer ID je `https://pid.sandbox.walletmap.eu`. Keystore patří do Secretu `pid-issuer-keys`, hesla a klientské údaje do `pid-issuer-env`. Schéma je v `schema/V1.sql`. Demo keystore z upstream compose do Gitu nepatří.
 
-Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-pid-issuer:v0.11.3` podle [docs/versions.md](../docs/versions.md).
+Připnutá verze zůstává `v0.11.3` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/pid-issuer:v0.11.3` z téhož zdroje pro `linux/amd64` a `linux/arm64`.
 
 Lokální kontrola bez clusteru:
 

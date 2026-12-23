@@ -3,3 +3,4 @@ Verze PID Issuer v0.11.3 zapsána jako připnutá matice docs/versions.md; cíl 
 Bootstrap přístupový certifikát PID Issueru je v mapě PKI etapy 03; služba se nenasazovala.
 Doplněno schéma V1, keystore mount a napojení na Keycloak, Trust Validator a stavové seznamy; služba se nenasazovala.
 Etapa 07 používá už zapnuté SD-JWT PID s vct urn:eudi:pid:1; služba se nenasazovala.
+Chart pid-issuer přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/pid-issuer:v0.11.3 ze stejného připnutého zdroje, protože oficiální image je jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Lokální kontrola multiplatformní publikace GHCR bez sestavení image a bez clusteru.
+set -euo pipefail
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+repo_root=$(git rev-parse --show-toplevel)
+cd -- "$repo_root"
+
+workflow=".github/workflows/ghcr-publish.yaml"
+grep -q 'linux/amd64,linux/arm64' "$workflow" || fail 'Workflow ghcr-publish nestaví linux/amd64 a linux/arm64.'
+grep -q 'docker/setup-qemu-action' "$workflow" || fail 'Workflow ghcr-publish nepřipravuje QEMU.'
+grep -q 'docker/setup-buildx-action' "$workflow" || fail 'Workflow ghcr-publish nepřipravuje Buildx.'
+grep -q 'docker buildx build' "$workflow" || fail 'Workflow ghcr-publish nepoužívá docker buildx build.'
+
+images=(
+  keycloak-abca
+  rp-registrar
+  rprc-signer
+  trust-validator
+  pid-issuer
+  wallet-provider
+  rp-verifier
+)
+
+for image in "${images[@]}"; do
+  [[ -f "images/${image}/Dockerfile" ]] || fail "Chybí Dockerfile images/${image}/Dockerfile."
+  grep -q "$image)" "$workflow" || fail "Workflow ghcr-publish nezná image ${image}."
+done
+
+grep -q 'maven:3.9-eclipse-temurin-17-alpine' images/keycloak-abca/Dockerfile && fail 'Keycloak ABCA stále používá amd64 builder maven alpine.'
+grep -q 'FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 ' images/keycloak-abca/Dockerfile || fail 'Keycloak ABCA nemá multiplatformní Maven builder.'
+grep -q 'FROM --platform=$BUILDPLATFORM maven:3.8.5-eclipse-temurin-17 ' images/rprc-signer/Dockerfile || fail 'RC signer nemá builder na BUILDPLATFORM.'
+
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/trust-validator' trust-validator/values.yaml || fail 'Chart trust-validator neukazuje na sandboxový image.'
+grep -q 'tag: "v0.1.0"' trust-validator/values.yaml || fail 'Chart trust-validator změnil připnutou verzi.'
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/pid-issuer' pid-issuer/values.yaml || fail 'Chart pid-issuer neukazuje na sandboxový image.'
+grep -q 'tag: "v0.11.3"' pid-issuer/values.yaml || fail 'Chart pid-issuer změnil připnutou verzi.'
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/wallet-provider' wallet-provider/values.yaml || fail 'Chart wallet-provider neukazuje na sandboxový image.'
+grep -q 'tag: "v0.2.2"' wallet-provider/values.yaml || fail 'Chart wallet-provider změnil připnutou verzi.'
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rp-verifier' rp-verifier/values.yaml || fail 'Chart rp-verifier neukazuje na sandboxový image.'
+grep -q 'tag: "v0.12.3"' rp-verifier/values.yaml || fail 'Chart rp-verifier změnil připnutou verzi.'
+
+printf 'Kontrola multiplatformní publikace GHCR prošla.\n'

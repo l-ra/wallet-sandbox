@@ -1,4 +1,4 @@
-FROM maven:3.9-eclipse-temurin-17-alpine AS downloader
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS downloader
 ARG VERSION=0.2.3
 RUN mvn dependency:get \
       -DremoteRepositories=https://repo.maven.apache.org/maven2/ \

@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/eu-digital-identity-wallet/eudi-srv-verifier-endpoint
+  repository: ghcr.io/l-ra/wallet-sandbox/rp-verifier
   tag: "v0.12.3"
 
 service:

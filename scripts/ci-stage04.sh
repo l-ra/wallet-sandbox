@@ -67,6 +67,16 @@ helm upgrade --install pid-issuer pid-issuer --namespace "$namespace" \
   --set-string "database.host=${POSTGRES_HOST}" \
   --set-string "database.port=${POSTGRES_PORT}"
 
-rollout_or_diagnose wallet-provider 5m
-rollout_or_diagnose pid-issuer 5m
+failed=0
+if ! kubectl -n "$namespace" rollout status deployment/wallet-provider --timeout=5m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/wallet-provider || true
+  failed=1
+fi
+if ! kubectl -n "$namespace" rollout status deployment/pid-issuer --timeout=5m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/pid-issuer || true
+  failed=1
+fi
+if [[ $failed -ne 0 ]]; then
+  fail 'Rollout Wallet Provideru nebo PID Issueru selhal. Stav a ne-tajné logy jsou výše.'
+fi
 printf 'Služby etapy 04 jsou nasazené. Tajné hodnoty se nevypisují.\n'

@@ -35,3 +35,5 @@ Z main 635ff82 etapa 05 doběhla: TSA, EJBCA, RC signer i verifier Ready, GET /a
 Konfigurace EAA přesune vct na kořen podle EUDIPLO 11.3.0. Cíl se z této revize ještě neměnil.
 Z main 96ad54a etapa 07 založila sandbox-membership a přeskočila SD-JWT, issuance i eaa-membership, protože chybí registrační JWT a přístupový klíč. Veřejné eudiplo-api /health a pid metadata vrátily 200. Etapa 08 zálohovala 25 Opaque Secretů a skončila při dumpu PostgreSQL, protože binární kubectl stdin dostal text. Restore namespace se nezakládal. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
 Etapa 08 předá binární kubectl stdin jako bajty. Cíl se z této revize ještě neměnil.
+Z main f4a8a5e etapa 08 zálohovala Secrets, pět dumpů a svazky EUDIPLO, status-list, trust a EJBCA. Archiv je na cílovém serveru. Restore Secrets a PostgreSQL databáze se obnovily. Obnova MariaDB skončila, protože dump EJBCA není UTF-8. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
+Etapa 08 obnoví dumpy jako bajty. Cíl se z této revize ještě neměnil.

@@ -18,6 +18,7 @@ python3 scripts/test-app-db-bootstrap.py
 python3 -m py_compile scripts/ci-bootstrap-app-db.py scripts/ci-stage08.py
 python3 - <<'PY'
 import importlib.util
+from pathlib import Path
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("ci_stage08", "scripts/ci-stage08.py")
@@ -35,6 +36,10 @@ with patch.object(mod.subprocess, "run", return_value=Result()) as run:
     assert kwargs["input"] == b"secret\n"
     assert kwargs["text"] is False
 print("Binární kubectl stdin se předá jako bajty.")
+source = Path("scripts/ci-stage08.py").read_text()
+assert "source.read_bytes()" in source
+assert "source.read_text()" not in source.split("def restore_postgres", 1)[1].split("def backup", 1)[0]
+print("Obnova databází čte dump jako bajty.")
 PY
 bash -n scripts/ci-stage08.sh
 bash -n scripts/test-stage08.sh

@@ -170,7 +170,7 @@ def restore_postgres(pod: str, username: str, password: str, database: str, sour
         username,
         database,
     ]
-    result = kubectl(command, stdin=password + "\n" + source.read_text(), binary=False)
+    result = kubectl(command, stdin=password.encode() + b"\n" + source.read_bytes(), binary=True)
     if result.returncode:
         raise RuntimeError(f"Obnova PostgreSQL {database} selhala; tajný výstup byl potlačen.")
 
@@ -192,7 +192,7 @@ def restore_mariadb(pod: str, username: str, password: str, database: str, sourc
         username,
         database,
     ]
-    result = kubectl(command, stdin=password + "\n" + source.read_text(), binary=False)
+    result = kubectl(command, stdin=password.encode() + b"\n" + source.read_bytes(), binary=True)
     if result.returncode:
         raise RuntimeError(f"Obnova MariaDB {database} selhala; tajný výstup byl potlačen.")
 

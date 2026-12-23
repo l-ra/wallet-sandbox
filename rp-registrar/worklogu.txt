@@ -5,3 +5,4 @@ Dockerfile image registrátoru už nestaví na Debian bullseye; sestavení a GHC
 Publikace registrátoru RP má být multiplatformní linux/amd64 a linux/arm64 při stejném tagu v0.2.2. Image se v této revizi ještě znovu nepublikoval a cíl se neměnil.
 Z main 4c2f85c etapa 05 založila Secrets, ale inicializace schématu registrátoru selhala. Dump na konci obnovoval session proměnné z neuložených @OLD hodnot a MariaDB příkaz odmítla. Schéma teď tyto řádky nemá. Služba se v této revizi ještě nenasadila. Tajné hodnoty se nevypsaly.
 Z main 67a4e18 etapa 05 schéma registrátoru znovu použila. Registrátor se nenasadil, protože chybí klientský P12 z EJBCA a běh skončil na RC signeru. Tajné hodnoty se nevypsaly.
+Připravené ruční workflow ejbca-registrar-p12.yaml zapíše Secrets rp-registrar-ejbca a rp-registrar-env. Registrátor se tímto workflow nenasazuje. Workflow se v této revizi nespouštělo a cíl se neměnil. Tajné hodnoty se nevypsaly.

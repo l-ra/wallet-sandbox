@@ -20,6 +20,10 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-stage05.sh` | V Actions nasadí služby etapy 05 včetně interní TSA; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. Při selhání rolloutu vypíše stav a ne-tajné logy. |
 | `ci-stage05.py` | V Actions připraví Secrets, TSA materiál z existujícího kořene a schéma etapy 05; tajné hodnoty nevypisuje. |
 | `ci-stage05-verify.sh` | Po nasazení etapy 05 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
+| `test-ejbca-registrar-p12.sh` | Lokálně ověří skripty a workflow klientského P12 bez clusteru a bez výpisu tajných hodnot. |
+| `ci-ejbca-registrar-p12.sh` | V Actions přes `kubectl exec` v Ready podu EJBCA vydá klientský P12 a zapíše Secrets registrátoru; registrátor nenasazuje. |
+| `ci-ejbca-registrar-p12.py` | Připraví hesla a zapíše Secrets `rp-registrar-ejbca` a `rp-registrar-env`; tajné hodnoty nevypisuje. |
+| `ci-ejbca-registrar-p12-pod.sh` | Uvnitř podu EJBCA zapne REST, založí CA a profily WRPAC a případně vydá P12; výstup CLI neloguje. |
 | `test-stage06.sh` | Lokálně ověří šablony EUDIPLO a převod PKCS#12 etapy 06 bez clusteru a bez výpisu tajných hodnot. |
 | `eudiplo-p12-to-import.py` | Převede PKCS#12 na `keyPem` a `crt` pro import do EUDIPLO; tajné hodnoty nevypisuje. |
 | `ci-stage06.sh` | V Actions připraví konfiguraci tenantu `sandbox` pro ověření mdoc PID; cluster mění jen s kubeconfigem. |

@@ -70,4 +70,5 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 - Kontrola přístupů: `.github/workflows/access-check.yaml`. Ověřuje dosažitelnost a oprávnění včetně bootstrapových databázových účtů. Databázové účty ověří přes `kubectl exec` v podu pojmenovaného StatefulSetu. Tajné hodnoty nevypisuje a služby nenasazuje.
 - Sestavení Android APK: `.github/workflows/android-apk.yaml`, spouštěné ručně (`workflow_dispatch`).
 - Instalace nebo upgrade služby: `.github/workflows/helm-install.yaml`, spouštěné ručně (`workflow_dispatch`). Bez `KUBECONFIG` se cluster nemění.
+- Klientský P12 registrátoru: `.github/workflows/ejbca-registrar-p12.yaml`, spouštěné ručně (`workflow_dispatch`). Zapne REST, založí CA a profily WRPAC a zapíše Secrets `rp-registrar-ejbca` a `rp-registrar-env`. Registrátor nenasazuje. Bez `KUBECONFIG` se cluster nemění.
 - Agent workflow na cíl sám nespouští, pokud o to uživatel výslovně nepožádá. I pak jde o Actions, ne o příkazy z relace agenta.

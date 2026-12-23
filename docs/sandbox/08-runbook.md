@@ -22,10 +22,11 @@ Všechny provozní releasy patří do namespace `edw-sbx`.
 4. Pokud se změnil MariaDB grant deploy účtu, nejdřív `db-deploy-bootstrap.yaml`. Potom `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
 5. `stage-04.yaml` nasadí Trust Validator, Status List, Keycloak, Wallet Provider a PID Issuer, importuje realm a syntetické osoby.
 6. `stage-05.yaml` nasadí interní TSA, EJBCA, RC signer a verifier. Registrátor až po klientském P12 z EJBCA. TSA nemá veřejný Ingress; RC signer ji volá jako `http://sandbox-tsa:3161`.
-7. Operátor v registrátoru zaregistruje PID Issuer a EUDIPLO. PKCS#12 a registrační JWT patří do Secretu `eudiplo-rp-registration`.
-8. `stage-06.yaml` importuje přístupový klíč a DCQL pro mdoc PID.
-9. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.
-10. `android-apk.yaml` sestaví APK. Podepsané release vyžaduje podpisové GitHub secrets.
+7. `ejbca-registrar-p12.yaml` v podu EJBCA zapne REST, založí CA `PID Issuer CA - CZ 02` a profily `WRPAC` a zapíše Secrets `rp-registrar-ejbca` a `rp-registrar-env`. Registrátor nenasazuje. Potom znovu `stage-05.yaml`.
+8. Operátor v registrátoru zaregistruje PID Issuer a EUDIPLO. PKCS#12 a registrační JWT patří do Secretu `eudiplo-rp-registration`.
+9. `stage-06.yaml` importuje přístupový klíč a DCQL pro mdoc PID.
+10. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.
+11. `android-apk.yaml` sestaví APK. Podepsané release vyžaduje podpisové GitHub secrets.
 
 Bez `KUBECONFIG` workflow cluster nemění. Tuto revizi na cíl nespouštějte, dokud o to uživatel výslovně nepožádá.
 

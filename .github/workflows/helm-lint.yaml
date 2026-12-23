@@ -51,6 +51,9 @@ jobs:
       - name: Test etapy 05
         run: bash scripts/test-stage05.sh
 
+      - name: Test klientského P12 registrátoru
+        run: bash scripts/test-ejbca-registrar-p12.sh
+
       - name: Test etapy 06
         run: bash scripts/test-stage06.sh
 

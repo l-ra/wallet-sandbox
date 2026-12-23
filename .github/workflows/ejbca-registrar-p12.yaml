@@ -1,0 +1,40 @@
+name: Klientský P12 registrátoru RP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lokální kontrola P12 automatizace
+        run: bash scripts/test-ejbca-registrar-p12.sh
+
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+
+      - name: Vydat klientský P12 a zapsat Secrets
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          NAMESPACE: edw-sbx
+        run: bash scripts/ci-ejbca-registrar-p12.sh
+
+      - name: Bez KUBECONFIG se cluster nemění
+        if: steps.kube.outputs.ready != 'true'
+        run: printf 'Vydání klientského P12 přeskočeno, protože GitHub secret KUBECONFIG není nastavený.\n'

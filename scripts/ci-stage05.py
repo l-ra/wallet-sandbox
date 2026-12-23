@@ -421,10 +421,18 @@ def main() -> int:
         apply_schema()
         return 0
     if command == "registrar-ready":
-        if secret_exists("rp-registrar-ejbca") and secret_exists("rp-registrar-env"):
+        ejbca_keys = ("client.p12", "management-ca.pem")
+        env_keys = ("CLIENTP12_ARCHIVE_PASSWORD", "EJBCA_USERNAME", "EJBCA_PASSWORD")
+        ejbca_ok = secret_exists("rp-registrar-ejbca") and all(
+            secret_bytes("rp-registrar-ejbca").get(key) for key in ejbca_keys
+        )
+        env_ok = secret_exists("rp-registrar-env") and all(
+            secret_bytes("rp-registrar-env").get(key) for key in env_keys
+        )
+        if ejbca_ok and env_ok:
             print("Klientský materiál EJBCA pro registrátor je v clusteru.")
             return 0
-        print("Chybí Secret rp-registrar-ejbca nebo rp-registrar-env. Registrátor se nenasadí, dokud EJBCA nevydá klientský P12.")
+        print("Chybí úplné Secrets rp-registrar-ejbca nebo rp-registrar-env. Registrátor se nenasadí, dokud EJBCA nevydá klientský P12.")
         return 2
     fail("Použití: ci-stage05.py prepare-secrets|schema|registrar-ready")
     return 1

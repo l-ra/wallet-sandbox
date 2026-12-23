@@ -4,7 +4,7 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 Veřejný host je `wallet-provider.sandbox.walletmap.eu` s vlastním TLS secretem `wallet-provider-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká. Databáze `wallet_sandbox_wallet_provider` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `wallet-provider-db`.
 
-Veřejná adresa je `https://wallet-provider.sandbox.walletmap.eu`. Podpisový keystore patří do Secretu `wallet-provider-keys`, hesla do `wallet-provider-env`. Klientské ID je `eudiw-abca`. Schéma je v `schema/V1.sql`.
+Veřejná adresa je `https://wallet-provider.sandbox.walletmap.eu`. Podpisový keystore patří do Secretu `wallet-provider-keys`, hesla do `wallet-provider-env`. Klientské ID je `eudiw-abca`. Schéma je v `schema/V1.sql` a jde ho použít opakovaně.
 
 Wallet Provider `v0.2.2` načítá konfiguraci přes Hoplite jen z prostředí. Povinné jsou `WALLETINSTANCEATTESTATION_WALLETNAME`, `WALLETINSTANCEATTESTATION_WALLETVERSION`, `WALLETINSTANCEATTESTATION_WALLETSOLUTIONCERTIFICATIONINFORMATION` a `KEYATTESTATION_CERTIFICATION`. Chart je nastaví na sandboxové hodnoty; certifikace klíčového úložiště odkazuje na veřejnou adresu Wallet Provideru.
 

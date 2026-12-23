@@ -393,6 +393,17 @@ def apply_schema(database: str, secret: str, sql_path: Path) -> None:
         text=True,
     )
     if result.returncode:
+        detail = (result.stderr or result.stdout or "").strip().splitlines()
+        safe = []
+        for line in detail[-8:]:
+            lowered = line.lower()
+            if any(token in lowered for token in ("password", "passwd", "secret", "pgpassword")):
+                continue
+            safe.append(line)
+        if safe:
+            print("Chyba SQL schématu bez tajných hodnot:", file=sys.stderr)
+            for line in safe:
+                print(line, file=sys.stderr)
         fail(f"Inicializace schématu {database} selhala. Tajné hodnoty se nevypisují.")
     print(f"Schéma databáze {database} je připravené.")
 

@@ -68,16 +68,24 @@ Postup následného zakládání databází a rolí popisuje [plán](plan.md#dat
 `CREATEROLE` je silné oprávnění, nikoliv izolace pouze na sandboxové názvy.
 
 MariaDB: globální `CREATE USER` bez globálního `GRANT OPTION`. Databázová privilegia
-s `GRANT OPTION` pouze pro názvy s doslovným prefixem `wallet_sandbox_`. Zahrnují
-`CREATE` pro nové databáze a aplikační DDL/DML, nikoliv globální `SUPER`. Všechny
-budoucí databáze sandboxu proto musí tento prefix používat. `CREATE USER` je
-nevyhnutelně globální oprávnění. Účty aplikací nemají dostávat `GRANT OPTION`.
+s `GRANT OPTION` jsou na vzor `wallet_sandbox_%`. MariaDB v názvu databázového
+grantu bere `_` jako zástupný znak jednoho znaku. Escapovaný zápis
+`wallet\_sandbox\_%` se uloží, ale `GRANT` na skutečné databáze `wallet_sandbox_*`
+skončí chybou 1044. Zahrnují `CREATE` pro nové databáze a aplikační DDL/DML,
+nikoliv globální `SUPER`. Všechny budoucí databáze sandboxu proto musí používat
+prefix `wallet_sandbox_`. `CREATE USER` je nevyhnutelně globální oprávnění.
+Účty aplikací nemají dostávat `GRANT OPTION`.
 
 Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript existujícímu
-účtu nastaví heslo ze stejného secretu a doplní oprávnění. Neodstraňuje dřívější
-granty ani členství v rolích; existující účty proto musí před prvním použitím
-zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými nebezpečnými
-atributy. Nejde o univerzální nástroj pro odebírání starých oprávnění.
+účtu nastaví heslo ze stejného secretu a doplní oprávnění. Starší MariaDB grant
+s escapovaným vzorem `wallet\_sandbox\_%` odstraní, pokud existuje. Jiné dřívější
+granty ani členství v rolích neodstraňuje; existující účty proto musí před prvním
+použitím zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými
+nebezpečnými atributy. Nejde o univerzální nástroj pro odebírání starých oprávnění.
+
+Po změně MariaDB grantu je potřeba znovu spustit bootstrap deploy účtů
+(`db-deploy-bootstrap.yaml` nebo schválený lokální bootstrap) dřív, než poběží
+aplikační bootstrap databází. Samotná změna v Gitu grant na serveru nesrovná.
 
 MariaDB účet se vždy srovná na hostitele `%`. Kontrola přístupů i bootstrap se
 z podu připojují přes TCP na `127.0.0.1`, proto účet s omezenou maskou, například

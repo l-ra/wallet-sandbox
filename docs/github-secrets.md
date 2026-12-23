@@ -123,7 +123,7 @@ GitHub secrets drží jen údaje pro připojení a bootstrapové účty, které 
 | `POSTGRES_BOOTSTRAP_PASSWORD` | Heslo bootstrapového účtu PostgreSQL. |
 | `MARIADB_HOST` | Host MariaDB dostupný z clusteru. |
 | `MARIADB_PORT` | Port MariaDB. |
-| `MARIADB_BOOTSTRAP_USER` | Bootstrapový účet MariaDB `wallet_sandbox_deploy` s hostitelem `%`. Má globální `CREATE USER` bez globálního `GRANT OPTION`. Databázová privilegia s `GRANT OPTION` jen pro názvy s prefixem `wallet_sandbox_`. Privilegium `SUPER` není potřeba. Podrobnosti jsou v [database-bootstrap.md](database-bootstrap.md). |
+| `MARIADB_BOOTSTRAP_USER` | Bootstrapový účet MariaDB `wallet_sandbox_deploy` s hostitelem `%`. Má globální `CREATE USER` bez globálního `GRANT OPTION`. Databázová privilegia s `GRANT OPTION` má na vzor `wallet_sandbox_%`. Privilegium `SUPER` není potřeba. Podrobnosti jsou v [database-bootstrap.md](database-bootstrap.md). |
 | `MARIADB_BOOTSTRAP_PASSWORD` | Heslo bootstrapového účtu MariaDB. |
 
 Dřívější názvy `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MARIADB_USER` a `MARIADB_PASSWORD` se už nepoužívají.

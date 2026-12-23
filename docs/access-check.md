@@ -16,7 +16,7 @@ Databáze už na clusteru běží. Správa a ověření bootstrapových účtů 
 - Kontrola vypíše stav Helm release `default` v `edw-sbx` a adresu Ingress `eudiplo`, pokud existují. Služby při tom nenasazuje a tajné hodnoty nevypisuje.
 - SSH na cílový server s dodaným klíčem uspěje.
 - V namespace `POSTGRES_NAMESPACE` se najde Ready pod StatefulSetu `POSTGRES_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet PostgreSQL přihlásí v tomto podu a má `LOGIN`, `CREATEDB` a `CREATEROLE`, bez `SUPERUSER`, `REPLICATION` a `BYPASSRLS`.
-- V namespace `MARIADB_NAMESPACE` se najde Ready pod StatefulSetu `MARIADB_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet MariaDB přihlásí v tomto podu přes TCP `127.0.0.1`. Účet musí mít hostitele `%`, `CREATE USER`, `CREATE` pro sandboxové databáze a `GRANT OPTION`, bez `SUPER`. Účet omezený na jinou masku se z localhostu nepřihlásí.
+- V namespace `MARIADB_NAMESPACE` se najde Ready pod StatefulSetu `MARIADB_STATEFULSET`. Přes `kubectl exec` se bootstrapový účet MariaDB přihlásí v tomto podu přes TCP `127.0.0.1`. Účet musí mít hostitele `%`, `CREATE USER`, `CREATE` a `GRANT OPTION` na `wallet_sandbox_%`, bez `SUPER`. Escapovaný grant `wallet\_sandbox\_%` kontrola rozpozná, protože `GRANT` na databáze `wallet_sandbox_*` pak skončí chybou 1044. Účet omezený na jinou masku se z localhostu nepřihlásí. Na pull requestu se nesoulad grantu vypíše jako `WARN` a běh neselže, protože grant na cíli lze srovnat až po merge. Na `main` a při ručním `workflow_dispatch` stejný nesoulad kontrolu ukončí.
 
 Výběr podu provádí `scripts/resolve-statefulset-pod.py`. Čte jen metadata StatefulSetu a jeho podů. Když je Ready právě jeden pod, použije se ten. Když je Ready více podů, použije se `{StatefulSet}-0`, pokud je Ready. Jinak kontrola skončí chybou.
 
@@ -28,7 +28,7 @@ Kontrola nezakládá namespace `edw-sbx`, kontrolní Secret ani klientské pody.
 
 ## Spuštění
 
-Ručně: workflow `Access check` (`workflow_dispatch`) z připnuté revize. Na pull requestu běží stejná kontrola. Agent workflow spouští jen na výslovný pokyn; i pak jde o Actions.
+Ručně: workflow `Access check` (`workflow_dispatch`) z připnuté revize. Na pull requestu běží stejná kontrola, ale nesoulad MariaDB grantu jen vypíše. Po merge do `main` kontrola běží znovu a nesoulad grantu ji ukončí, dokud se grant znovu neaplikuje. Agent workflow spouští jen na výslovný pokyn; i pak jde o Actions.
 
 Lokálně bez clusteru:
 

@@ -13,4 +13,4 @@ COPY --from=downloader /tmp/abca-keycloak-ext-*.jar /opt/keycloak/providers/abca
 USER root
 RUN chmod 644 /opt/keycloak/providers/abca-keycloak-ext.jar
 USER keycloak
-RUN /opt/keycloak/bin/kc.sh build
+RUN /opt/keycloak/bin/kc.sh build --health-enabled=true

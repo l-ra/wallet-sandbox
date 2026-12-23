@@ -85,6 +85,11 @@ rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm.json' <<<"$rendered"
 grep -q -- '--import-realm' <<<"$rendered"
 grep -q 'dpop,passkeys' <<<"$rendered"
+grep -q 'path: /health/started' <<<"$rendered"
+grep -q 'path: /health/live' <<<"$rendered"
+grep -q 'path: /health/ready' <<<"$rendered"
+grep -q 'memory: 1Gi' <<<"$rendered"
+grep -q -- '--health-enabled=true' images/keycloak-abca/Dockerfile
 
 mkdir -p "$HOME/.cache"
 work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage04.XXXXXX")

@@ -43,12 +43,18 @@ helm upgrade --install status-list status-list --namespace "$namespace"
 helm upgrade --install keycloak keycloak --namespace "$namespace" \
   --set-string "database.host=${POSTGRES_HOST}" \
   --set-string "database.port=${POSTGRES_PORT}"
-if ! kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m; then
-  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/trust-validator || true
-  fail 'Rollout Trust Validatoru selhal. Stav a ne-tajné logy jsou výše.'
-fi
-kubectl -n "$namespace" rollout status deployment/status-list --timeout=5m
-kubectl -n "$namespace" rollout status deployment/keycloak --timeout=8m
+rollout_or_diagnose() {
+  local deploy=$1
+  local timeout=$2
+  if ! kubectl -n "$namespace" rollout status "deployment/${deploy}" --timeout="$timeout"; then
+    bash scripts/ci-rollout-diagnose.sh "$namespace" "deployment/${deploy}" || true
+    fail "Rollout ${deploy} selhal. Stav a ne-tajné logy jsou výše."
+  fi
+}
+
+rollout_or_diagnose trust-validator 5m
+rollout_or_diagnose status-list 5m
+rollout_or_diagnose keycloak 10m
 kubectl -n "$namespace" wait --for=condition=Ready certificate/idp-sandbox-tls --timeout=10m || true
 
 python3 scripts/ci-stage04.py realm
@@ -61,6 +67,6 @@ helm upgrade --install pid-issuer pid-issuer --namespace "$namespace" \
   --set-string "database.host=${POSTGRES_HOST}" \
   --set-string "database.port=${POSTGRES_PORT}"
 
-kubectl -n "$namespace" rollout status deployment/wallet-provider --timeout=5m
-kubectl -n "$namespace" rollout status deployment/pid-issuer --timeout=5m
+rollout_or_diagnose wallet-provider 5m
+rollout_or_diagnose pid-issuer 5m
 printf 'Služby etapy 04 jsou nasazené. Tajné hodnoty se nevypisují.\n'

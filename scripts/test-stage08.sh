@@ -42,7 +42,11 @@ assert "source.read_text()" not in source.split("def restore_postgres", 1)[1].sp
 print("Obnova databází čte dump jako bajty.")
 assert "--clean --if-exists" in source
 print("Dump PostgreSQL je opakovatelný přes --clean --if-exists.")
+assert "mktemp -d" in source
+assert "lost+found" in source
+print("Obnova svazku rozbalí archiv mimo přípojný bod.")
 PY
+grep -q 'status-list-config' scripts/ci-stage08.sh
 bash -n scripts/ci-stage08.sh
 bash -n scripts/test-stage08.sh
 

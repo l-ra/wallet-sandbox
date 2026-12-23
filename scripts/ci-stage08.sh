@@ -82,7 +82,7 @@ fi
 if have_secret trust-validator-truststore; then
   helm_restore trust-validator trust-validator
 fi
-if have_secret status-list-env && have_secret status-list-keys; then
+if have_secret status-list-config && have_secret status-list-keys; then
   helm_restore status-list status-list --set ingress.enabled=false
 fi
 helm_restore trust trust --set ingress.enabled=false

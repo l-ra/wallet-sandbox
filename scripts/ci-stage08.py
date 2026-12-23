@@ -277,7 +277,23 @@ def backup() -> None:
             print(f"Pod {app} v {OPERATIONAL_NAMESPACE} není; záloha svazku se přeskočí.")
             continue
         tar = kubectl(
-            ["-n", OPERATIONAL_NAMESPACE, "exec", pod.stdout.strip(), "-c", container, "--", "tar", "-C", mount, "-cf", "-", "."],
+            [
+                "-n",
+                OPERATIONAL_NAMESPACE,
+                "exec",
+                pod.stdout.strip(),
+                "-c",
+                container,
+                "--",
+                "tar",
+                "-C",
+                mount,
+                "--exclude=lost+found",
+                "--exclude=./lost+found",
+                "-cf",
+                "-",
+                ".",
+            ],
             binary=True,
         )
         if tar.returncode:
@@ -373,17 +389,17 @@ def restore_volumes() -> None:
                 "-c",
                 container,
                 "--",
-                "tar",
-                "-C",
+                "sh",
+                "-c",
+                'set -e; tmp=$(mktemp -d); tar -C "$tmp" -xf -; cp -a "$tmp"/. "$1"/; rm -rf "$tmp"',
+                "sh",
                 mount,
-                "-xf",
-                "-",
             ],
             stdin=source.read_bytes(),
             binary=True,
         )
         if result.returncode:
-            raise RuntimeError(f"Obnova svazku {app} selhala.")
+            raise RuntimeError(f"Obnova svazku {app} selhala s kódem {result.returncode}.")
         print(f"Svazek {app} je obnovený v {RESTORE_NAMESPACE}.")
 
 

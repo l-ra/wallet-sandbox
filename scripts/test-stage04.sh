@@ -110,6 +110,9 @@ python3 -m py_compile scripts/ci-stage04.py
 grep -q 'pid-issuer-keystore' scripts/ci-stage04.py
 grep -q 'wallet-provider-keystore' scripts/ci-stage04.py
 grep -q 'Heslo keystore v clusteru chybí' scripts/ci-stage04.py
+grep -q 'ISSUER_WRPRC' scripts/ci-stage04.py
+grep -q 'rc-wrp+jwt' scripts/ci-stage04.py
+grep -q 'rollout restart deployment/pid-issuer' scripts/ci-stage04.sh
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm-realm.json' <<<"$rendered"
@@ -138,6 +141,56 @@ cleanup() { rm -rf "$work"; }
 trap cleanup EXIT
 chmod 0700 "$work"
 PKI_DIR="$work/pki" bash scripts/pki-generate.sh >/dev/null
+python3 - "$work/pki" <<'PY'
+import base64
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+pki = Path(sys.argv[1])
+spec = importlib.util.spec_from_file_location("ci_stage04", "scripts/ci-stage04.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+jwt = mod.sign_sandbox_wrprc(pki)
+parts = jwt.split(".")
+assert len(parts) == 3
+header = json.loads(base64.urlsafe_b64decode(parts[0] + "=="))
+assert header["alg"] == "ES256"
+assert header["typ"] == "rc-wrp+jwt"
+assert len(header["x5c"]) == 2
+payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=="))
+assert payload["sub"] == "urn:wallet-sandbox:pid-issuer"
+sig = base64.urlsafe_b64decode(parts[2] + "==")
+assert len(sig) == 64
+r = int.from_bytes(sig[:32], "big")
+s = int.from_bytes(sig[32:], "big")
+
+def der_int(n: int) -> bytes:
+    raw = n.to_bytes((n.bit_length() + 7) // 8 or 1, "big")
+    if raw[0] & 0x80:
+        raw = b"\x00" + raw
+    return b"\x02" + bytes([len(raw)]) + raw
+
+body = der_int(r) + der_int(s)
+der = b"\x30" + bytes([len(body)]) + body
+with tempfile.NamedTemporaryFile() as sigfile, tempfile.NamedTemporaryFile() as datafile, tempfile.NamedTemporaryFile() as pubfile:
+    subprocess.check_call(
+        ["openssl", "x509", "-in", str(pki / "public" / "wrprc-signer.crt"), "-pubkey", "-noout", "-out", pubfile.name],
+        stdout=subprocess.DEVNULL,
+    )
+    sigfile.write(der)
+    sigfile.flush()
+    datafile.write(f"{parts[0]}.{parts[1]}".encode())
+    datafile.flush()
+    subprocess.check_call(
+        ["openssl", "dgst", "-sha256", "-verify", pubfile.name, "-signature", sigfile.name, datafile.name],
+        stdout=subprocess.DEVNULL,
+    )
+print("Bootstrap WRPRC má typ rc-wrp+jwt a platný podpis. Hodnota se nevypisuje.")
+PY
 pass=$(openssl rand -hex 16)
 openssl pkcs12 -export \
   -inkey "$work/pki/private/pid-issuer.key" \

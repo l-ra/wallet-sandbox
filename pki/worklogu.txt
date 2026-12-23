@@ -2,3 +2,4 @@ Připravena OpenSSL bootstrap PKI pro namespace edw-sbx; klíče se v této revi
 Zapsána mapa účelů, vydavatelů, platnosti a úložišť v pki/profiles.md.
 Lokální generátor zapisuje do domova uživatele; opakovaný běh existující klíče nemění.
 Workflow pki-lote.yaml z aeaa958 znovu použilo existující Secret sandbox-pki. Klíče se znovu negenerovaly a tajné hodnoty se nevypsaly.
+Profil v3_tsa doplnil EKU timeStamping pro certifikát TSA. Etapa 05 ho vydá z existujícího kořene a sandbox-pki znovu negeneruje. Cíl se neměnil.

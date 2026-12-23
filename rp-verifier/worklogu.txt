@@ -4,3 +4,4 @@ Bootstrap přístupový certifikát verifieru je v mapě PKI etapy 03; služba s
 Doplněn keystore mount a client ID prefix x509_san_dns; služba se nenasazovala.
 Chart rp-verifier přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/rp-verifier:v0.12.3 ze stejného připnutého zdroje, protože oficiální image je jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.
 Publikace rp-verifier z main 6faa6f6 selhala při přesunu zdrojového adresáře do WORKDIR /src. Dockerfile zdroj kopíruje. Image se znovu nepublikoval a cíl se neměnil.
+Z main 67a4e18 etapa 05 nainstalovala verifier, ale běh skončil na timeoutu RC signeru dřív, než se rollout verifieru čekal. Veřejné HTTPS rp-verifier vrátilo 503. Tajné hodnoty se nevypsaly.

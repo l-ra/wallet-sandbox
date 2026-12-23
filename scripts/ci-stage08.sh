@@ -104,7 +104,8 @@ if have_secret pid-issuer-db && have_secret pid-issuer-keys; then
     --set-string "database.port=${POSTGRES_PORT}" \
     --set-string "database.name=wallet_sandbox_restore_pid_issuer"
 fi
-if have_secret rprc-signer-env; then
+if have_secret sandbox-tsa; then
+  helm_restore sandbox-tsa sandbox-tsa
   helm_restore rprc-signer rprc-signer
 fi
 if have_secret rp-verifier-env && have_secret rp-verifier-keys; then
@@ -124,7 +125,7 @@ if have_secret rp-registrar-ejbca && have_secret rp-registrar-db; then
     --set-string "database.name=wallet_sandbox_restore_rp_registrar"
 fi
 
-for deploy in eudiplo-api eudiplo-web trust-validator status-list trust keycloak wallet-provider pid-issuer rprc-signer rp-verifier ejbca eaa-provider; do
+for deploy in eudiplo-api eudiplo-web trust-validator status-list trust keycloak wallet-provider pid-issuer sandbox-tsa rprc-signer rp-verifier ejbca eaa-provider; do
   if kubectl -n "$restore" get deployment "$deploy" >/dev/null 2>&1; then
     kubectl -n "$restore" rollout status "deployment/${deploy}" --timeout=10m
   fi

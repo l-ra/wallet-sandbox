@@ -143,6 +143,72 @@ def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
         )
 
 
+def ensure_tsa_material(pki_dir: Path, work: Path) -> None:
+    if secret_exists("sandbox-tsa"):
+        data = secret_bytes("sandbox-tsa")
+        missing = [key for key in ("tsa.crt", "tsa.key", "chain.pem") if key not in data]
+        if missing:
+            fail("Secret sandbox-tsa nemá očekávané klíče. Tajné hodnoty se nevypisují.")
+        print("Secret sandbox-tsa už existuje; TSA materiál se znovu použije.")
+        return
+    key = work / "tsa.key"
+    csr = work / "tsa.csr"
+    crt = work / "tsa.crt"
+    chain = work / "chain.pem"
+    ext = work / "tsa.ext"
+    run(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", str(key)])
+    os.chmod(key, 0o600)
+    run(
+        [
+            "openssl",
+            "req",
+            "-new",
+            "-key",
+            str(key),
+            "-sha256",
+            "-subj",
+            "/C=CZ/O=Wallet Sandbox/CN=Wallet Sandbox TSA",
+            "-out",
+            str(csr),
+        ]
+    )
+    ext.write_text(
+        "\n".join(
+            [
+                "basicConstraints = critical, CA:FALSE",
+                "keyUsage = critical, digitalSignature, nonRepudiation",
+                "extendedKeyUsage = critical, timeStamping",
+                "subjectKeyIdentifier = hash",
+                "authorityKeyIdentifier = keyid:always,issuer",
+                "",
+            ]
+        )
+    )
+    run(
+        [
+            "openssl",
+            "x509",
+            "-req",
+            "-in",
+            str(csr),
+            "-sha256",
+            "-days",
+            "825",
+            "-CA",
+            str(pki_dir / "public" / "root.crt"),
+            "-CAkey",
+            str(pki_dir / "private" / "root.key"),
+            "-CAcreateserial",
+            "-extfile",
+            str(ext),
+            "-out",
+            str(crt),
+        ]
+    )
+    chain.write_bytes(crt.read_bytes() + (pki_dir / "public" / "root.crt").read_bytes())
+    apply_secret("sandbox-tsa", files={"tsa.crt": crt, "tsa.key": key, "chain.pem": chain})
+
+
 def ensure_registrar_material(pki_dir: Path) -> None:
     if not secret_exists("rp-registrar-trusted-cas"):
         apply_secret(
@@ -244,6 +310,7 @@ def main() -> int:
         pki_dir = work / "pki"
         restore_pki(pki_dir)
         ensure_verifier_keystore(pki_dir, work)
+        ensure_tsa_material(pki_dir, work)
         ensure_registrar_material(pki_dir)
         if not secret_exists("ejbca-env"):
             apply_secret("ejbca-env", literals={"TLS_SETUP_ENABLED": "simple"})

@@ -24,6 +24,7 @@ images=(
   pid-issuer
   wallet-provider
   rp-verifier
+  sandbox-tsa
 )
 
 for image in "${images[@]}"; do
@@ -50,5 +51,8 @@ grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/wallet-provider' wallet-provide
 grep -q 'tag: "v0.2.2"' wallet-provider/values.yaml || fail 'Chart wallet-provider změnil připnutou verzi.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rp-verifier' rp-verifier/values.yaml || fail 'Chart rp-verifier neukazuje na sandboxový image.'
 grep -q 'tag: "v0.12.3"' rp-verifier/values.yaml || fail 'Chart rp-verifier změnil připnutou verzi.'
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/sandbox-tsa' sandbox-tsa/values.yaml || fail 'Chart sandbox-tsa neukazuje na sandboxový image.'
+grep -q 'tag: "0.1.0"' sandbox-tsa/values.yaml || fail 'Chart sandbox-tsa změnil připnutou verzi.'
+grep -q 'FROM python:3.15.3-alpine3.25' images/sandbox-tsa/Dockerfile || fail 'Dockerfile sandbox-tsa nemá připnutý Python image.'
 
 printf 'Kontrola multiplatformní publikace GHCR prošla.\n'

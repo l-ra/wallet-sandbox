@@ -18,5 +18,10 @@ ingress:
 
 existingSecret: rprc-signer-env
 
+timestampAuthority:
+  url: http://sandbox-tsa:3161
+  digestAlgs: "2.16.840.1.101.3.4.2.1"
+  certificateSecret: sandbox-tsa
+
 persistence:
   enabled: false

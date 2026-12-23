@@ -29,21 +29,50 @@ python3 scripts/ci-bootstrap-app-db.py
 python3 scripts/ci-stage05.py prepare-secrets
 python3 scripts/ci-stage05.py schema
 
+if [[ -z $(kubectl -n "$namespace" get secret sandbox-tsa --ignore-not-found -o name) ]]; then
+  fail 'Chybí Secret sandbox-tsa.'
+fi
+
+rollout_or_diagnose() {
+  local deploy=$1
+  local timeout=$2
+  if ! kubectl -n "$namespace" rollout status "deployment/${deploy}" --timeout="$timeout"; then
+    bash scripts/ci-rollout-diagnose.sh "$namespace" "deployment/${deploy}" || true
+    fail "Rollout ${deploy} selhal. Stav a ne-tajné logy jsou výše."
+  fi
+}
+
+helm upgrade --install sandbox-tsa sandbox-tsa --namespace "$namespace"
+rollout_or_diagnose sandbox-tsa 5m
+
 helm upgrade --install ejbca ejbca --namespace "$namespace" \
   --set-string "database.host=${MARIADB_HOST}" \
   --set-string "database.port=${MARIADB_PORT}"
 helm upgrade --install rprc-signer rprc-signer --namespace "$namespace"
 helm upgrade --install rp-verifier rp-verifier --namespace "$namespace"
 
-kubectl -n "$namespace" rollout status deployment/ejbca --timeout=10m
-kubectl -n "$namespace" rollout status deployment/rprc-signer --timeout=5m
-kubectl -n "$namespace" rollout status deployment/rp-verifier --timeout=5m
+failed=0
+if ! kubectl -n "$namespace" rollout status deployment/ejbca --timeout=10m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/ejbca || true
+  failed=1
+fi
+if ! kubectl -n "$namespace" rollout status deployment/rprc-signer --timeout=5m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/rprc-signer || true
+  failed=1
+fi
+if ! kubectl -n "$namespace" rollout status deployment/rp-verifier --timeout=5m; then
+  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/rp-verifier || true
+  failed=1
+fi
+if [[ $failed -ne 0 ]]; then
+  fail 'Rollout etapy 05 selhal. Stav a ne-tajné logy jsou výše.'
+fi
 
 if python3 scripts/ci-stage05.py registrar-ready; then
   helm upgrade --install rp-registrar rp-registrar --namespace "$namespace" \
     --set-string "database.host=${MARIADB_HOST}" \
     --set-string "database.port=${MARIADB_PORT}"
-  kubectl -n "$namespace" rollout status deployment/rp-registrar --timeout=5m
+  rollout_or_diagnose rp-registrar 5m
 else
   printf 'Registrátor se nenasadil: chybí klientský P12 z EJBCA. Profily a P12 doplní operátor po prvním startu EJBCA.\n'
 fi

@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-tsa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sandbox-tsa
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sandbox-tsa
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sandbox-tsa
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3161
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: keys
+              mountPath: /etc/sandbox-tsa/tsa.crt
+              subPath: tsa.crt
+              readOnly: true
+            - name: keys
+              mountPath: /etc/sandbox-tsa/tsa.key
+              subPath: tsa.key
+              readOnly: true
+            - name: keys
+              mountPath: /etc/sandbox-tsa/chain.pem
+              subPath: chain.pem
+              readOnly: true
+            - name: work
+              mountPath: /var/lib/sandbox-tsa
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: keys
+          secret:
+            secretName: {{ .Values.keysSecret | quote }}
+            defaultMode: 0440
+        - name: work
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox-tsa
+spec:
+  selector:
+    app.kubernetes.io/name: sandbox-tsa
+  ports:
+    - name: http
+      port: 3161
+      targetPort: http

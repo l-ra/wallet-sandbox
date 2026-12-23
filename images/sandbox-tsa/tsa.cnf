@@ -1,0 +1,20 @@
+[ tsa ]
+default_tsa = tsa_config
+
+[ tsa_config ]
+dir = /var/lib/sandbox-tsa
+serial = $dir/tsa-serial
+crypto_device = builtin
+signer_cert = /etc/sandbox-tsa/tsa.crt
+certs = /etc/sandbox-tsa/chain.pem
+signer_key = /etc/sandbox-tsa/tsa.key
+default_policy = 1.2.3.4.1
+other_policies = 1.2.3.4.1
+signer_digest = sha256
+digests = sha256, sha384, sha512
+accuracy = secs:1
+clock_precision_digits = 0
+ordering = yes
+tsa_name = yes
+ess_cert_id_chain = no
+ess_cert_id_alg = sha256

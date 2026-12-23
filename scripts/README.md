@@ -16,9 +16,9 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-stage04.sh` | V Actions nasadí služby etapy 04; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
 | `ci-stage04.py` | V Actions připraví Secrets, schéma a syntetické osoby etapy 04; tajné hodnoty nevypisuje. |
 | `ci-stage04-verify.sh` | Po nasazení etapy 04 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
-| `test-stage05.sh` | Lokálně ověří schéma a charty etapy 05 bez clusteru. |
-| `ci-stage05.sh` | V Actions nasadí služby etapy 05; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
-| `ci-stage05.py` | V Actions připraví Secrets a schéma etapy 05; tajné hodnoty nevypisuje. |
+| `test-stage05.sh` | Lokálně ověří schéma, charty etapy 05 a RFC 3161 odpověď sandboxové TSA bez clusteru. |
+| `ci-stage05.sh` | V Actions nasadí služby etapy 05 včetně interní TSA; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. Při selhání rolloutu vypíše stav a ne-tajné logy. |
+| `ci-stage05.py` | V Actions připraví Secrets, TSA materiál z existujícího kořene a schéma etapy 05; tajné hodnoty nevypisuje. |
 | `ci-stage05-verify.sh` | Po nasazení etapy 05 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `test-stage06.sh` | Lokálně ověří šablony EUDIPLO a převod PKCS#12 etapy 06 bez clusteru a bez výpisu tajných hodnot. |
 | `eudiplo-p12-to-import.py` | Převede PKCS#12 na `keyPem` a `crt` pro import do EUDIPLO; tajné hodnoty nevypisuje. |

@@ -82,6 +82,11 @@ class Detail:
     stderr = b"cp: can't create '/usr/share/nginx/html/index.html': Read-only file system\ncommand terminated with exit code 1\n"
 
 assert "Read-only file system" in mod.command_detail(Detail())
+
+class PathDetail:
+    stderr = b"tar: ./keystore/secret: Cannot open: Permission denied\ncommand terminated with exit code 1\n"
+
+assert "Permission denied" in mod.command_detail(PathDetail())
 print("Chyba obnovy svazku bere vzdálený důvod, ne jen kód kubectl.")
 PY
 grep -q 'status-list-config' scripts/ci-stage08.sh

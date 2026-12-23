@@ -371,16 +371,22 @@ def restore_dumps() -> None:
 
 
 def command_detail(result: subprocess.CompletedProcess) -> str:
-    raw = result.stderr or b""
-    text = raw if isinstance(raw, str) else raw.decode("utf-8", "replace")
-    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    chunks = []
+    for raw in (getattr(result, "stderr", None), getattr(result, "stdout", None)):
+        if not raw:
+            continue
+        text = raw if isinstance(raw, str) else raw.decode("utf-8", "replace")
+        chunks.append(text)
+    lines = [" ".join(line.split()) for line in "\n".join(chunks).splitlines() if line.strip()]
     if not lines:
         return ""
     skip = ("command terminated with exit code",)
     useful = [line for line in lines if not any(token in line.lower() for token in skip)]
     detail = (useful[0] if useful else lines[-1])[:240]
     lowered = detail.lower()
-    if any(token in lowered for token in ("password", "token", "secret", "authorization", "bearer ")):
+    if "begin " in lowered and "private" in lowered:
+        return ""
+    if any(token in lowered for token in ("password=", "token=", "authorization:", "bearer ")):
         return ""
     return detail
 

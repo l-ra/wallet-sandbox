@@ -11,3 +11,4 @@ Z main cac6535 Wallet Provider dosáhl Ready. PID Issuer skončil, protože v0.1
 Z main c8ffee9 bootstrap WRPRC se uložil, ale PID Issuer skončil, protože šifrovací JWK nemělo use=enc. Keystore aliasy request-encryption a nonce-encryption teď vznikají s KeyUsage keyAgreement. Služba se v této revizi ještě nenasadila. Tajné hodnoty se nevypsaly.
 Z main 14af00c etapa 04 založila šifrovací klíče znovu a PID Issuer dosáhl Ready. Veřejná metadata issueru vrátila 200. Tajné hodnoty se nevypsaly.
 Ověření etapy 04 čte metadata PID Issueru jako JSON a umí i podepsaný JWT. Cíl se z této revize ještě neměnil.
+Z main 4c2f85c etapa 04 PID Issuer zůstal Ready a ověření metadat issueru prošlo. Tajné hodnoty se nevypsaly.

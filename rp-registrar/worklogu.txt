@@ -3,3 +3,4 @@ Verze registrátoru RP v0.2.2 zapsána jako připnutá matice docs/versions.md; 
 Doplněno schéma MariaDB, CA_HOST a mounty WRPRC i důvěry PID; služba se nenasazovala.
 Dockerfile image registrátoru už nestaví na Debian bullseye; sestavení a GHCR publikace v této revizi neproběhly a cíl se neměnil.
 Publikace registrátoru RP má být multiplatformní linux/amd64 a linux/arm64 při stejném tagu v0.2.2. Image se v této revizi ještě znovu nepublikoval a cíl se neměnil.
+Z main 4c2f85c etapa 05 založila Secrets, ale inicializace schématu registrátoru selhala. Dump na konci obnovoval session proměnné z neuložených @OLD hodnot a MariaDB příkaz odmítla. Schéma teď tyto řádky nemá. Služba se v této revizi ještě nenasadila. Tajné hodnoty se nevypsaly.

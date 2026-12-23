@@ -24,3 +24,5 @@ Z main c8ffee9 etapa 04 uložila bootstrap WRPRC a Wallet Provider zůstal Ready
 Etapa 04 založí šifrovací klíče PID Issueru s KeyUsage keyAgreement. Cíl se z této revize ještě neměnil.
 Z main 14af00c etapa 04 nasadila Keycloak, Trust Validator, status-list, Wallet Provider a PID Issuer. Veřejné idp, pid a wallet-provider vrátily 200. Běh skončil, protože ověření čekalo JSON metadata PID Issueru a výchozí odpověď je podepsaný JWT. Etapy 05 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.
 Ověření etapy 04 žádá JSON metadata PID Issueru a umí přečíst i JWT. Cíl se z této revize ještě neměnil.
+Z main 4c2f85c etapa 04 doběhla a veřejné HTTPS idp, pid i wallet-provider je ověřené. Etapa 05 založila Secrets, ale inicializace schématu registrátoru selhala na závěrečných SET z dumpu. Etapy 06 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.
+Schéma registrátoru už neobnovuje session proměnné dumpu. Cíl se z této revize ještě neměnil.

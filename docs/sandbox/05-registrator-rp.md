@@ -10,7 +10,7 @@ Git obsahuje schéma MariaDB registrátoru, doplněné charty EJBCA, RC signeru,
 
 ## Práce
 
-1. Nasadit RP Registration Service, EJBCA, Registration RC Signer, stavovou službu a referenční Verifier Endpoint do namespace `edw-sbx`. Aplikační databáze `wallet_sandbox_rp_registrar` a `wallet_sandbox_ejbca` založí bootstrap. Schéma registrátoru je v `rp-registrar/schema/relying_party_reg.sql` bez `CREATE DATABASE` a `USE wrp`.
+1. Nasadit RP Registration Service, EJBCA, Registration RC Signer, stavovou službu a referenční Verifier Endpoint do namespace `edw-sbx`. Aplikační databáze `wallet_sandbox_rp_registrar` a `wallet_sandbox_ejbca` založí bootstrap. Schéma registrátoru je v `rp-registrar/schema/relying_party_reg.sql` bez `CREATE DATABASE` a `USE wrp`. Soubor neobsahuje závěrečné obnovení session proměnných z dumpu; ty bez uložených `@OLD_*` hodnot MariaDB odmítne.
 2. Registrátor volá verifier jako `https://rp-verifier.sandbox.walletmap.eu/ui/presentations` a EJBCA REST jako `https://ejbca:8443/ejbca/ejbca-rest-api/v1/...`. Důvěru v PID bere z `TRUSTED_CAS_PATH` s PID CA. Bootstrap přístupový certifikát verifieru je z etapy 03, alias `rp-verifier-access`.
 3. Přihlásit se s operátorským mdoc PID z etapy 04 (`sandbox-operator`). Registrovat PID Issuer pro vydávání PID a EUDIPLO pro žádost o jméno a příjmení z mdoc PID. Identifikátor subjektu, účel a rozsah zapsat shodně v registraci, certifikátu a DCQL. Výstup je PKCS#12 a kompaktní registrační JWT.
 4. Na PID Issuer zapojit vydaný WRPAC a `ISSUER_WRPRC`. V peněžence zapnout *Check Registration Certificates* až po registraci vydavatele.

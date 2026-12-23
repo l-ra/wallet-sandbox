@@ -60,6 +60,9 @@ bash scripts/helm-lint.sh rprc-signer rprc-signer edw-sbx
 bash scripts/helm-lint.sh sandbox-tsa sandbox-tsa edw-sbx
 python3 -m py_compile scripts/ci-stage05.py scripts/ci-stage04.py images/sandbox-tsa/server.py
 bash -n scripts/ci-stage05.sh
+bash -n scripts/ci-stage05-verify.sh
+grep -q 'actuator/health' scripts/ci-stage05-verify.sh
+grep -q 'status UP' scripts/ci-stage05-verify.sh
 
 rendered=$(helm template rp-registrar rp-registrar --namespace edw-sbx)
 grep -q 'CA_HOST' <<<"$rendered"

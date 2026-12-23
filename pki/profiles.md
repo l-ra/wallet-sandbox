@@ -23,6 +23,7 @@ Kořen `CN=Wallet Sandbox Root CA` vydává mezilehlé CA. Mezilehlé CA vydáva
 | Pub-EAA CA | kořen | `Wallet Sandbox Pub-EAA CA` | 1825 dní | LoTE `PubEAAProviders.jwt` |
 | Pub-EAA status CA | kořen | `Wallet Sandbox Pub-EAA Status CA` | 1825 dní | LoTE `PubEAAProviders.jwt` |
 | Podpis LoTE | kořen | `Wallet Sandbox LoTE Signer` | 825 dní | Secret `sandbox-pki`; veřejný certifikát `lote-signer.pem` |
+| TSA pro RC signer | kořen | `Wallet Sandbox TSA` | 825 dní | Secret `sandbox-tsa`; etapa 05 certifikát vydá z existujícího kořene a `sandbox-pki` znovu negeneruje |
 
 Identifikátory `urn:wallet-sandbox:pid-issuer` a `urn:wallet-sandbox:rp-verifier` se v etapě 05 sladí s registrací. EJBCA v etapě 05 převezme vydávání WRPAC a WRPRC; bootstrapové přístupové certifikáty zůstanou z této CA, dokud registrace nevydá nové.
 

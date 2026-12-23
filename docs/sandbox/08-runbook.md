@@ -9,7 +9,7 @@ Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adre
 - Kontrola přístupů a bootstrap účty `wallet_sandbox_deploy` jsou hotové. MariaDB účet musí mít `GRANT OPTION` na `wallet_sandbox_%`. Po změně tohoto grantu se nejdřív znovu spustí `db-deploy-bootstrap.yaml` a teprve potom `app-db-bootstrap.yaml`.
 - GitHub secrets a databázové variables existují podle [github-secrets.md](../github-secrets.md).
 - DNS `*.sandbox.walletmap.eu` míří na `hamp.r73.info`.
-- Image registrátoru, signeru a Keycloak ABCA jsou v GHCR po ručním `ghcr-publish.yaml`.
+- Image registrátoru, signeru, TSA a Keycloak ABCA jsou v GHCR po ručním `ghcr-publish.yaml`.
 - Připnuté verze jsou v [docs/versions.md](../versions.md).
 
 ## Pořadí nasazení
@@ -21,7 +21,7 @@ Všechny provozní releasy patří do namespace `edw-sbx`.
 3. `pki-lote.yaml` založí `sandbox-pki`, publikuje LoTE na `https://trust.sandbox.walletmap.eu/` a připraví truststore.
 4. Pokud se změnil MariaDB grant deploy účtu, nejdřív `db-deploy-bootstrap.yaml`. Potom `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
 5. `stage-04.yaml` nasadí Trust Validator, Status List, Keycloak, Wallet Provider a PID Issuer, importuje realm a syntetické osoby.
-6. `stage-05.yaml` nasadí EJBCA, RC signer a verifier. Registrátor až po klientském P12 z EJBCA.
+6. `stage-05.yaml` nasadí interní TSA, EJBCA, RC signer a verifier. Registrátor až po klientském P12 z EJBCA. TSA nemá veřejný Ingress; RC signer ji volá jako `http://sandbox-tsa:3161`.
 7. Operátor v registrátoru zaregistruje PID Issuer a EUDIPLO. PKCS#12 a registrační JWT patří do Secretu `eudiplo-rp-registration`.
 8. `stage-06.yaml` importuje přístupový klíč a DCQL pro mdoc PID.
 9. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.

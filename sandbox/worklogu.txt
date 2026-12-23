@@ -26,3 +26,5 @@ Z main 14af00c etapa 04 nasadila Keycloak, Trust Validator, status-list, Wallet 
 Ověření etapy 04 žádá JSON metadata PID Issueru a umí přečíst i JWT. Cíl se z této revize ještě neměnil.
 Z main 4c2f85c etapa 04 doběhla a veřejné HTTPS idp, pid i wallet-provider je ověřené. Etapa 05 založila Secrets, ale inicializace schématu registrátoru selhala na závěrečných SET z dumpu. Etapy 06 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.
 Schéma registrátoru už neobnovuje session proměnné dumpu. Cíl se z této revize ještě neměnil.
+Z main 67a4e18 etapa 05 schéma registrátoru znovu použila a EJBCA dosáhla Ready. RC signer se v pěti minutách nestal Ready. Veřejné rp-verifier vrátilo 503. Registrátor se nenasadil. Etapy 06 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.
+Etapa 05 doplní interní TSA a diagnostiku rolloutu, protože RC signer při startu vyžaduje certifikát a adresu TSA. Cíl se z této revize ještě neměnil.

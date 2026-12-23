@@ -1,0 +1,19 @@
+image:
+  repository: ghcr.io/l-ra/wallet-sandbox/sandbox-tsa
+  tag: "0.1.0"
+
+service:
+  port: 3161
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+ingress:
+  enabled: false
+
+keysSecret: sandbox-tsa

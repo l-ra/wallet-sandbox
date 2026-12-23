@@ -39,6 +39,7 @@ jobs:
             pid-issuer) tag="v0.11.3" ;;
             wallet-provider) tag="v0.2.2" ;;
             rp-verifier) tag="v0.12.3" ;;
+            sandbox-tsa) tag="0.1.0" ;;
             *) printf 'Neznámý image.\n' >&2; exit 1 ;;
           esac
           ref="ghcr.io/${{ github.repository_owner }}/wallet-sandbox/${image}:${tag}"

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sandbox-tsa
+description: Interní časová autorita sandboxu pro RC signer
+version: 0.1.0
+appVersion: "0.1.0"
+type: application

@@ -16,6 +16,7 @@ charts=(
   trust
   trust-validator
   rprc-signer
+  sandbox-tsa
   ejbca
   eaa-provider
 )

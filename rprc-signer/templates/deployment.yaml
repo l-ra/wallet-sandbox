@@ -16,6 +16,7 @@ spec:
       containers:
         - name: rprc-signer
           image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8086
@@ -24,10 +25,21 @@ spec:
             capabilities:
               drop: [ALL]
           env:
+            - name: TIMESTAMP_AUTHORITY_CERTIFICATE_FILEPATH
+              value: /etc/rprc-signer/tsa.crt
+            - name: TIMESTAMP_AUTHORITY_URL
+              value: {{ .Values.timestampAuthority.url | quote }}
+            - name: TIMESTAMP_AUTHORITY_SUPPORTED_DIGEST_ALGS
+              value: {{ .Values.timestampAuthority.digestAlgs | quote }}
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
                 optional: true
+          volumeMounts:
+            - name: tsa
+              mountPath: /etc/rprc-signer/tsa.crt
+              subPath: tsa.crt
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: http
@@ -42,6 +54,13 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: tsa
+          secret:
+            secretName: {{ .Values.timestampAuthority.certificateSecret | quote }}
+            items:
+              - key: tsa.crt
+                path: tsa.crt
 ---
 apiVersion: v1
 kind: Service

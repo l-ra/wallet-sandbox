@@ -143,7 +143,7 @@ done
 python3 scripts/ci-stage08.py verify
 
 if kubectl -n "$restore" get deployment eudiplo-api >/dev/null 2>&1; then
-  kubectl -n "$restore" exec deploy/eudiplo-api -c api -- wget -qO- http://127.0.0.1:3000/health >/dev/null
+  kubectl -n "$restore" exec deploy/eudiplo-api -c api -- curl -fsS http://127.0.0.1:3000/health >/dev/null
   printf 'EUDIPLO v %s po restartu odpovídá na /health.\n' "$restore"
 fi
 if kubectl -n "$restore" get deployment keycloak >/dev/null 2>&1; then

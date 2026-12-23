@@ -85,6 +85,10 @@ assert "Read-only file system" in mod.command_detail(Detail())
 print("Chyba obnovy svazku bere vzdálený důvod, ne jen kód kubectl.")
 PY
 grep -q 'status-list-config' scripts/ci-stage08.sh
+grep -q 'curl -fsS http://127.0.0.1:3000/health' scripts/ci-stage08.sh
+if grep -q 'wget' scripts/ci-stage08.sh; then
+  fail 'Ověření EUDIPLO v restore namespace nesmí volat wget; image má curl.'
+fi
 bash -n scripts/ci-stage08.sh
 bash -n scripts/test-stage08.sh
 

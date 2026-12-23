@@ -29,7 +29,13 @@ case " $* " in
     case "$sql" in
       *"SELECT Host FROM mysql.user"*) printf '%s\\n' '10.0.0.0/255.255.0.0' ;;
     esac
-    exit "${MOCK_FAIL:-0}"
+    if [ "${MOCK_FAIL:-0}" != 0 ]; then
+      printf '%s\\n' 'ERROR:  permission denied to alter role' >&2
+      printf '%s\\n' 'DETAIL:  Only roles with the SUPERUSER attribute may change the SUPERUSER attribute.' >&2
+      printf '%s\\n' "LINE 1: ALTER ROLE wallet_sandbox_deploy PASSWORD '$POSTGRES_BOOTSTRAP_PASSWORD'" >&2
+      exit 1
+    fi
+    exit 0
     ;;
 esac
 ''')
@@ -66,7 +72,15 @@ esac
                     self.assertNotIn(env[name], result.stdout + result.stderr)
                     self.assertNotIn(env[name], (root / 'args').read_text())
             sql = (root / 'sql').read_text()
-            self.assertIn('NOSUPERUSER NOREPLICATION NOBYPASSRLS', sql)
+            self.assertIn('CREATE ROLE wallet_sandbox_deploy', sql)
+            self.assertIn('rolsuper OR rolreplication OR rolbypassrls', sql)
+            self.assertIn(
+                'ALTER ROLE wallet_sandbox_deploy WITH LOGIN CREATEDB CREATEROLE PASSWORD',
+                sql,
+            )
+            self.assertNotIn('NOSUPERUSER', sql)
+            self.assertNotIn('NOREPLICATION', sql)
+            self.assertNotIn('NOBYPASSRLS', sql)
             self.assertIn('`wallet_sandbox_%`.*', sql)
             self.assertIn("Db = 'wallet\\\\_sandbox\\\\_%'", sql)
             self.assertIn('REVOKE GRANT OPTION ON `wallet\\\\_sandbox\\\\_%`.*', sql)
@@ -83,7 +97,13 @@ esac
             self.assertIn('get statefulset postgres', args)
             self.assertIn('exec -i postgres-0', args)
             self.assertIn('exec -i mariadb-0', args)
-            self.assertNotEqual(run(MOCK_FAIL='1').returncode, 0)
+            failed = run(MOCK_FAIL='1')
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn('permission denied to alter role', failed.stderr)
+            self.assertIn('SUPERUSER attribute', failed.stderr)
+            self.assertNotIn(env['POSTGRES_BOOTSTRAP_PASSWORD'], failed.stdout + failed.stderr)
+            self.assertNotIn(env['POSTGRES_ADMIN_PASSWORD'], failed.stdout + failed.stderr)
+            self.assertNotIn('PASSWORD', failed.stderr)
             result = run(POSTGRES_STATEFULSET='', MARIADB_STATEFULSET='',
                          POSTGRES_POD='postgres-0', MARIADB_POD='mariadb-0')
             self.assertEqual(result.returncode, 0)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import importlib.util
 import json
 import os
 import secrets
@@ -10,6 +11,7 @@ import string
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 NAMESPACE = "edw-sbx"
@@ -84,9 +86,106 @@ def run(args: list[str]) -> None:
         fail("Příprava klíčů selhala. Tajné hodnoty se nevypisují.")
 
 
+def load_stage04():
+    spec = importlib.util.spec_from_file_location("ci_stage04", Path(__file__).with_name("ci-stage04.py"))
+    if spec is None or spec.loader is None:
+        fail("Nelze načíst podpis bootstrap WRPRC.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def sign_verifier_wrprc(pki_dir: Path) -> str:
+    stage04 = load_stage04()
+    key = pki_dir / "private" / "wrprc-signer.key"
+    leaf = pki_dir / "public" / "wrprc-signer.crt"
+    issuer = pki_dir / "public" / "wrprc-ca.crt"
+    if not key.is_file() or not leaf.is_file() or not issuer.is_file():
+        fail("V sandbox-pki chybí materiály pro bootstrap WRPRC verifieru.")
+    header = {
+        "alg": "ES256",
+        "typ": "rc-wrp+jwt",
+        "x5c": [stage04.pem_cert_b64(leaf), stage04.pem_cert_b64(issuer)],
+    }
+    now = int(time.time())
+    payload = {
+        "name": "Wallet Sandbox RP Verifier",
+        "sub_ln": "Wallet Sandbox",
+        "sub": "urn:wallet-sandbox:rp-verifier",
+        "country": "CZ",
+        "registry_uri": "https://rp-registry.sandbox.walletmap.eu",
+        "srv_description": [
+            {
+                "lang": "en",
+                "value": "Sandbox verifier for EUDI Wallet relying-party login.",
+            }
+        ],
+        "entitlements": ["https://uri.etsi.org/19475/Entitlement/Service_Provider"],
+        "privacy_policy": "https://rp-verifier.sandbox.walletmap.eu",
+        "info_uri": "https://rp-verifier.sandbox.walletmap.eu",
+        "support_uri": "https://rp-verifier.sandbox.walletmap.eu",
+        "supervisory_authority": {
+            "email": "sandbox@walletmap.eu",
+            "uri": "https://sandbox.walletmap.eu",
+        },
+        "policy_id": ["0.4.0.19475.3.1"],
+        "purpose": [{"lang": "en", "value": "Person identification"}],
+        "iat": now,
+        "credentials": [
+            {
+                "format": "mso_mdoc",
+                "meta": {"doctype_value": "eu.europa.ec.eudi.pid.1"},
+                "claim": [
+                    {"path": ["eu.europa.ec.eudi.pid.1", "family_name"]},
+                    {"path": ["eu.europa.ec.eudi.pid.1", "given_name"]},
+                ],
+            },
+            {
+                "format": "dc+sd-jwt",
+                "meta": {"vct_values": ["urn:eudi:pid:1"]},
+                "claim": [
+                    {"path": ["family_name"]},
+                    {"path": ["given_name"]},
+                ],
+            },
+        ],
+    }
+    signing_input = (
+        f"{stage04.b64url(json.dumps(header, separators=(',', ':')).encode())}."
+        f"{stage04.b64url(json.dumps(payload, separators=(',', ':')).encode())}"
+    )
+    with tempfile.NamedTemporaryFile() as datafile, tempfile.NamedTemporaryFile() as sigfile:
+        datafile.write(signing_input.encode())
+        datafile.flush()
+        result = subprocess.run(
+            ["openssl", "dgst", "-sha256", "-sign", str(key), "-out", sigfile.name, datafile.name],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode:
+            fail("Podpis bootstrap WRPRC verifieru selhal. Tajné hodnoty se nevypisují.")
+        signature = Path(sigfile.name).read_bytes()
+    return f"{signing_input}.{stage04.b64url(stage04.der_ecdsa_to_raw(signature))}"
+
+
+def ensure_verifier_intended_use(pki_dir: Path) -> None:
+    if not secret_exists("rp-verifier-env"):
+        fail("Chybí Kubernetes Secret rp-verifier-env.")
+    data = secret_data("rp-verifier-env")
+    if data.get("VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"):
+        print("Bootstrap WRPRC verifieru už v clusteru je; registrační certifikát se znovu použije.")
+        return
+    data["VERIFIER_INTENDEDUSES_0_ID"] = "1"
+    data["VERIFIER_INTENDEDUSES_0_DESCRIPTION"] = "Person identification"
+    data["VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"] = sign_verifier_wrprc(pki_dir)
+    apply_secret("rp-verifier-env", literals=data)
+    print("Bootstrap WRPRC verifieru je v Secretu rp-verifier-env. Hodnota se nevypisuje.")
+
+
 def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
     if secret_exists("rp-verifier-keys") and secret_exists("rp-verifier-env"):
         print("Keystore verifieru už existuje; klíče se znovu použijí.")
+        ensure_verifier_intended_use(pki_dir)
         return
     password = rand(32)
     jks = work / "verifier.jks"
@@ -141,6 +240,7 @@ def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
                 "VERIFIER_ACCESS_CERTIFICATE_PASSWORD": password,
             },
         )
+    ensure_verifier_intended_use(pki_dir)
 
 
 def ensure_tsa_material(pki_dir: Path, work: Path) -> None:

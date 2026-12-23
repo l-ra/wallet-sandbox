@@ -58,7 +58,7 @@ bash scripts/helm-lint.sh rp-verifier rp-verifier edw-sbx
 bash scripts/helm-lint.sh ejbca ejbca edw-sbx
 bash scripts/helm-lint.sh rprc-signer rprc-signer edw-sbx
 bash scripts/helm-lint.sh sandbox-tsa sandbox-tsa edw-sbx
-python3 -m py_compile scripts/ci-stage05.py images/sandbox-tsa/server.py
+python3 -m py_compile scripts/ci-stage05.py scripts/ci-stage04.py images/sandbox-tsa/server.py
 bash -n scripts/ci-stage05.sh
 
 rendered=$(helm template rp-registrar rp-registrar --namespace edw-sbx)
@@ -69,6 +69,8 @@ grep -q 'rp-verifier.sandbox.walletmap.eu' <<<"$rendered"
 rendered=$(helm template rp-verifier rp-verifier --namespace edw-sbx)
 grep -q 'x509_san_dns' <<<"$rendered"
 grep -q 'file:///keys/verifier.jks' <<<"$rendered"
+grep -q 'VERIFIER_INTENDEDUSES_0_ID' <<<"$rendered"
+grep -q 'VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE' <<<"$rendered"
 
 rendered=$(helm template ejbca ejbca --namespace edw-sbx)
 grep -q 'TLS_SETUP_ENABLED' <<<"$rendered"
@@ -89,6 +91,66 @@ if grep -q 'kind: Ingress' <<<"$rendered"; then
   exit 1
 fi
 printf 'Charty etapy 05 prošly lokální kontrolou.\n'
+
+mkdir -p "$HOME/.cache"
+pki_work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage05-pki.XXXXXX")
+cleanup_pki() {
+  rm -rf "$pki_work"
+}
+trap cleanup_pki EXIT
+PKI_DIR="$pki_work/pki" bash scripts/pki-generate.sh >/dev/null
+python3 - "$pki_work/pki" <<'PY'
+import base64
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+pki = Path(sys.argv[1])
+spec = importlib.util.spec_from_file_location("ci_stage05", "scripts/ci-stage05.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+jwt = mod.sign_verifier_wrprc(pki)
+parts = jwt.split(".")
+assert len(parts) == 3
+header = json.loads(base64.urlsafe_b64decode(parts[0] + "=="))
+assert header["alg"] == "ES256"
+assert header["typ"] == "rc-wrp+jwt"
+assert len(header["x5c"]) == 2
+payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=="))
+assert payload["sub"] == "urn:wallet-sandbox:rp-verifier"
+sig = base64.urlsafe_b64decode(parts[2] + "==")
+assert len(sig) == 64
+r = int.from_bytes(sig[:32], "big")
+s = int.from_bytes(sig[32:], "big")
+
+def der_int(n: int) -> bytes:
+    raw = n.to_bytes((n.bit_length() + 7) // 8 or 1, "big")
+    if raw[0] & 0x80:
+        raw = b"\x00" + raw
+    return b"\x02" + bytes([len(raw)]) + raw
+
+body = der_int(r) + der_int(s)
+der = b"\x30" + bytes([len(body)]) + body
+with tempfile.NamedTemporaryFile() as sigfile, tempfile.NamedTemporaryFile() as datafile, tempfile.NamedTemporaryFile() as pubfile:
+    subprocess.check_call(
+        ["openssl", "x509", "-in", str(pki / "public" / "wrprc-signer.crt"), "-pubkey", "-noout", "-out", pubfile.name],
+        stdout=subprocess.DEVNULL,
+    )
+    sigfile.write(der)
+    sigfile.flush()
+    datafile.write(f"{parts[0]}.{parts[1]}".encode())
+    datafile.flush()
+    subprocess.check_call(
+        ["openssl", "dgst", "-sha256", "-verify", pubfile.name, "-signature", sigfile.name, datafile.name],
+        stdout=subprocess.DEVNULL,
+    )
+print("Bootstrap WRPRC verifieru má typ rc-wrp+jwt a platný podpis. Hodnota se nevypisuje.")
+PY
+cleanup_pki
+trap - EXIT
 
 if command -v openssl >/dev/null && command -v curl >/dev/null; then
   mkdir -p "$HOME/.cache"

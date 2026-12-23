@@ -15,7 +15,7 @@ Git obsahuje sanitizovaný import realmu `pid-issuer-realm`, dvě syntetické os
 - Dvě syntetické osoby jsou v `keycloak/persons.json`: `sandbox-operator` (Jana Novakova, může být operátorem registrátoru) a `sandbox-tester` (Petr Svoboda). Povinné údaje PID jsou jméno, příjmení a `birthdate`; dále státní příslušnost, adresa a místo narození. Hesla vznikají až ve workflow a patří jen do Secretu `sandbox-persons`.
 - Založení: workflow založí účet a nastaví heslo. Změna: upravit atributy v Keycloak Admin Console nebo znovu spustit workflow po změně `persons.json`. Deaktivace: v Admin Console nastavit účet na disabled; deaktivovaný účet nesmí získat nový PID.
 - OpenID4VCI Authorization Code, DPoP, klient `eudiw-abca`. První vydání je wallet-initiated `mso_mdoc` s `docType` `eu.europa.ec.eudi.pid.1`. Kontrola registrací v APK zůstává ve výchozím nastavení. WRPAC a `ISSUER_WRPRC` doplní etapa 05.
-- Keystore PID Issueru a Wallet Provideru i podpisové klíče stavových seznamů vznikají ve workflow z `sandbox-pki`. Do Gitu nepatří. Veřejný Ingress stavových seznamů zveřejňuje jen čtecí cesty `/token_status_list` a `/identifier_list`. Zápis `/take` a `/set` zůstává uvnitř clusteru a vyžaduje `X-Api-Key`.
+- Keystore PID Issueru a Wallet Provideru i podpisové klíče stavových seznamů vznikají ve workflow z `sandbox-pki`. Heslo keystore se hned uloží do Secretu `pid-issuer-keystore` nebo `wallet-provider-keystore`, aby opakovaný běh po částečném selhání heslo neztratil. Do Gitu nepatří. Veřejný Ingress stavových seznamů zveřejňuje jen čtecí cesty `/token_status_list` a `/identifier_list`. Zápis `/take` a `/set` zůstává uvnitř clusteru a vyžaduje `X-Api-Key`.
 
 ## Akceptace
 

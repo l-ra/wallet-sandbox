@@ -176,15 +176,34 @@ def gen_ec_alias(jks: Path, password: str, alias: str) -> None:
     )
 
 
+def stored_keystore_password(env_secret: str, env_key: str, password_secret: str) -> str:
+    if secret_exists(env_secret):
+        value = secret_data(env_secret).get(env_key, "")
+        if value:
+            return value
+    if secret_exists(password_secret):
+        return secret_data(password_secret).get("password", "")
+    return ""
+
+
 def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
     passwords: dict[str, str] = {}
-    if secret_exists("pid-issuer-keys") and secret_exists("wallet-provider-keys") and secret_exists("status-list-keys"):
-        print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
-        if secret_exists("pid-issuer-env"):
-            passwords["pid"] = secret_data("pid-issuer-env").get("ISSUER_KEYSTORE_PASSWORD", "")
-        if secret_exists("wallet-provider-env"):
-            passwords["wallet"] = secret_data("wallet-provider-env").get("SIGNINGKEY_KEYSTOREPASSWORD", "")
-        return passwords
+    keys_exist = (
+        secret_exists("pid-issuer-keys")
+        and secret_exists("wallet-provider-keys")
+        and secret_exists("status-list-keys")
+    )
+    if keys_exist:
+        passwords["pid"] = stored_keystore_password(
+            "pid-issuer-env", "ISSUER_KEYSTORE_PASSWORD", "pid-issuer-keystore"
+        )
+        passwords["wallet"] = stored_keystore_password(
+            "wallet-provider-env", "SIGNINGKEY_KEYSTOREPASSWORD", "wallet-provider-keystore"
+        )
+        if passwords["pid"] and passwords["wallet"]:
+            print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
+            return passwords
+        print("Heslo keystore v clusteru chybí; keystore se založí znovu. Hodnota se nevypisuje.")
 
     pid_pass = rand(32)
     wallet_pass = rand(32)
@@ -237,12 +256,11 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
             str(status_der),
         ]
     )
-    if not secret_exists("pid-issuer-keys"):
-        apply_secret("pid-issuer-keys", files={"issuer-keys.jks": pid_jks})
-    if not secret_exists("wallet-provider-keys"):
-        apply_secret("wallet-provider-keys", files={"wallet-provider.jks": wallet_jks})
-    if not secret_exists("status-list-keys"):
-        apply_secret("status-list-keys", files={"CZ.pem": status_pem, "CZ.der": status_der})
+    apply_secret("pid-issuer-keys", files={"issuer-keys.jks": pid_jks})
+    apply_secret("wallet-provider-keys", files={"wallet-provider.jks": wallet_jks})
+    apply_secret("status-list-keys", files={"CZ.pem": status_pem, "CZ.der": status_der})
+    apply_secret("pid-issuer-keystore", literals={"password": pid_pass})
+    apply_secret("wallet-provider-keystore", literals={"password": wallet_pass})
     return passwords
 
 

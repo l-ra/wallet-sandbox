@@ -43,3 +43,5 @@ Z main 9690700 etapa 08 obnovila pět restore databází a Secrets. Restore name
 Etapa 08 obnoví svazek přes dočasný adresář a nasadí Status List podle status-list-config. Cíl se z této revize ještě neměnil.
 Z main d9c9d38 etapa 08 znovu obnovila databáze a restore služby včetně Status Listu. Rollouty prošly. Obnova svazku eudiplo-api selhala s kódem 1. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
 Etapa 08 rozbalí svazek do podadresáře PVC, zkopíruje obsah a při chybě zapíše bezpečný důvod. Cíl se z této revize ještě neměnil.
+Z main 1456033 etapa 08 obnovila svazky eudiplo-api a status-list. Obnova svazku trust selhala s kódem 1. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
+Etapa 08 při obnově svazku přeskočí nezapisovatelný index.html trust a záloha trust ho vynechá. Cíl se z této revize ještě neměnil.

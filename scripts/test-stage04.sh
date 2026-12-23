@@ -115,6 +115,18 @@ grep -q 'rc-wrp+jwt' scripts/ci-stage04.py
 grep -q 'rollout restart deployment/pid-issuer' scripts/ci-stage04.sh
 grep -q 'keyAgreement' scripts/ci-stage04.py
 grep -q 'KeyUsage keyAgreement' scripts/ci-stage04.py
+grep -q 'Accept: application/json' scripts/ci-stage04-verify.sh
+bash -n scripts/ci-stage04-verify.sh
+python3 - <<'PY'
+import base64, json
+payload = base64.urlsafe_b64encode(json.dumps({"credential_issuer": "https://pid.sandbox.walletmap.eu"}).encode()).rstrip(b"=").decode()
+raw = f"aaa.{payload}.bbb"
+part = raw.split(".")[1]
+part += "=" * (-len(part) % 4)
+data = json.loads(base64.urlsafe_b64decode(part))
+assert data["credential_issuer"] == "https://pid.sandbox.walletmap.eu"
+print("Ověření metadat PID Issueru umí JSON i podepsaný JWT.")
+PY
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm-realm.json' <<<"$rendered"

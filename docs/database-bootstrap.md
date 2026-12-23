@@ -79,7 +79,9 @@ prefix `wallet_sandbox_`. `CREATE USER` je nevyhnutelně globální oprávnění
 Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript existujícímu
 účtu nastaví heslo ze stejného secretu a doplní oprávnění, pokud má správce
 `SUPERUSER` nebo `CREATEROLE` s `ADMIN OPTION` na této roli. Starší MariaDB grant
-s escapovaným vzorem `wallet\_sandbox\_%` odstraní, pokud existuje. Jiné dřívější
+s escapovaným vzorem odstraní, pokud existuje. MariaDB v `mysql.db` ukládá
+`wallet\\_sandbox\\_%`; kontrola proto porovná vzor až po odstranění backslashů a
+cílový grant `wallet_sandbox_%` ponechá. Jiné dřívější
 granty ani členství v rolích neodstraňuje; existující účty proto musí před prvním
 použitím zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými
 nebezpečnými atributy. Opakovaný `ALTER ROLE` nastaví `LOGIN`, `CREATEDB`,

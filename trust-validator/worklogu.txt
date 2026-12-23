@@ -6,3 +6,4 @@ Chart doplnil povinné trust-validator.dss.cache-location=/tmp/dss-cache; image 
 Lokální běh image v0.1.0 se stejnou konfigurací jako chart nastartoval a GET /actuator/health vrátil UP; sonda chartu odpovídá. Workflow při selhání rolloutu vypíše stav podů a ne-tajné logy. Cíl se z této revize neměnil.
 Workflow pki-lote.yaml z aeaa958 upgradovalo release trust-validator na revision 5. Rollout nedosáhl Ready. Kontejner na uzlu ubuntu-16gb-nbg1-1 skončil exec /cnb/process/web: exec format error. Image v0.1.0 je linux/amd64. Tajné hodnoty se nevypsaly.
 Chart trust-validator přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/trust-validator:v0.1.0 ze stejného připnutého zdroje. Oficiální image zůstává jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.
+Publikace trust-validator z main 6faa6f6 selhala při přesunu zdrojového adresáře do WORKDIR /src. Dockerfile zdroj kopíruje. Image se znovu nepublikoval a cíl se neměnil.

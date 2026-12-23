@@ -3,3 +3,4 @@ Verze Wallet Provider v0.2.2 zapsána jako připnutá matice docs/versions.md; c
 Wallet Provider CA je určená pro LoTE WalletProviders a truststore etapy 03; služba se nenasazovala.
 Doplněno schéma V1, podpisový keystore a klient eudiw-abca; služba se nenasazovala.
 Chart wallet-provider přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/wallet-provider:v0.2.2 ze stejného připnutého zdroje, protože oficiální image je jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.
+Publikace wallet-provider z main 6faa6f6 selhala při přesunu zdrojového adresáře do WORKDIR /src. Dockerfile zdroj kopíruje. Image se znovu nepublikoval a cíl se neměnil.

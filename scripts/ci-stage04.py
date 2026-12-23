@@ -236,31 +236,76 @@ def import_alias(jks: Path, password: str, alias: str, key: Path, cert: Path, ch
     p12.unlink(missing_ok=True)
 
 
-def gen_ec_alias(jks: Path, password: str, alias: str) -> None:
-    run(
+def gen_ec_alias(jks: Path, password: str, alias: str, key_usage: str | None = None) -> None:
+    command = [
+        "keytool",
+        "-genkeypair",
+        "-alias",
+        alias,
+        "-keyalg",
+        "EC",
+        "-groupname",
+        "secp256r1",
+        "-keystore",
+        str(jks),
+        "-storetype",
+        "JKS",
+        "-storepass",
+        password,
+        "-keypass",
+        password,
+        "-dname",
+        f"CN={alias}",
+        "-validity",
+        "825",
+    ]
+    if key_usage:
+        command.extend(["-ext", f"ku={key_usage}"])
+    run(command)
+
+
+def alias_has_key_agreement(jks: Path, password: str, alias: str) -> bool:
+    cert = jks.with_name(f"{alias}.crt")
+    result = subprocess.run(
         [
             "keytool",
-            "-genkeypair",
+            "-exportcert",
             "-alias",
             alias,
-            "-keyalg",
-            "EC",
-            "-groupname",
-            "secp256r1",
             "-keystore",
             str(jks),
             "-storetype",
             "JKS",
             "-storepass",
             password,
-            "-keypass",
-            password,
-            "-dname",
-            f"CN={alias}",
-            "-validity",
-            "825",
-        ]
+            "-file",
+            str(cert),
+        ],
+        capture_output=True,
+        text=True,
     )
+    if result.returncode:
+        return False
+    usage = subprocess.run(
+        ["openssl", "x509", "-inform", "DER", "-in", str(cert), "-noout", "-ext", "keyUsage"],
+        capture_output=True,
+        text=True,
+    )
+    cert.unlink(missing_ok=True)
+    return usage.returncode == 0 and "Key Agreement" in usage.stdout
+
+
+def pid_encryption_aliases_ok(password: str, work: Path) -> bool:
+    if not password or not secret_exists("pid-issuer-keys"):
+        return False
+    jks = work / "issuer-keys-check.jks"
+    jks.write_bytes(secret_bytes("pid-issuer-keys")["issuer-keys.jks"])
+    os.chmod(jks, 0o600)
+    ok = alias_has_key_agreement(jks, password, "request-encryption") and alias_has_key_agreement(
+        jks, password, "nonce-encryption"
+    )
+    jks.unlink(missing_ok=True)
+    return ok
 
 
 def stored_keystore_password(env_secret: str, env_key: str, password_secret: str) -> str:
@@ -287,13 +332,16 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
         passwords["wallet"] = stored_keystore_password(
             "wallet-provider-env", "SIGNINGKEY_KEYSTOREPASSWORD", "wallet-provider-keystore"
         )
-        if passwords["pid"] and passwords["wallet"]:
+        if passwords["pid"] and passwords["wallet"] and pid_encryption_aliases_ok(passwords["pid"], work):
             print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
             return passwords
-        print("Heslo keystore v clusteru chybí; keystore se založí znovu. Hodnota se nevypisuje.")
+        if passwords["pid"] and passwords["wallet"]:
+            print("Šifrovací klíče PID Issueru nemají KeyUsage keyAgreement; keystore se založí znovu. Hodnota se nevypisuje.")
+        else:
+            print("Heslo keystore v clusteru chybí; keystore se založí znovu. Hodnota se nevypisuje.")
 
-    pid_pass = rand(32)
-    wallet_pass = rand(32)
+    pid_pass = passwords.get("pid") or rand(32)
+    wallet_pass = passwords.get("wallet") or rand(32)
     passwords["pid"] = pid_pass
     passwords["wallet"] = wallet_pass
     pid_jks = work / "issuer-keys.jks"
@@ -316,8 +364,8 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
         pki_dir / "public" / "wrpac-ca.crt",
         work,
     )
-    gen_ec_alias(pid_jks, pid_pass, "request-encryption")
-    gen_ec_alias(pid_jks, pid_pass, "nonce-encryption")
+    gen_ec_alias(pid_jks, pid_pass, "request-encryption", "keyAgreement")
+    gen_ec_alias(pid_jks, pid_pass, "nonce-encryption", "keyAgreement")
     import_alias(
         wallet_jks,
         wallet_pass,

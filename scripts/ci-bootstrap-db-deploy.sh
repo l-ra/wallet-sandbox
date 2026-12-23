@@ -87,29 +87,59 @@ done
 # Administrátor musí mít oprávnění spravovat role. Existující nebezpečnou roli
 # nepřebíráme. Heslo existující vyhovující role srovnáme se zdrojovým secretem.
 # ALTER ROLE nesmí uvádět NOSUPERUSER, NOREPLICATION ani NOBYPASSRLS: změnu
-# těchto atributů PostgreSQL 16 dovolí jen roli, která je sama má. CREATEROLE
-# bez SUPERUSER opakovaný běh jinak ukončí permission denied to alter role.
-# CREATE ROLE ponechá výchozí bezpečné atributy; nebezpečnou existující roli
-# odmítne kontrola výše.
+# těchto atributů PostgreSQL 16 dovolí jen roli, která je sama má.
+# Účet s CREATEROLE smí ALTER ROLE jen s ADMIN OPTION na dané roli. Když roli
+# založil jiný správce a existující účet už má LOGIN CREATEDB CREATEROLE bez
+# nebezpečných atributů, bootstrap heslo ani atributy nemění a pokračuje.
 postgres_sql() {
   python3 - <<'PY'
 import os
 password = os.environ['POSTGRES_BOOTSTRAP_PASSWORD']
 print("""BEGIN;
 DO $bootstrap$
+DECLARE
+  can_alter boolean;
+  is_super boolean;
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wallet_sandbox_deploy'
              AND (rolsuper OR rolreplication OR rolbypassrls)) THEN
     RAISE EXCEPTION 'Nebezpecna existujici role';
   END IF;
+  SELECT rolsuper INTO is_super FROM pg_roles WHERE rolname = current_user;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wallet_sandbox_deploy') THEN
     CREATE ROLE wallet_sandbox_deploy;
+    can_alter := true;
+  ELSE
+    can_alter := is_super OR (
+      (SELECT rolcreaterole FROM pg_roles WHERE rolname = current_user)
+      AND EXISTS (
+        SELECT 1
+        FROM pg_auth_members m
+        JOIN pg_roles r ON r.oid = m.roleid
+        WHERE r.rolname = 'wallet_sandbox_deploy'
+          AND m.member = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+          AND m.admin_option
+      )
+    );
+  END IF;
+  IF can_alter THEN
+    EXECUTE format(
+      'ALTER ROLE wallet_sandbox_deploy WITH LOGIN CREATEDB CREATEROLE PASSWORD %L',
+      '__PASSWORD__'
+    );
+  ELSIF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'wallet_sandbox_deploy'
+      AND rolcanlogin AND rolcreatedb AND rolcreaterole
+      AND NOT rolsuper AND NOT rolreplication AND NOT rolbypassrls
+  ) THEN
+    RAISE NOTICE 'Existujici role ponechana; administrator nema ADMIN OPTION';
+  ELSE
+    RAISE EXCEPTION 'Existujici role nelze upravit a nema pozadovana opravneni';
   END IF;
 END
-$bootstrap$;""")
-print("ALTER ROLE wallet_sandbox_deploy WITH LOGIN CREATEDB CREATEROLE "
-      "PASSWORD '" + password + "';")
-print('COMMIT;')
+$bootstrap$;
+COMMIT;""".replace('__PASSWORD__', password))
 PY
 }
 
@@ -155,6 +185,8 @@ for raw in text.splitlines():
         or "password authentication failed" in line.lower()
         or "could not connect" in line.lower()
         or "Nebezpecna existujici role" in line
+        or "Existujici role nelze upravit" in line
+        or "ADMIN OPTION" in line
     ):
         keep.append(line)
 print(f"Bootstrap {engine} selhal.", file=sys.stderr)
@@ -242,6 +274,9 @@ if ! { printf '%s\n' "$POSTGRES_ADMIN_PASSWORD"; postgres_sql; } |
     sh "$POSTGRES_ADMIN_USER" >"$pg_log" 2>&1; then
   report_client_failure PostgreSQL "$pg_log"
   exit 1
+fi
+if grep -q 'ADMIN OPTION' "$pg_log"; then
+  printf 'Existující účet PostgreSQL zůstal beze změny; správce nemá ADMIN OPTION.\n'
 fi
 printf 'Účet PostgreSQL byl připraven.\n'
 if ! { printf '%s\n' "$MARIADB_ADMIN_PASSWORD"; mariadb_sql; } |

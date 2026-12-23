@@ -45,3 +45,5 @@ Z main d9c9d38 etapa 08 znovu obnovila databáze a restore služby včetně Stat
 Etapa 08 rozbalí svazek do podadresáře PVC, zkopíruje obsah a při chybě zapíše bezpečný důvod. Cíl se z této revize ještě neměnil.
 Z main 1456033 etapa 08 obnovila svazky eudiplo-api a status-list. Obnova svazku trust selhala s kódem 1. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
 Etapa 08 při obnově svazku přeskočí nezapisovatelný index.html trust a záloha trust ho vynechá. Cíl se z této revize ještě neměnil.
+Z main 1a7299c etapa 08 obnovila svazky eudiplo-api, status-list, trust a ejbca. Restart restore služeb a ověření klíčů prošly. Kontrola /health EUDIPLO selhala, protože image nemá wget. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
+Etapa 08 ověří /health EUDIPLO v restore namespace přes curl. Cíl se z této revize ještě neměnil.

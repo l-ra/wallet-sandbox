@@ -59,7 +59,7 @@ PY
 grep -q 'urn:eudi:pid:1' wallet/android/core-logic/src/sandbox/java/eu/europa/ec/corelogic/config/WalletCoreConfigImpl.kt || true
 grep -q 'https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox' \
   wallet/android/core-logic/src/sandbox/java/eu/europa/ec/corelogic/config/WalletCoreConfigImpl.kt
-grep -q 'eu.europa.ec.eudi.pid_vc_sd_jwt' keycloak/realms/pid-issuer-realm.json
+grep -q 'eu.europa.ec.eudi.pid_vc_sd_jwt' keycloak/realms/pid-issuer-realm-realm.json
 grep -q 'ISSUER_PID_SD_JWT_VC_SIGNING_KEY_ALIAS' pid-issuer/templates/deployment.yaml
 
 python3 scripts/test-eaa-provider.py

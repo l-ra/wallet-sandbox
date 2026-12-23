@@ -3,5 +3,5 @@ kind: ConfigMap
 metadata:
   name: keycloak-realm
 data:
-  pid-issuer-realm.json: |
-    {{- .Files.Get "realms/pid-issuer-realm.json" | nindent 4 }}
+  pid-issuer-realm-realm.json: |
+    {{- .Files.Get "realms/pid-issuer-realm-realm.json" | nindent 4 }}

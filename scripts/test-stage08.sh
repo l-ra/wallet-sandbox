@@ -46,6 +46,7 @@ assert ".wallet-sandbox-restore" in source
 assert "lost+found" in source
 assert "index.html" in source
 assert "[ ! -w " in source
+assert "rm -f" in source
 print("Obnova svazku rozbalí archiv mimo přípojný bod.")
 
 import subprocess
@@ -67,11 +68,19 @@ dest.mkdir()
 (dest / "service.db").write_bytes(b"old")
 (dest / "index.html").write_text("from-configmap")
 (dest / "index.html").chmod(0o444)
+(src / "secrets").mkdir()
+(src / "secrets" / "server.storepasswd").write_text("new-store")
+(dest / "secrets").mkdir()
+(dest / "secrets" / "server.storepasswd").write_text("old-store")
+(dest / "secrets" / "server.storepasswd").chmod(0o400)
+archive = workdir / "data.tar"
+subprocess.check_call(["tar", "-C", str(src), "-cf", str(archive), "."])
 restored = subprocess.run(["sh", "-c", mod.VOLUME_RESTORE_SCRIPT, "sh", str(dest)], input=archive.read_bytes(), capture_output=True)
 assert restored.returncode == 0, restored.stderr
 assert (dest / "service.db").read_bytes() == b"sqlite"
 assert (dest / "uploads" / "a.txt").read_text() == "x"
 assert (dest / "lote.jwt").read_text() == "jwt"
+assert (dest / "secrets" / "server.storepasswd").read_text() == "new-store"
 assert not (dest / ".wallet-sandbox-restore").exists()
 import os
 if not os.access(dest / "index.html", os.W_OK):

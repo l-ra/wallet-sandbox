@@ -37,14 +37,24 @@ VOLUMES = (
     ("ejbca", "ejbca", "/mnt/persistent", "ejbca-data.tar", ()),
 )
 VOLUME_RESTORE_SCRIPT = (
-    'set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; '
+    "set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; "
     'rm -rf "$tmp"; mkdir "$tmp"; tar -C "$tmp" -xf -; '
+    "copy_item() { "
+    'src=$1; dst=$2; '
+    'if [ -d "$src" ]; then '
+    'mkdir -p "$dst"; '
+    'for child in "$src"/.[!.]* "$src"/..?* "$src"/*; do '
+    'if [ ! -e "$child" ] && [ ! -L "$child" ]; then continue; fi; '
+    'copy_item "$child" "$dst/${child##*/}"; '
+    "done; "
+    "else "
+    'if [ -e "$dst" ] && [ ! -w "$dst" ]; then rm -f "$dst" 2>/dev/null || return 0; fi; '
+    'cp "$src" "$dst"; '
+    "fi; "
+    "}; "
     'for item in "$tmp"/.[!.]* "$tmp"/..?* "$tmp"/*; do '
     'if [ ! -e "$item" ] && [ ! -L "$item" ]; then continue; fi; '
-    'base=${item##*/}; '
-    'if [ -e "$dest/$base" ] && [ ! -w "$dest/$base" ]; then continue; fi; '
-    'if [ -d "$item" ]; then mkdir -p "$dest/$base"; cp -R "$item"/. "$dest/$base"/; '
-    'else cp "$item" "$dest/$base"; fi; '
+    'copy_item "$item" "$dest/${item##*/}"; '
     'done; rm -rf "$tmp"'
 )
 

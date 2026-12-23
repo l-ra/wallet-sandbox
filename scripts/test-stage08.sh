@@ -16,6 +16,26 @@ command -v helm >/dev/null || fail 'Chybí helm.'
 
 python3 scripts/test-app-db-bootstrap.py
 python3 -m py_compile scripts/ci-bootstrap-app-db.py scripts/ci-stage08.py
+python3 - <<'PY'
+import importlib.util
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("ci_stage08", "scripts/ci-stage08.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+class Result:
+    returncode = 0
+    stdout = b""
+    stderr = b""
+
+with patch.object(mod.subprocess, "run", return_value=Result()) as run:
+    mod.kubectl(["version"], stdin="secret\n", binary=True)
+    kwargs = run.call_args.kwargs
+    assert kwargs["input"] == b"secret\n"
+    assert kwargs["text"] is False
+print("Binární kubectl stdin se předá jako bajty.")
+PY
 bash -n scripts/ci-stage08.sh
 bash -n scripts/test-stage08.sh
 

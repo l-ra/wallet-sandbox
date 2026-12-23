@@ -4,7 +4,7 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 Veřejný host je `pid.sandbox.walletmap.eu` s vlastním TLS secretem `pid-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká. Databáze `wallet_sandbox_pid_issuer` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `pid-issuer-db`.
 
-Veřejné issuer ID je `https://pid.sandbox.walletmap.eu`. Keystore patří do Secretu `pid-issuer-keys`, hesla a klientské údaje do `pid-issuer-env`. Schéma je v `schema/V1.sql`. Demo keystore z upstream compose do Gitu nepatří.
+Veřejné issuer ID je `https://pid.sandbox.walletmap.eu`. Keystore patří do Secretu `pid-issuer-keys`, hesla, klientské údaje a `ISSUER_WRPRC` do `pid-issuer-env`. Schéma je v `schema/V1.sql`. Demo keystore z upstream compose do Gitu nepatří. PID Issuer `v0.11.3` bez `ISSUER_WRPRC` nenastartuje. Etapa 04 uloží bootstrap WRPRC; etapa 05 ho nahradí po registraci.
 
 Připnutá verze zůstává `v0.11.3` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/pid-issuer:v0.11.3` z téhož zdroje pro `linux/amd64` a `linux/arm64`.
 

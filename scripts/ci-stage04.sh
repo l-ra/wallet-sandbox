@@ -66,6 +66,7 @@ helm upgrade --install wallet-provider wallet-provider --namespace "$namespace" 
 helm upgrade --install pid-issuer pid-issuer --namespace "$namespace" \
   --set-string "database.host=${POSTGRES_HOST}" \
   --set-string "database.port=${POSTGRES_PORT}"
+kubectl -n "$namespace" rollout restart deployment/pid-issuer
 
 failed=0
 if ! kubectl -n "$namespace" rollout status deployment/wallet-provider --timeout=5m; then

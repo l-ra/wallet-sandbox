@@ -58,6 +58,93 @@ def secret_bytes(name: str) -> dict[str, bytes]:
     return {key: base64.b64decode(value) for key, value in (payload.get("data") or {}).items()}
 
 
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def pem_cert_b64(path: Path) -> str:
+    lines = [line.strip() for line in path.read_text().splitlines() if line and not line.startswith("-----")]
+    if not lines:
+        fail("Certifikát WRPRC podepisovatele chybí.")
+    return "".join(lines)
+
+
+def der_ecdsa_to_raw(der: bytes, size: int = 32) -> bytes:
+    if len(der) < 8 or der[0] != 0x30:
+        fail("Podpis WRPRC nemá očekávaný formát.")
+    idx = 2
+    if der[1] & 0x80:
+        idx = 2 + (der[1] & 0x7F)
+
+    def read_int(offset: int) -> tuple[int, int]:
+        if offset >= len(der) or der[offset] != 0x02:
+            fail("Podpis WRPRC nemá očekávaný formát.")
+        length = der[offset + 1]
+        start = offset + 2
+        end = start + length
+        if end > len(der):
+            fail("Podpis WRPRC nemá očekávaný formát.")
+        return int.from_bytes(der[start:end], "big"), end
+
+    r, idx = read_int(idx)
+    s, _ = read_int(idx)
+    return r.to_bytes(size, "big") + s.to_bytes(size, "big")
+
+
+def sign_sandbox_wrprc(pki_dir: Path) -> str:
+    key = pki_dir / "private" / "wrprc-signer.key"
+    leaf = pki_dir / "public" / "wrprc-signer.crt"
+    issuer = pki_dir / "public" / "wrprc-ca.crt"
+    if not key.is_file() or not leaf.is_file() or not issuer.is_file():
+        fail("V sandbox-pki chybí materiály pro bootstrap WRPRC.")
+    header = {
+        "alg": "ES256",
+        "typ": "rc-wrp+jwt",
+        "x5c": [pem_cert_b64(leaf), pem_cert_b64(issuer)],
+    }
+    now = int(time.time())
+    payload = {
+        "name": "Wallet Sandbox PID Issuer",
+        "sub_ln": "Wallet Sandbox",
+        "sub": "urn:wallet-sandbox:pid-issuer",
+        "country": "CZ",
+        "registry_uri": "https://rp-registry.sandbox.walletmap.eu",
+        "srv_description": [
+            {
+                "lang": "en",
+                "value": "Sandbox PID Issuer for EUDI Wallet testing.",
+            }
+        ],
+        "entitlements": ["https://uri.etsi.org/19475/Entitlement/PID_Provider"],
+        "privacy_policy": "https://pid.sandbox.walletmap.eu",
+        "info_uri": "https://pid.sandbox.walletmap.eu",
+        "support_uri": "https://pid.sandbox.walletmap.eu",
+        "supervisory_authority": {
+            "email": "sandbox@walletmap.eu",
+            "uri": "https://sandbox.walletmap.eu",
+        },
+        "policy_id": ["0.4.0.19475.3.1"],
+        "iat": now,
+        "provides_attestations": [
+            {"format": "mso_mdoc", "meta": {"doctype_value": "eu.europa.ec.eudi.pid.1"}},
+            {"format": "dc+sd-jwt", "meta": {"vct_values": ["urn:eudi:pid:1"]}},
+        ],
+    }
+    signing_input = f"{b64url(json.dumps(header, separators=(',', ':')).encode())}.{b64url(json.dumps(payload, separators=(',', ':')).encode())}"
+    with tempfile.NamedTemporaryFile() as datafile, tempfile.NamedTemporaryFile() as sigfile:
+        datafile.write(signing_input.encode())
+        datafile.flush()
+        result = subprocess.run(
+            ["openssl", "dgst", "-sha256", "-sign", str(key), "-out", sigfile.name, datafile.name],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode:
+            fail("Podpis bootstrap WRPRC selhal. Tajné hodnoty se nevypisují.")
+        signature = Path(sigfile.name).read_bytes()
+    return f"{signing_input}.{b64url(der_ecdsa_to_raw(signature))}"
+
+
 def apply_secret(name: str, literals: dict[str, str] | None = None, files: dict[str, Path] | None = None) -> None:
     payload = {
         "apiVersion": "v1",
@@ -340,6 +427,18 @@ def ensure_env_secrets(passwords: dict[str, str], api_key: str, admin: dict[str,
         )
 
 
+def ensure_issuer_wrprc(pki_dir: Path) -> None:
+    if not secret_exists("pid-issuer-env"):
+        fail("Chybí Kubernetes Secret pid-issuer-env.")
+    data = secret_data("pid-issuer-env")
+    if data.get("ISSUER_WRPRC"):
+        print("ISSUER_WRPRC už v clusteru je; registrační certifikát se znovu použije.")
+        return
+    data["ISSUER_WRPRC"] = sign_sandbox_wrprc(pki_dir)
+    apply_secret("pid-issuer-env", literals=data)
+    print("Bootstrap ISSUER_WRPRC je v Secretu pid-issuer-env. Hodnota se nevypisuje.")
+
+
 def resolve_postgres_pod() -> str:
     script = Path(__file__).with_name("resolve-statefulset-pod.py")
     result = subprocess.run(
@@ -593,6 +692,9 @@ def main() -> int:
         token = admin_token(state["admin"])
         client_secret = ensure_client_secret(token)
         ensure_env_secrets(state["passwords"], state["api_key"], state["admin"], client_secret)
+        pki_dir = work / "pki"
+        restore_pki(pki_dir)
+        ensure_issuer_wrprc(pki_dir)
         ensure_persons(token)
         (work / "stage04-passwords.json").unlink(missing_ok=True)
         print("Realm, klienti a syntetické osoby jsou připravené. Tajné hodnoty se nevypisují.")

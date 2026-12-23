@@ -80,6 +80,10 @@ grep -q '/tmp/dss-cache' <<<"$rendered_tv"
 grep -q 'path: /actuator/health' <<<"$rendered_tv"
 bash -n scripts/ci-stage04.sh
 bash -n scripts/ci-rollout-diagnose.sh
+python3 -m py_compile scripts/ci-stage04.py
+grep -q 'pid-issuer-keystore' scripts/ci-stage04.py
+grep -q 'wallet-provider-keystore' scripts/ci-stage04.py
+grep -q 'Heslo keystore v clusteru chybí' scripts/ci-stage04.py
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm-realm.json' <<<"$rendered"

@@ -5,3 +5,4 @@ Doplněno schéma V1, keystore mount a napojení na Keycloak, Trust Validator a 
 Etapa 07 používá už zapnuté SD-JWT PID s vct urn:eudi:pid:1; služba se nenasazovala.
 Chart pid-issuer přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/pid-issuer:v0.11.3 ze stejného připnutého zdroje, protože oficiální image je jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.
 Publikace pid-issuer z main 6faa6f6 selhala při přesunu zdrojového adresáře do WORKDIR /src. Dockerfile zdroj kopíruje. Image se znovu nepublikoval a cíl se neměnil.
+Etapa 04 z main 2258443 Keycloak Ready a veřejné OIDC metadata realmu pid-issuer-realm. Běh pak skončil, protože keystore PID Issueru existoval bez uloženého hesla. Heslo se teď ukládá do Secretu pid-issuer-keystore. Služba se v této revizi ještě nenasadila.

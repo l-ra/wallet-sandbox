@@ -86,6 +86,11 @@ done
 
 # Administrátor musí mít oprávnění spravovat role. Existující nebezpečnou roli
 # nepřebíráme. Heslo existující vyhovující role srovnáme se zdrojovým secretem.
+# ALTER ROLE nesmí uvádět NOSUPERUSER, NOREPLICATION ani NOBYPASSRLS: změnu
+# těchto atributů PostgreSQL 16 dovolí jen roli, která je sama má. CREATEROLE
+# bez SUPERUSER opakovaný běh jinak ukončí permission denied to alter role.
+# CREATE ROLE ponechá výchozí bezpečné atributy; nebezpečnou existující roli
+# odmítne kontrola výše.
 postgres_sql() {
   python3 - <<'PY'
 import os
@@ -103,8 +108,61 @@ BEGIN
 END
 $bootstrap$;""")
 print("ALTER ROLE wallet_sandbox_deploy WITH LOGIN CREATEDB CREATEROLE "
-      "NOSUPERUSER NOREPLICATION NOBYPASSRLS PASSWORD '" + password + "';")
+      "PASSWORD '" + password + "';")
 print('COMMIT;')
+PY
+}
+
+# Celý výstup klienta se neloguje. Při chybě se vypíšou jen redigované
+# ERROR/DETAIL/FATAL řádky, bez SQL a bez hesel.
+report_client_failure() {
+  local engine=$1
+  local logfile=$2
+  python3 - "$engine" "$logfile" <<'PY'
+import os
+import re
+import sys
+
+engine, path = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8", errors="replace").read()
+for name in (
+    "POSTGRES_ADMIN_PASSWORD",
+    "POSTGRES_BOOTSTRAP_PASSWORD",
+    "MARIADB_ADMIN_PASSWORD",
+    "MARIADB_BOOTSTRAP_PASSWORD",
+):
+    value = os.environ.get(name, "")
+    if value:
+        text = text.replace(value, "[redacted]")
+text = re.sub(
+    r"(PASSWORD|IDENTIFIED BY)\s+'[^']*'",
+    r"\1 '[redacted]'",
+    text,
+    flags=re.I,
+)
+keep = []
+for raw in text.splitlines():
+    line = raw.strip()
+    if not line:
+        continue
+    upper = line.upper()
+    if "PASSWORD" in upper or "IDENTIFIED BY" in upper:
+        continue
+    if (
+        line.startswith(("ERROR:", "DETAIL:", "FATAL:", "HINT:", "PANIC:"))
+        or upper.startswith("ERROR ")
+        or line.lower().startswith("error:")
+        or "password authentication failed" in line.lower()
+        or "could not connect" in line.lower()
+        or "Nebezpecna existujici role" in line
+    ):
+        keep.append(line)
+print(f"Bootstrap {engine} selhal.", file=sys.stderr)
+if keep:
+    for line in keep[:20]:
+        print(line, file=sys.stderr)
+else:
+    print("Tajný výstup klienta byl potlačen.", file=sys.stderr)
 PY
 }
 mariadb_sql() {
@@ -173,18 +231,23 @@ convert_mariadb_hosts() {
 }
 
 # Heslo administrátora přečte shell uvnitř podu. Klienti se připojí TCP na localhost.
-# Potlačen je i stderr klientů: chyba může obsahovat SQL s heslem.
+# Úplný výstup klientů se neloguje: chyba může obsahovat SQL s heslem.
+pg_log=$(mktemp)
+maria_log=$(mktemp)
+chmod 600 "$pg_log" "$maria_log"
+trap 'rm -f "$pg_log" "$maria_log"' EXIT
 if ! { printf '%s\n' "$POSTGRES_ADMIN_PASSWORD"; postgres_sql; } |
   "${kubectl_cmd[@]}" -n "$POSTGRES_NAMESPACE" exec -i "$POSTGRES_POD" -c "$POSTGRES_CONTAINER" -- \
     sh -c 'set +x; IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -X -w -h 127.0.0.1 -U "$1" -d postgres -v ON_ERROR_STOP=1' \
-    sh "$POSTGRES_ADMIN_USER" >/dev/null 2>&1; then
-  printf 'Bootstrap PostgreSQL selhal; tajný výstup byl potlačen.\n' >&2
+    sh "$POSTGRES_ADMIN_USER" >"$pg_log" 2>&1; then
+  report_client_failure PostgreSQL "$pg_log"
   exit 1
 fi
 printf 'Účet PostgreSQL byl připraven.\n'
 if ! { printf '%s\n' "$MARIADB_ADMIN_PASSWORD"; mariadb_sql; } |
-  mariadb_admin >/dev/null 2>&1; then
-  printf 'Bootstrap MariaDB selhal; PostgreSQL už mohl být změněn. Opakujte se stejnými secrety.\n' >&2
+  mariadb_admin >"$maria_log" 2>&1; then
+  report_client_failure MariaDB "$maria_log"
+  printf 'PostgreSQL už mohl být změněn. Opakujte se stejnými secrety.\n' >&2
   exit 1
 fi
 if ! convert_mariadb_hosts; then

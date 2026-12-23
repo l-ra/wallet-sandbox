@@ -81,7 +81,12 @@ Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript exist
 s escapovaným vzorem `wallet\_sandbox\_%` odstraní, pokud existuje. Jiné dřívější
 granty ani členství v rolích neodstraňuje; existující účty proto musí před prvním
 použitím zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými
-nebezpečnými atributy. Nejde o univerzální nástroj pro odebírání starých oprávnění.
+nebezpečnými atributy. Opakovaný `ALTER ROLE` nastaví `LOGIN`, `CREATEDB`,
+`CREATEROLE` a heslo a neuvádí `NOSUPERUSER`, `NOREPLICATION` ani `NOBYPASSRLS`:
+PostgreSQL 16 změnu těchto atributů dovolí jen roli, která je sama má. Účet
+s `CREATEROLE` bez `SUPERUSER` by opakovaný běh jinak ukončil. Nová role dostane
+výchozí bezpečné atributy. Nejde o univerzální nástroj pro odebírání starých
+oprávnění.
 
 Po změně MariaDB grantu je potřeba znovu spustit bootstrap deploy účtů
 (`db-deploy-bootstrap.yaml` nebo schválený lokální bootstrap) dřív, než poběží
@@ -111,8 +116,10 @@ Samotná změna Git variable bez nového běhu bootstrapu účet na serveru nep�
 Oba enginy se nemění atomicky. PostgreSQL používá transakci; MariaDB DDL může při
 chybě zůstat částečně provedené. Opakování se stejnými secrety doplní chybějící stav.
 Změna secretu při dalším spuštění znamená změnu hesla. Chybějící vstup znamená
-přeskočení bez zásahu; chyba připojení nebo SQL znamená neúspěšný běh. Výstup SQL
-klientů je potlačen, protože může obsahovat heslo. Nezapínat ladicí výpisy.
+přeskočení bez zásahu; chyba připojení nebo SQL znamená neúspěšný běh. Úplný výstup
+SQL klientů je potlačen, protože může obsahovat heslo. Při selhání se vypíšou jen
+redigované řádky `ERROR`, `DETAIL` a `FATAL`, bez SQL a bez hesel. Nezapínat ladicí
+výpisy.
 
 ## Provedení a akceptace
 

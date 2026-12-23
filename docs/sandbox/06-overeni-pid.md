@@ -8,7 +8,7 @@ Etapa 06 začíná až po čisté instalaci z etapy 01. EUDIPLO běží v namesp
 
 ## Stav této revize
 
-Git obsahuje šablony tenantu `sandbox` v `eudiplo/config/sandbox/`, převod PKCS#12 a ruční workflow `.github/workflows/stage-06.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, Secret `eudiplo-sandbox-tenant`, publikované LoTE a Secret `eudiplo-rp-registration` s PKCS#12 a registračním JWT z etapy 05. Chart EUDIPLO v Gitu je 11.3.0; na clusteru zatím běží 11.2.0 a upgrade patří do výslovného `helm-install.yaml`.
+Git obsahuje šablony tenantu `sandbox` v `eudiplo/config/sandbox/`, převod PKCS#12 a ruční workflow `.github/workflows/stage-06.yaml`. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, Secret `eudiplo-sandbox-tenant`, publikované LoTE a Secret `eudiplo-rp-registration` s PKCS#12 a registračním JWT z etapy 05. EUDIPLO na clusteru běží ve verzi 11.3.0. Běh [51326427078](https://github.com/l-ra/wallet-sandbox/actions/runs/51326427078) doběhl a import klíče i registračního JWT přeskočil, protože Secret `eudiplo-rp-registration` chybí. Veřejné EUDIPLO, EUDIPLO API a `PIDProviders.jwt` odpovídají.
 
 ## Práce
 
@@ -26,10 +26,10 @@ Očekávaný Kubernetes Secret `eudiplo-rp-registration` v `edw-sbx`:
 | `access.p12.password` | Heslo PKCS#12 |
 | `registration.jwt` | Kompaktní registrační JWT |
 
-Secret zakládá až ruční workflow po registraci. Tato revize ho nevytváří.
+Secret vznikne až po registraci EUDIPLO v registrátoru. Workflow etapy 06 ho samo nezakládá.
 
 ## Akceptace
 
-Prezentace projde a vrátí pouze požadované a odsouhlasené atributy. Zrušení uživatelem nevrátí údaje. V oddělené testovací konfiguraci EUDIPLO odmítne žádost nebo konfiguraci mimo rozsah certifikátu. Tok z čisté instalace splní podmínku dokončení jádra z [plánu](../plan.md). Akceptace na telefonu čeká na merge, upgrade EUDIPLO na 11.3.0, publikované LoTE, registraci z etapy 05 a výslovné spuštění workflow.
+Prezentace projde a vrátí pouze požadované a odsouhlasené atributy. Zrušení uživatelem nevrátí údaje. V oddělené testovací konfiguraci EUDIPLO odmítne žádost nebo konfiguraci mimo rozsah certifikátu. Tok z čisté instalace splní podmínku dokončení jádra z [plánu](../plan.md). EUDIPLO 11.3.0 i LoTE na cíli jsou. Akceptace na telefonu čeká na registraci z etapy 05, Secret `eudiplo-rp-registration` a PID v peněžence.
 
 [EUDIPLO registrační certifikáty v11.3.0](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/registration-certificates.md) · [Import klíčů v EUDIPLO](https://github.com/EUDIPLO/eudiplo/blob/v11.3.0/apps/docs/docs/trust/keys-and-certificates.md#import-a-key-and-certificate)

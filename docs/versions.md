@@ -1,13 +1,13 @@
 # Připnutá matice verzí sandboxu
 
-Matice je připnutá podle pravidla: vždy nejnovější stabilní verze; pokud stabilní verze není, použije se nejnovější vydaná verze. Úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Kompatibilita sestavy na cíli zatím ověřená není. Tato revize cíl nemění.
+Matice je připnutá podle pravidla: vždy nejnovější stabilní verze; pokud stabilní verze není, použije se nejnovější vydaná verze. Úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Služby na cíli běží na těchto připnutých verzích. Kompatibilita Android APK na telefonu zatím ověřená není. Skutečný stav nasazení je v [shrnutí](sandbox/nasazeni-shrnuti.md).
 
 Stabilní verze je vydání bez označení alpha, beta, rc, demo, nightly nebo snapshot. Android peněženka vydává jen kanál Demo, proto se u ní bere nejnovější vydaný Demo release.
 
 | Komponenta | Připnutá verze | Image nebo zdroj | Proč tato verze |
 | --- | --- | --- | --- |
 | Android wallet | `2026.12.44-Demo`, commit `267e08b9a32ccaa69b60fce26d29c7dd1722db31` | Import v `wallet/android/`, varianta `sandbox`. | Stabilní kanál bez Demo neexistuje. Nejnovější vydaný release je `2026.12.44-Demo` (4. 12. 2026). |
-| EUDIPLO | `11.3.0` | `ghcr.io/eudiplo/eudiplo:11.3.0`, `ghcr.io/eudiplo/eudiplo-client:11.3.0` | Nejnovější stabilní release `v11.3.0` (22. 12. 2026). Na clusteru zatím běží nasazená `11.2.0`; upgrade až po merge a výslovném `helm-install`. |
+| EUDIPLO | `11.3.0` | `ghcr.io/eudiplo/eudiplo:11.3.0`, `ghcr.io/eudiplo/eudiplo-client:11.3.0` | Nejnovější stabilní release `v11.3.0` (22. 12. 2026). Etapa 07 release `default` na tuto verzi upgradovala. |
 | PID Issuer | `v0.11.3` | Zdroj `eu-digital-identity-wallet/eudi-srv-pid-issuer` tag `v0.11.3`; sandboxový image `ghcr.io/l-ra/wallet-sandbox/pid-issuer:v0.11.3`. Oficiální `ghcr.io/eu-digital-identity-wallet/eudi-srv-pid-issuer:v0.11.3` je jen `linux/amd64`. | Nejnovější stabilní release. Stejný pin se sestaví z publikovaného zdroje, protože oficiální image na `linux/arm64` není. |
 | Keycloak ABCA | `0.2.3` | Maven `eu.europa.ec.eudi:abca-keycloak-ext:0.2.3` | Nejnovější stabilní release rozšíření. |
 | Keycloak | `26.8.4-1` | `quay.io/keycloak/keycloak:26.8.4-1` | Nejnovější stabilní Keycloak je `26.8.4`. Kontejnerový rebuild `26.8.4-1` je nejnovější vydaný image této verze. README ABCA uvádí Keycloak 26.6.2; compose PID Issueru `v0.11.3` používá 26.8.2-3. Kompatibilita 26.8.4-1 s ABCA 0.2.3 se ověří až při běhu na cíli. Image se sestaví z `images/keycloak-abca/` jako `ghcr.io/l-ra/wallet-sandbox/keycloak-abca:0.2.3-kc26.8.4-1` pro `linux/amd64` a `linux/arm64`. |
@@ -23,4 +23,4 @@ Stabilní verze je vydání bez označení alpha, beta, rc, demo, nightly nebo s
 | LoTE SDK | `@owf/eudi-lote@0.9.0` | npm dist-tag `latest` | Nejnovější stabilní balík. Dist-tag `alpha` ukazuje na `0.9.1-alpha-…`. |
 | Trusted List Manager | `v0.2.0` | `eu-digital-identity-wallet/eudi-srv-web-trustedlist-manager-py` | Nejnovější a jediný stabilní release. Etapa 09 je přeskočená; jádro zůstává na podepsaných LoTE. |
 
-Ověřené dvojice registrátor–signer a issuer–Keycloak se zapíšou až po běhu na cíli. Etapa 08 udržuje tuto tabulku jako zdroj připnutých verzí pro runbook.
+PID Issuer a Keycloak na cíli spolu běží: metadata issueru odkazují na realm `pid-issuer-realm`. Registrátor a RC signer jsou nasazené; registrace RP zatím neproběhla, proto dvojice registrátor–signer ještě nevydala provozní WRPRC. Etapa 08 udržuje tuto tabulku jako zdroj připnutých verzí pro runbook.

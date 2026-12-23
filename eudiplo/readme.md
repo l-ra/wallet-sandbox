@@ -17,8 +17,8 @@ Předchozí instalace EUDIPLO na `*.apps2.r73.info` už neběží. Tento adresá
 | --- | --- |
 | Release | `default` |
 | Namespace | `edw-sbx` |
-| Image gateway | `ghcr.io/eudiplo/eudiplo:11.2.0` |
-| Image web | `ghcr.io/eudiplo/eudiplo-client:11.2.0` |
+| Image gateway | `ghcr.io/eudiplo/eudiplo:11.3.0` |
+| Image web | `ghcr.io/eudiplo/eudiplo-client:11.3.0` |
 | Ingress | `eudiplo`, IngressClass `nginx`, hosty `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` |
 | TLS | certifikát pro každý host: Secret `eudiplo-web-tls` a `eudiplo-api-tls`, cert-manager, ClusterIssuer `letsencrypt-issuer`, ACME HTTP-01. Wildcard se nepoužívá. |
 | PVC | `eudiplo-data`, 2Gi, StorageClass `local-path` |
@@ -31,7 +31,7 @@ První běh `helm-install.yaml` ([51093315142](https://github.com/l-ra/wallet-sa
 
 ## Nastavení a instalace
 
-Chart je připnutý na EUDIPLO **11.3.0** a nemá žádné Helm dependencies. Na clusteru zatím běží nasazená **11.2.0**; upgrade na 11.3.0 až po merge a výslovném spuštění `helm-install.yaml`. Nasazuje dva Deploymenty (gateway a webový klient) s interními službami a jeden HTTPS Ingress. Oba DNS názvy musí směřovat na Ingress clusteru. Hosty a další parametry jsou ve `values.yaml`. TLS obstarává cert-manager přes IngressClass `nginx` a ClusterIssuer `letsencrypt-issuer`. Pro každý host vznikne samostatný certifikát a TLS Secret. API používá svůj HTTPS hostname jako `PUBLIC_URL`, web tentýž hostname jako `API_BASE_URL`. `CORS_ORIGINS` dovoluje webovému klientu volat management API z prohlížeče; CORS nenahrazuje autentizaci.
+Chart je připnutý na EUDIPLO **11.3.0** a nemá žádné Helm dependencies. Etapa 01 nasadila 11.2.0; etapa 07 release upgradovala na **11.3.0**. Nasazuje dva Deploymenty (gateway a webový klient) s interními službami a jeden HTTPS Ingress. Oba DNS názvy musí směřovat na Ingress clusteru. Hosty a další parametry jsou ve `values.yaml`. TLS obstarává cert-manager přes IngressClass `nginx` a ClusterIssuer `letsencrypt-issuer`. Pro každý host vznikne samostatný certifikát a TLS Secret. API používá svůj HTTPS hostname jako `PUBLIC_URL`, web tentýž hostname jako `API_BASE_URL`. `CORS_ORIGINS` dovoluje webovému klientu volat management API z prohlížeče; CORS nenahrazuje autentizaci.
 
 Lokální kontrola bez clusteru, z kořene repozitáře:
 
@@ -76,4 +76,4 @@ Bootstrap ukládá `MASTER_SECRET`, `AUTH_CLIENT_ID` a `AUTH_CLIENT_SECRET` jen 
 
 - Web a `/health` musí přes HTTPS vrátit 200; anonymní `GET /api/tenant` musí vrátit 401. Po získání tokenu z `POST /api/oauth2/token` musí autorizovaný `GET /api/tenant` jako root uspět.
 - S testovacím tenantem a syntetickými údaji připravte zkušební doklad, přijměte jej v testovací peněžence, potom jej prezentujte zpět a ověřte výsledek relace. Viz [First credential](https://docs.eudiplo.dev/cookbooks/first-credential/) a [First presentation](https://docs.eudiplo.dev/cookbooks/first-presentation/).
-- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověřil `helm-install.yaml`. Workflow `eudiplo-accept.yaml` založilo tenant `sandbox` a restartovalo gateway. Záloha v běhu [51116348628](https://github.com/l-ra/wallet-sandbox/actions/runs/51116348628) je v `$HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z`. Adresář `uploads` na PVC zatím není. Test s peněženkou zatím neproběhl.
+- Veřejné HTTPS UI, `/health`, dokumentace a anonymní 401 jsou ověřené. Přihlášení root klienta ověřil `helm-install.yaml`. Workflow `eudiplo-accept.yaml` založilo tenant `sandbox` a restartovalo gateway. Záloha v běhu [51116348628](https://github.com/l-ra/wallet-sandbox/actions/runs/51116348628) je v `$HOME/wallet-sandbox/backups/eudiplo/20261222T165851Z`. Adresář `uploads` na PVC zatím není. Etapa 07 EUDIPLO upgradovala na 11.3.0. Test s peněženkou zatím neproběhl. Aktuální stav je v [shrnutí nasazení](../docs/sandbox/nasazeni-shrnuti.md).

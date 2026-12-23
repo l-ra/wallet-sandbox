@@ -2,3 +2,4 @@ Připraven Helm chart trust pro namespace edw-sbx podle vzoru eudiplo; cíl se z
 Chart trust připnut na nginxinc/nginx-unprivileged:1.30.6-alpine podle matice docs/versions.md; cíl se neměnil.
 Chart trust dostal NGINX konfiguraci pro application/jwt a výchozí index; LoTE se na cíl zatím nepublikovaly.
 Workflow pki-lote.yaml z aeaa958 upgradovalo release trust na revision 5 a rollout trust prošel. LoTE se znovu publikovaly. Tajné hodnoty se nevypsaly.
+Veřejné HTTPS trust.sandbox.walletmap.eu, lote-signer.pem a pět LoTE JWT znovu vrátily 200. Tajné hodnoty se nevypsaly.

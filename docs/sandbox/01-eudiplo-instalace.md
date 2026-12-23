@@ -2,7 +2,7 @@
 
 ## Výsledek
 
-EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a veřejně dostupné na UI a API hostname z [plánu](../plan.md). Předchozí instalace na `*.apps2.r73.info` už neběží. Data, tenanty, PVC ani `MASTER_SECRET` ze starého nasazení se nemigrovaly. Nová instance začala s čistým SQLite, novým PVC a novým Secret `eudiplo-env`.
+Etapa 01 čistě nasadila EUDIPLO 11.2.0 v namespace `edw-sbx` na UI a API hostname z [plánu](../plan.md). Předchozí instalace na `*.apps2.r73.info` už neběží. Data, tenanty, PVC ani `MASTER_SECRET` ze starého nasazení se nemigrovaly. Nová instance začala s čistým SQLite, novým PVC a novým Secret `eudiplo-env`. Etapa 07 později tentýž release upgradovala na 11.3.0. Aktuální stav je v [shrnutí nasazení](nasazeni-shrnuti.md).
 
 ## Práce
 
@@ -17,7 +17,8 @@ EUDIPLO 11.2.0 je čistě nasazené v namespace `edw-sbx` a veřejně dostupné 
 | Položka | Hodnota |
 | --- | --- |
 | Release | `default` v namespace `edw-sbx` |
-| Image | `ghcr.io/eudiplo/eudiplo:11.2.0`, `ghcr.io/eudiplo/eudiplo-client:11.2.0` |
+| Image při první instalaci | `ghcr.io/eudiplo/eudiplo:11.2.0`, `ghcr.io/eudiplo/eudiplo-client:11.2.0` |
+| Image po etapě 07 | `ghcr.io/eudiplo/eudiplo:11.3.0`, `ghcr.io/eudiplo/eudiplo-client:11.3.0` |
 | Ingress | `eudiplo`, class `nginx`, hosty z [plánu](../plan.md) |
 | TLS | certifikát pro každý host přes cert-manager a `letsencrypt-issuer` (HTTP-01). Wildcard se nepoužívá. Secrets `eudiplo-web-tls` a `eudiplo-api-tls`. |
 | PVC | `eudiplo-data`, 2Gi, `local-path` |

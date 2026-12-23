@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
 
-Veřejný host je `rp-registry.sandbox.walletmap.eu` s vlastním TLS secretem `rp-registry-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká. Databáze `wallet_sandbox_rp_registrar` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `rp-registrar-db`.
+Veřejný host je `rp-registry.sandbox.walletmap.eu` s vlastním TLS secretem `rp-registry-sandbox-tls`. Služba je nasazená; `https://rp-registry.sandbox.walletmap.eu/` vrací 200. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká. Databáze `wallet_sandbox_rp_registrar` a aplikační účet vznikají workflow `app-db-bootstrap.yaml`; heslo je jen v Kubernetes Secretu `rp-registrar-db`. Přihlášení vyžaduje PID z peněženky. Aktuální mezery jsou v [shrnutí nasazení](../docs/sandbox/nasazeni-shrnuti.md).
 
 Oficiální verzovaný image není; chart čeká image sestavený z připnutého zdroje `v0.2.2` do GHCR tohoto repozitáře pro `linux/amd64` a `linux/arm64`. Schéma je v `schema/relying_party_reg.sql` a jde spustit opakovaně. EJBCA REST volá přes `CA_HOST=ejbca:8443`. Klientský P12 patří do Secretu `rp-registrar-ejbca` (`client.p12`, `management-ca.pem`). Heslo P12 a údaje EJBCA uživatele patří do Secretu `rp-registrar-env`. Tyto Secrets umí zapsat ruční workflow `ejbca-registrar-p12.yaml`; registrátor se nasadí až následným během `stage-05.yaml`.
 

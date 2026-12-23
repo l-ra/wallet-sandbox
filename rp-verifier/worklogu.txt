@@ -8,3 +8,4 @@ Z main 67a4e18 etapa 05 nainstalovala verifier, ale běh skončil na timeoutu RC
 Z main 967533d etapa 05 TSA i RC signer dosáhly Ready. Verifier zůstal v CrashLoop, protože v0.12.3 při startu chybělo intendedUses. Chart a Secret doplní bootstrap WRPRC. Cíl se z této revize ještě neměnil.
 Z main 1149d29 etapa 05 verifier dosáhl Ready. GET /actuator/health vrátilo 200 a status UP; kořen / vrátil 307 na Swagger UI. Ověření etapy 05 čekalo 200 na kořeni. Cíl se z této revize ještě neměnil.
 Z main 635ff82 etapa 05 verifier zůstal Ready a GET /actuator/health vrátilo 200 se statusem UP. Tajné hodnoty se nevypsaly.
+Z main 26dccfb etapa 05 v běhu 51411356313 verifier ponechala Ready. Veřejné GET /actuator/health vrátilo 200 a status UP. Intended use zůstává 1. Tajné hodnoty se nevypsaly.

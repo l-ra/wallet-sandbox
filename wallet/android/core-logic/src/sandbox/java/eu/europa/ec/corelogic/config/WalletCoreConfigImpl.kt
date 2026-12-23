@@ -133,10 +133,8 @@ internal class WalletCoreConfigImpl(
                             )
                         )
 
-                        // Veřejný certifikát sandboxového podepisovatele LoTE doplní etapa 03.
-                        // Do té doby zůstává upstream raw resource, aby šla varianta zkompilovat.
                         loteSignerTrustAnchors(
-                            resourceProvider.getX509CertificateFromRaw(R.raw.pidissuerca02_eu)
+                            resourceProvider.getX509CertificateFromRaw(R.raw.lote_signer)
                         )
 
                         relaxCertificateProfiles()

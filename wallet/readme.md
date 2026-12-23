@@ -11,24 +11,31 @@ Import referenční Android peněženky pro sandbox. Pravidla: [AGENTS.md](../AG
 
 Zdroj je v `wallet/android/`. Vlastní úpravy jsou ve variantě `sandbox`.
 
-## Navržené applicationId
+## Identita APK
 
-Ke schválení v PR: `eu.walletmap.sandbox`.
+- Zobrazovaný název: `Wallet Sandbox`
+- `applicationId`: `eu.walletmap.sandbox`
+- `versionName`: `2026.12.1`
+- Cílový telefon: fyzický Android telefon pro předávací test podle [docs/sandbox/08-predavaci-test.md](../docs/sandbox/08-predavaci-test.md)
 
-Referenční aplikace používá `eu.europa.ec.euidi` (Dev má suffix `.dev`). Odlišné ID umožní souběh s referenční aplikací na stejném telefonu.
-
-Název APK, `versionName` a cílový telefon zatím nejsou určené. `version.properties` zůstává upstream zástupný `yyyy.mm.v`. Výstup CI nese SHA zdroje v názvu artefaktu.
+Referenční aplikace používá `eu.europa.ec.euidi` (Dev má suffix `.dev`). Odlišné ID umožní souběh s referenční aplikací na stejném telefonu. Výstup CI nese SHA zdroje v názvu artefaktu `wallet-sandbox-<SHA>`.
 
 ## Varianta sandbox
+
+Veřejné endpointy živého sandboxu pod `*.sandbox.walletmap.eu`:
 
 - Issuer PID: `https://pid.sandbox.walletmap.eu`
 - Issuer EAA: `https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox`
 - Wallet Provider: `https://wallet-provider.sandbox.walletmap.eu`
 - LoTE: `https://trust.sandbox.walletmap.eu/{PID,WRPAC,WRPRC,PubEAA}Providers.jwt`
+- Podepisovatel LoTE: veřejný certifikát `https://trust.sandbox.walletmap.eu/lote-signer.pem` (`CN=Wallet Sandbox LoTE Signer`), vložený jako `resources-logic/src/sandbox/res/raw/lote_signer.pem`
+- EUDIPLO UI: `https://eudiplo.sandbox.walletmap.eu` (prezentace přes QR a návratová URI)
+- Registrátor RP: `https://rp-registry.sandbox.walletmap.eu` (přihlášení PID přes OpenID4VP)
+- Verifier registrátoru: `https://rp-verifier.sandbox.walletmap.eu`
+- Keycloak: `https://idp.sandbox.walletmap.eu`
 - Referenční demo endpointy `*.eudiw.dev` ve variantě `sandbox` nejsou.
-- Veřejný certifikát podepisovatele LoTE doplní etapa 03 po publikaci. Do té doby konfigurace odkazuje na upstream raw resource, aby šel strom zkompilovat. Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE.
 
-Návratová URI zůstávají schémata z upstream BuildConfig.
+Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE. Návratová URI zůstávají schémata z upstream BuildConfig.
 
 ## Podpis
 
@@ -61,6 +68,6 @@ Workflow `.github/workflows/android-apk.yaml` se spouští jen ručně (`workflo
 
 1. Stáhnout nový připnutý tag nebo commit upstreamu.
 2. Nahradit `wallet/android/` novým stromem bez `.git`.
-3. Znovu zanést variantu `sandbox`: `AppFlavor.Sandbox`, source sety `src/sandbox`, navržené `applicationId`.
+3. Znovu zanést variantu `sandbox`: `AppFlavor.Sandbox`, source sety `src/sandbox`, `applicationId`, název, `versionName` a sandboxový certifikát podepisovatele LoTE.
 4. Znovu odstranit demo endpointy ze sandbox konfigurace a zapsat nový commit do tohoto readme a [docs/versions.md](../docs/versions.md).
 5. Sestavit APK a lintovat; podpisový klíč zůstává jen v GitHub secrets.

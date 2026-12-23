@@ -32,12 +32,16 @@ enum class AppFlavor(
     val dimension: FlavorDimension,
     val applicationIdSuffix: String? = null,
     val applicationNameSuffix: String? = null,
-    val applicationId: String? = null
+    val applicationId: String? = null,
+    val applicationName: String? = null
 ) {
     Dev(FlavorDimension.contentType, applicationIdSuffix = ".dev"),
     Demo(FlavorDimension.contentType),
-    // Návrh applicationId sandboxu; platí až po schválení v PR.
-    Sandbox(FlavorDimension.contentType, applicationId = "eu.walletmap.sandbox")
+    Sandbox(
+        FlavorDimension.contentType,
+        applicationId = "eu.walletmap.sandbox",
+        applicationName = "Wallet Sandbox"
+    )
 }
 
 fun Project.configureFlavors(
@@ -66,6 +70,9 @@ fun Project.configureFlavors(
                         }
                     }
                     manifestPlaceholders["appNameSuffix"] = it.applicationNameSuffix.orEmpty()
+                    if (it.applicationName != null) {
+                        manifestPlaceholders["appName"] = it.applicationName
+                    }
                     addConfigField(
                         "APP_VERSION",
                         version

@@ -37,3 +37,5 @@ Z main 96ad54a etapa 07 založila sandbox-membership a přeskočila SD-JWT, issu
 Etapa 08 předá binární kubectl stdin jako bajty. Cíl se z této revize ještě neměnil.
 Z main f4a8a5e etapa 08 zálohovala Secrets, pět dumpů a svazky EUDIPLO, status-list, trust a EJBCA. Archiv je na cílovém serveru. Restore Secrets a PostgreSQL databáze se obnovily. Obnova MariaDB skončila, protože dump EJBCA není UTF-8. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
 Etapa 08 obnoví dumpy jako bajty. Cíl se z této revize ještě neměnil.
+Z main 8cb1478 etapa 08 znovu zálohovala Secrets, dumpy a svazky. Restore Secrets se znovu použily. Obnova PostgreSQL wallet_sandbox_restore_keycloak selhala; první běh z f4a8a5e už restore databáze naplnil. Etapa 09 a APK se nespouštěly. Tajné hodnoty se nevypsaly.
+Dump PostgreSQL etapy 08 používá --clean --if-exists. Cíl se z této revize ještě neměnil.

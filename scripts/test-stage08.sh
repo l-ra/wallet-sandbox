@@ -40,6 +40,8 @@ source = Path("scripts/ci-stage08.py").read_text()
 assert "source.read_bytes()" in source
 assert "source.read_text()" not in source.split("def restore_postgres", 1)[1].split("def backup", 1)[0]
 print("Obnova databází čte dump jako bajty.")
+assert "--clean --if-exists" in source
+print("Dump PostgreSQL je opakovatelný přes --clean --if-exists.")
 PY
 bash -n scripts/ci-stage08.sh
 bash -n scripts/test-stage08.sh

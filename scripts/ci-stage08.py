@@ -117,7 +117,7 @@ def dump_postgres(pod: str, username: str, password: str, database: str, dest: P
         "--",
         "sh",
         "-c",
-        'set +x; IFS= read -r PGPASSWORD; export PGPASSWORD; exec pg_dump -h 127.0.0.1 -U "$1" -d "$2" --no-owner --no-acl',
+        'set +x; IFS= read -r PGPASSWORD; export PGPASSWORD; exec pg_dump -h 127.0.0.1 -U "$1" -d "$2" --no-owner --no-acl --clean --if-exists',
         "sh",
         username,
         database,
@@ -172,7 +172,9 @@ def restore_postgres(pod: str, username: str, password: str, database: str, sour
     ]
     result = kubectl(command, stdin=password.encode() + b"\n" + source.read_bytes(), binary=True)
     if result.returncode:
-        raise RuntimeError(f"Obnova PostgreSQL {database} selhala; tajný výstup byl potlačen.")
+        raise RuntimeError(
+            f"Obnova PostgreSQL {database} selhala s kódem {result.returncode}; tajný výstup byl potlačen."
+        )
 
 
 def restore_mariadb(pod: str, username: str, password: str, database: str, source: Path) -> None:
@@ -194,7 +196,9 @@ def restore_mariadb(pod: str, username: str, password: str, database: str, sourc
     ]
     result = kubectl(command, stdin=password.encode() + b"\n" + source.read_bytes(), binary=True)
     if result.returncode:
-        raise RuntimeError(f"Obnova MariaDB {database} selhala; tajný výstup byl potlačen.")
+        raise RuntimeError(
+            f"Obnova MariaDB {database} selhala s kódem {result.returncode}; tajný výstup byl potlačen."
+        )
 
 
 def backup() -> None:

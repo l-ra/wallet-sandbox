@@ -4,3 +4,4 @@ Chart trust-validator přepnut na Java KeyStore podle připnutého image v0.1.0;
 Etapa 04 počítá s interní adresou http://trust-validator:8080 pro Keycloak ABCA i PID Issuer; služba se z této revize nenasazovala.
 Chart doplnil povinné trust-validator.dss.cache-location=/tmp/dss-cache; image v0.1.0 bez této hodnoty při startu skončí a sonda /actuator/health po doplnění odpovídá. Cíl se z této revize neměnil.
 Lokální běh image v0.1.0 se stejnou konfigurací jako chart nastartoval a GET /actuator/health vrátil UP; sonda chartu odpovídá. Workflow při selhání rolloutu vypíše stav podů a ne-tajné logy. Cíl se z této revize neměnil.
+Workflow pki-lote.yaml z aeaa958 upgradovalo release trust-validator na revision 5. Rollout nedosáhl Ready. Kontejner na uzlu ubuntu-16gb-nbg1-1 skončil exec /cnb/process/web: exec format error. Image v0.1.0 je linux/amd64. Tajné hodnoty se nevypsaly.

@@ -78,6 +78,8 @@ esac
                 'ALTER ROLE wallet_sandbox_deploy WITH LOGIN CREATEDB CREATEROLE PASSWORD',
                 sql,
             )
+            self.assertIn('admin_option', sql)
+            self.assertIn('ADMIN OPTION', sql)
             self.assertNotIn('NOSUPERUSER', sql)
             self.assertNotIn('NOREPLICATION', sql)
             self.assertNotIn('NOBYPASSRLS', sql)

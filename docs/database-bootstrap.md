@@ -77,14 +77,18 @@ prefix `wallet_sandbox_`. `CREATE USER` je nevyhnutelně globální oprávnění
 Účty aplikací nemají dostávat `GRANT OPTION`.
 
 Jméno `wallet_sandbox_deploy` musí být vyhrazeno tomuto účelu. Skript existujícímu
-účtu nastaví heslo ze stejného secretu a doplní oprávnění. Starší MariaDB grant
+účtu nastaví heslo ze stejného secretu a doplní oprávnění, pokud má správce
+`SUPERUSER` nebo `CREATEROLE` s `ADMIN OPTION` na této roli. Starší MariaDB grant
 s escapovaným vzorem `wallet\_sandbox\_%` odstraní, pokud existuje. Jiné dřívější
 granty ani členství v rolích neodstraňuje; existující účty proto musí před prvním
 použitím zkontrolovat správce. PostgreSQL odmítne existující roli s uvedenými
 nebezpečnými atributy. Opakovaný `ALTER ROLE` nastaví `LOGIN`, `CREATEDB`,
 `CREATEROLE` a heslo a neuvádí `NOSUPERUSER`, `NOREPLICATION` ani `NOBYPASSRLS`:
 PostgreSQL 16 změnu těchto atributů dovolí jen roli, která je sama má. Účet
-s `CREATEROLE` bez `SUPERUSER` by opakovaný běh jinak ukončil. Nová role dostane
+s `CREATEROLE` smí `ALTER ROLE` jen s `ADMIN OPTION` na dané roli. Když roli
+založil jiný správce a existující účet už má `LOGIN CREATEDB CREATEROLE` bez
+nebezpečných atributů, bootstrap heslo ani atributy nemění a pokračuje. Změna
+hesla pak vyžaduje správce s `ADMIN OPTION` nebo `SUPERUSER`. Nová role dostane
 výchozí bezpečné atributy. Nejde o univerzální nástroj pro odebírání starých
 oprávnění.
 

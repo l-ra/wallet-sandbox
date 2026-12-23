@@ -62,8 +62,34 @@ for path in (
 ):
     sql = path.read_text()
     assert "CREATE TABLE" in sql
+wallet_sql = Path("wallet-provider/schema/V1.sql").read_text()
+assert "challenges_value_unique_idx" in wallet_sql
+assert "IF NOT EXISTS" in wallet_sql
+assert "pg_constraint" in wallet_sql
 print("Realm, osoby a SQL etapy 04 neobsahují tajné hodnoty.")
 PY
+
+pg_bin=/usr/lib/postgresql/16/bin
+if [[ -x $pg_bin/initdb && -x $pg_bin/pg_ctl ]]; then
+  mkdir -p "$HOME/.cache"
+  pgdata=$(mktemp -d "$HOME/.cache/wallet-sandbox-pg.XXXXXX")
+  pgport=55432
+  cleanup_pg() {
+    "$pg_bin/pg_ctl" -D "$pgdata" -m fast stop >/dev/null 2>&1 || true
+    rm -rf "$pgdata"
+  }
+  trap cleanup_pg EXIT
+  "$pg_bin/initdb" -D "$pgdata" --auth=trust --username=wallet >/dev/null
+  "$pg_bin/pg_ctl" -D "$pgdata" -o "-p ${pgport} -k ${pgdata}" -w start >/dev/null
+  "$pg_bin/createdb" -h "$pgdata" -p "$pgport" -U wallet wallet_schema
+  psql -h "$pgdata" -p "$pgport" -U wallet -d wallet_schema -v ON_ERROR_STOP=1 -f pid-issuer/schema/V1.sql >/dev/null
+  psql -h "$pgdata" -p "$pgport" -U wallet -d wallet_schema -v ON_ERROR_STOP=1 -f pid-issuer/schema/V1.sql >/dev/null
+  psql -h "$pgdata" -p "$pgport" -U wallet -d wallet_schema -v ON_ERROR_STOP=1 -f wallet-provider/schema/V1.sql >/dev/null
+  psql -h "$pgdata" -p "$pgport" -U wallet -d wallet_schema -v ON_ERROR_STOP=1 -f wallet-provider/schema/V1.sql >/dev/null
+  cleanup_pg
+  trap - EXIT
+  printf 'Opakované použití SQL schémat etapy 04 prošlo.\n'
+fi
 
 if grep -R --exclude-dir=.git --exclude='*.md' -n 'api_key:' status-list >/dev/null; then
   fail 'Chart status-list nesmí obsahovat api_key.'

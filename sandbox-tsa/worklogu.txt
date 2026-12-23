@@ -1,1 +1,2 @@
 Připraven interní TSA chart a image pro RC signer; image se v této revizi ještě nepublikoval a cíl se neměnil.
+Z main 967533d se publikoval sandbox-tsa:0.1.0; manifest má linux/amd64 i linux/arm64. Etapa 05 službu nasadila a rollout dosáhl Ready. Tajné hodnoty se nevypsaly.

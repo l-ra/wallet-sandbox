@@ -8,3 +8,4 @@ Z main 4e60f76 se znovu publikovaly trust-validator, pid-issuer, wallet-provider
 Dockerfile keycloak-abca staví image s --health-enabled=true, protože výchozí optimized build health endpointy nezpřístupní. Image se v této revizi ještě znovu nepublikoval a cíl se neměnil.
 Z main c93931d se publikoval keycloak-abca s --health-enabled=true; manifest má linux/amd64 i linux/arm64. Cíl image při startu znovu sestavoval, protože db a features nebyly v optimized buildu. Dockerfile teď staví i --db=postgres a --features=dpop,passkeys. Image se v této revizi ještě znovu nepublikoval a cíl se neměnil.
 Přibyl Dockerfile sandbox-tsa z python:3.15.3-alpine3.25 a openssl pro interní RFC 3161 TSA. Image se v této revizi ještě nepublikoval a cíl se neměnil.
+Z main 967533d se publikoval sandbox-tsa:0.1.0; manifest má linux/amd64 i linux/arm64. Cíl image v tom kroku nenasazoval.

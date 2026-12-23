@@ -44,6 +44,15 @@ spec:
               value: eu.europa.ec.eudi.pid.1
             - name: VERIFIER_ATTESTATIONCLASSIFICATIONS_PID_VCTS
               value: urn:eudi:pid:1
+            - name: VERIFIER_INTENDEDUSES_0_ID
+              value: "1"
+            - name: VERIFIER_INTENDEDUSES_0_DESCRIPTION
+              value: Person identification
+            - name: VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret | quote }}
+                  key: VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}

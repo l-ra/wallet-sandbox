@@ -34,6 +34,8 @@ done
 grep -q 'maven:3.9-eclipse-temurin-17-alpine' images/keycloak-abca/Dockerfile && fail 'Keycloak ABCA stále používá amd64 builder maven alpine.'
 grep -q 'FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 ' images/keycloak-abca/Dockerfile || fail 'Keycloak ABCA nemá multiplatformní Maven builder.'
 grep -q -- '--health-enabled=true' images/keycloak-abca/Dockerfile || fail 'Keycloak ABCA nestaví health endpointy.'
+grep -q -- '--db=postgres' images/keycloak-abca/Dockerfile || fail 'Keycloak ABCA při sestavení nezapíná PostgreSQL.'
+grep -q -- '--features=dpop,passkeys' images/keycloak-abca/Dockerfile || fail 'Keycloak ABCA při sestavení nezapíná dpop a passkeys.'
 grep -q 'FROM --platform=$BUILDPLATFORM maven:3.8.5-eclipse-temurin-17 ' images/rprc-signer/Dockerfile || fail 'RC signer nemá builder na BUILDPLATFORM.'
 for image in trust-validator pid-issuer wallet-provider rp-verifier; do
   grep -q 'cp -a "$src"/. /src/' "images/${image}/Dockerfile" || fail "Dockerfile ${image} nekopíruje zdroj do /src."

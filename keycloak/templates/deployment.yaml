@@ -12,7 +12,7 @@ spec:
       labels:
         app.kubernetes.io/name: keycloak
       annotations:
-        checksum/realm: {{ .Files.Get "realms/pid-issuer-realm.json" | sha256sum }}
+        checksum/realm: {{ .Files.Get "realms/pid-issuer-realm-realm.json" | sha256sum }}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -24,10 +24,11 @@ spec:
       containers:
         - name: keycloak
           image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: Always
           args:
             - start
+            - --optimized
             - --import-realm
-            - --features=dpop,passkeys
           ports:
             - name: http
               containerPort: 8080

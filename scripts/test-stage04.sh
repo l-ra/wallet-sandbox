@@ -20,11 +20,11 @@ python3 - <<'PY'
 import json
 from pathlib import Path
 
-realm = json.loads(Path("keycloak/realms/pid-issuer-realm.json").read_text())
+realm = json.loads(Path("keycloak/realms/pid-issuer-realm-realm.json").read_text())
 assert realm["realm"] == "pid-issuer-realm"
 assert realm.get("users") == []
 assert realm.get("registrationAllowed") is False
-text = Path("keycloak/realms/pid-issuer-realm.json").read_text()
+text = Path("keycloak/realms/pid-issuer-realm-realm.json").read_text()
 for needle in (
     "zIKAV9DIIIaJCzHCVBPlySgU8KgY68U2",
     "tneal",
@@ -82,14 +82,17 @@ bash -n scripts/ci-stage04.sh
 bash -n scripts/ci-rollout-diagnose.sh
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
-grep -q 'pid-issuer-realm.json' <<<"$rendered"
+grep -q 'pid-issuer-realm-realm.json' <<<"$rendered"
 grep -q -- '--import-realm' <<<"$rendered"
-grep -q 'dpop,passkeys' <<<"$rendered"
+grep -q -- '--optimized' <<<"$rendered"
+grep -q 'imagePullPolicy: Always' <<<"$rendered"
 grep -q 'path: /health/started' <<<"$rendered"
 grep -q 'path: /health/live' <<<"$rendered"
 grep -q 'path: /health/ready' <<<"$rendered"
 grep -q 'memory: 1Gi' <<<"$rendered"
 grep -q -- '--health-enabled=true' images/keycloak-abca/Dockerfile
+grep -q -- '--db=postgres' images/keycloak-abca/Dockerfile
+grep -q -- '--features=dpop,passkeys' images/keycloak-abca/Dockerfile
 
 mkdir -p "$HOME/.cache"
 work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage04.XXXXXX")

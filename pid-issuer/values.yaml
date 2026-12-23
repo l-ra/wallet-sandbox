@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/eu-digital-identity-wallet/eudi-srv-pid-issuer
+  repository: ghcr.io/l-ra/wallet-sandbox/pid-issuer
   tag: "v0.11.3"
 
 service:

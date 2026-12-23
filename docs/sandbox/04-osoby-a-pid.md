@@ -6,7 +6,7 @@ Správce udržuje syntetické osoby v Keycloaku. Referenční PID Issuer z těch
 
 ## Stav této revize
 
-Git obsahuje sanitizovaný import realmu `pid-issuer-realm`, dvě syntetické osoby bez hesel, doplněné charty Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator, SQL schémata a ruční workflow `.github/workflows/stage-04.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat Secret `sandbox-pki` a `trust-validator-truststore` z etapy 03. Veřejný certifikát podepisovatele LoTE se do APK vloží až po publikaci etapy 03.
+Git obsahuje sanitizovaný import realmu `pid-issuer-realm`, dvě syntetické osoby bez hesel, doplněné charty Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator, SQL schémata a ruční workflow `.github/workflows/stage-04.yaml`. Charty PID Issueru, Wallet Provideru a Trust Validatoru používají sandboxové multiplatformní rebuildy připnutých verzí, protože oficiální image jsou jen `linux/amd64`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat Secret `sandbox-pki` a `trust-validator-truststore` z etapy 03. Veřejný certifikát podepisovatele LoTE se do APK vloží až po publikaci etapy 03.
 
 ## Práce
 

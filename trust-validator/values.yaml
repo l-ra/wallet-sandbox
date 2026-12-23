@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/eu-digital-identity-wallet/eudi-srv-trust-validator
+  repository: ghcr.io/l-ra/wallet-sandbox/trust-validator
   tag: "v0.1.0"
 
 service:

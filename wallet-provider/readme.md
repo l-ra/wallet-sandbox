@@ -6,7 +6,7 @@ Veřejný host je `wallet-provider.sandbox.walletmap.eu` s vlastním TLS secrete
 
 Veřejná adresa je `https://wallet-provider.sandbox.walletmap.eu`. Podpisový keystore patří do Secretu `wallet-provider-keys`, hesla do `wallet-provider-env`. Klientské ID je `eudiw-abca`. Schéma je v `schema/V1.sql`.
 
-Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-wallet-provider:v0.2.2` podle [docs/versions.md](../docs/versions.md).
+Připnutá verze zůstává `v0.2.2` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/wallet-provider:v0.2.2` z téhož zdroje pro `linux/amd64` a `linux/arm64`.
 
 Lokální kontrola bez clusteru:
 

@@ -6,7 +6,7 @@ Operátor se přihlásí do referenčního registrátoru pomocí lokálního PID
 
 ## Stav této revize
 
-Git obsahuje schéma MariaDB registrátoru, doplněné charty EJBCA, RC signeru, verifieru a registrátoru a ruční workflow `.github/workflows/stage-05.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch`. Registrátor se nasadí až když v clusteru existují Secrets `rp-registrar-ejbca` a `rp-registrar-env` s klientským P12 z EJBCA. První start EJBCA a vydání P12 zůstávají součástí ručního běhu po merge.
+Git obsahuje schéma MariaDB registrátoru, doplněné charty EJBCA, RC signeru, verifieru a registrátoru a ruční workflow `.github/workflows/stage-05.yaml`. Chart verifieru používá sandboxový multiplatformní rebuild `ghcr.io/l-ra/wallet-sandbox/rp-verifier:v0.12.3`, protože oficiální image je jen `linux/amd64`. Registrátor a RC signer se publikují pro `linux/amd64` a `linux/arm64`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch`. Registrátor se nasadí až když v clusteru existují Secrets `rp-registrar-ejbca` a `rp-registrar-env` s klientským P12 z EJBCA. První start EJBCA a vydání P12 zůstávají součástí ručního běhu po merge.
 
 ## Práce
 

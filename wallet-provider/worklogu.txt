@@ -2,3 +2,4 @@ Připraven Helm chart wallet-provider pro namespace edw-sbx podle vzoru eudiplo;
 Verze Wallet Provider v0.2.2 zapsána jako připnutá matice docs/versions.md; cíl se neměnil.
 Wallet Provider CA je určená pro LoTE WalletProviders a truststore etapy 03; služba se nenasazovala.
 Doplněno schéma V1, podpisový keystore a klient eudiw-abca; služba se nenasazovala.
+Chart wallet-provider přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/wallet-provider:v0.2.2 ze stejného připnutého zdroje, protože oficiální image je jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.

@@ -6,7 +6,7 @@ Veřejný host je `rp-verifier.sandbox.walletmap.eu` s vlastním TLS secretem `r
 
 Přístupový keystore patří do Secretu `rp-verifier-keys`, hesla do `rp-verifier-env`. Client ID prefix je `x509_san_dns`.
 
-Připnutá verze image je `ghcr.io/eu-digital-identity-wallet/eudi-srv-verifier-endpoint:v0.12.3` podle [docs/versions.md](../docs/versions.md).
+Připnutá verze zůstává `v0.12.3` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/rp-verifier:v0.12.3` z téhož zdroje pro `linux/amd64` a `linux/arm64`.
 
 Lokální kontrola bez clusteru:
 

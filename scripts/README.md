@@ -37,6 +37,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; podpis kontroluje proti veřejnému klíči z `openssl x509 -pubkey`. Na adresu Ingress nečeká. |
 | `ci-rollout-diagnose.sh` | Při selhání rolloutu vypíše stav Deploymentu, podů, události a ne-tajné logy. Secret ani kubeconfig nevypisuje. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |
+| `test-ghcr-publish.sh` | Lokálně ověří, že publikace GHCR staví `linux/amd64` a `linux/arm64` a že charty drží připnuté verze. Image nesestavuje a cluster nemění. |
 | `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |
 | `resolve-statefulset-pod.py` | Z metadat vypíše Ready pod pojmenovaného StatefulSetu; tajné hodnoty nečte. |
 | `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |

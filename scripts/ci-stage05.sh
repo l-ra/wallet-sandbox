@@ -74,7 +74,7 @@ if python3 scripts/ci-stage05.py registrar-ready; then
     --set-string "database.port=${MARIADB_PORT}"
   rollout_or_diagnose rp-registrar 5m
 else
-  printf 'Registrátor se nenasadil: chybí klientský P12 z EJBCA. Profily a P12 doplní operátor po prvním startu EJBCA.\n'
+  printf 'Registrátor se nenasadil: chybí klientský P12 z EJBCA. P12 lze vydat workflow ejbca-registrar-p12.yaml a potom znovu spustit etapu 05.\n'
 fi
 
 printf 'Služby etapy 05 jsou připravené v rozsahu dostupných Secretů. Tajné hodnoty se nevypisují.\n'

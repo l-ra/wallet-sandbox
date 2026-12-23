@@ -1,3 +1,4 @@
 Připraven Helm chart ejbca pro namespace edw-sbx podle vzoru eudiplo; cíl se z této revize neměnil a služba se nenasazovala.
 Verze EJBCA CE 9.6.3 zapsána jako připnutá matice docs/versions.md; cíl se neměnil.
 Doplněn HTTPS port 8443 a TLS_SETUP_ENABLED=simple; služba se nenasazovala.
+Z main 4c2f85c etapa 05 založila Secret ejbca-env, ale skončila před instalací EJBCA, protože schéma registrátoru selhalo. Služba se v této revizi ještě nenasadila. Tajné hodnoty se nevypsaly.

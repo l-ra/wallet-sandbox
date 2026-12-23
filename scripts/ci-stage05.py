@@ -207,6 +207,17 @@ def apply_schema() -> None:
         text=True,
     )
     if result.returncode:
+        detail = (result.stderr or result.stdout or "").strip().splitlines()
+        safe = []
+        for line in detail[-8:]:
+            lowered = line.lower()
+            if any(token in lowered for token in ("password", "passwd", "secret", "mysql_pwd")):
+                continue
+            safe.append(line)
+        if safe:
+            print("Chyba SQL schématu bez tajných hodnot:", file=sys.stderr)
+            for line in safe:
+                print(line, file=sys.stderr)
         fail("Inicializace schématu registrátoru selhala. Tajné hodnoty se nevypisují.")
     print("Schéma databáze wallet_sandbox_rp_registrar je připravené.")
 

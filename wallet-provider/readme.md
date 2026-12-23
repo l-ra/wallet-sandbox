@@ -6,6 +6,8 @@ Veřejný host je `wallet-provider.sandbox.walletmap.eu` s vlastním TLS secrete
 
 Veřejná adresa je `https://wallet-provider.sandbox.walletmap.eu`. Podpisový keystore patří do Secretu `wallet-provider-keys`, hesla do `wallet-provider-env`. Klientské ID je `eudiw-abca`. Schéma je v `schema/V1.sql`.
 
+Wallet Provider `v0.2.2` načítá konfiguraci přes Hoplite jen z prostředí. Povinné jsou `WALLETINSTANCEATTESTATION_WALLETNAME`, `WALLETINSTANCEATTESTATION_WALLETVERSION`, `WALLETINSTANCEATTESTATION_WALLETSOLUTIONCERTIFICATIONINFORMATION` a `KEYATTESTATION_CERTIFICATION`. Chart je nastaví na sandboxové hodnoty; certifikace klíčového úložiště odkazuje na veřejnou adresu Wallet Provideru.
+
 Připnutá verze zůstává `v0.2.2` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/wallet-provider:v0.2.2` z téhož zdroje pro `linux/amd64` a `linux/arm64`.
 
 Lokální kontrola bez clusteru:

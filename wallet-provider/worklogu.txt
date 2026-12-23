@@ -5,3 +5,4 @@ Doplněno schéma V1, podpisový keystore a klient eudiw-abca; služba se nenasa
 Chart wallet-provider přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/wallet-provider:v0.2.2 ze stejného připnutého zdroje, protože oficiální image je jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.
 Publikace wallet-provider z main 6faa6f6 selhala při přesunu zdrojového adresáře do WORKDIR /src. Dockerfile zdroj kopíruje. Image se znovu nepublikoval a cíl se neměnil.
 Heslo keystore Wallet Provideru se ukládá do Secretu wallet-provider-keystore, aby opakovaný běh etapy 04 heslo neztratil. Služba se v této revizi ještě nenasadila.
+Z main 87e4905 etapa 04 založila keystore a Secret wallet-provider-env. Wallet Provider skončil v CrashLoop, protože v0.2.2 v prostředí chyběly walletInstanceAttestation a keyAttestation. Chart teď nastaví povinné WALLETINSTANCEATTESTATION a KEYATTESTATION. Služba se v této revizi ještě nenasadila. Tajné hodnoty se nevypsaly.

@@ -97,6 +97,14 @@ grep -q 'memory: 1Gi' <<<"$rendered"
 grep -q -- '--health-enabled=true' images/keycloak-abca/Dockerfile
 grep -q -- '--db=postgres' images/keycloak-abca/Dockerfile
 grep -q -- '--features=dpop,passkeys' images/keycloak-abca/Dockerfile
+rendered_wp=$(helm template wallet-provider wallet-provider --namespace edw-sbx)
+grep -q 'WALLETINSTANCEATTESTATION_WALLETNAME' <<<"$rendered_wp"
+grep -q 'WALLETINSTANCEATTESTATION_WALLETVERSION' <<<"$rendered_wp"
+grep -q 'WALLETINSTANCEATTESTATION_WALLETSOLUTIONCERTIFICATIONINFORMATION' <<<"$rendered_wp"
+grep -q 'KEYATTESTATION_CERTIFICATION' <<<"$rendered_wp"
+grep -q 'https://wallet-provider.sandbox.walletmap.eu' <<<"$rendered_wp"
+grep -q 'rollout status deployment/pid-issuer' scripts/ci-stage04.sh
+grep -q 'deployment/pid-issuer' scripts/ci-stage04.sh
 
 mkdir -p "$HOME/.cache"
 work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage04.XXXXXX")

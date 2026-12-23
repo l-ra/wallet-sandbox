@@ -28,6 +28,18 @@ spec:
               value: {{ printf "https://%s" .Values.ingress.host | quote }}
             - name: CLIENTID
               value: eudiw-abca
+            - name: ISSUER_NAME
+              value: Wallet Sandbox Wallet Provider
+            - name: WALLETINSTANCEATTESTATION_WALLETNAME
+              value: EUDI Wallet Sandbox
+            - name: WALLETINSTANCEATTESTATION_WALLETVERSION
+              value: "2026.12.44-Demo"
+            - name: WALLETINSTANCEATTESTATION_WALLETLINK
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            - name: WALLETINSTANCEATTESTATION_WALLETSOLUTIONCERTIFICATIONINFORMATION
+              value: sandbox
+            - name: KEYATTESTATION_CERTIFICATION
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
             - name: DATABASE_URL
               value: {{ printf "r2dbc:pool:postgresql://%s:%s/%s" .Values.database.host .Values.database.port .Values.database.name | quote }}
             - name: DATABASE_USERNAME

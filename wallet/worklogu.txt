@@ -10,3 +10,4 @@ Veřejný certifikát sandboxového podepisovatele LoTE se do APK vloží až po
 Varianta sandbox povoluje vydavatele EUDIPLO pro testovací EAA; APK se v této revizi znovu nestavělo.
 Předávací test etapy 08 popisuje čistou instalaci, aktualizaci, oba formáty PID, registrátor, EUDIPLO, EAA a místní reset; APK se v této revizi nestavělo.
 Android APK se po publikaci LoTE a nasazení registrátoru znovu nesestavovalo. Certifikát podepisovatele LoTE ve variantě sandbox zůstává upstream raw resource. Tajné hodnoty se nevypsaly.
+Do varianty sandbox vložen veřejný certifikát podepisovatele LoTE z https://trust.sandbox.walletmap.eu/lote-signer.pem. Nastaven název Wallet Sandbox, versionName 2026.12.1 a cílový fyzický Android telefon. Endpointy zůstávají na *.sandbox.walletmap.eu. Tajné hodnoty se nevypsaly. Cíl se z této revize neměnil.

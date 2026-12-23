@@ -6,7 +6,7 @@ Monorepo umožní z připnutého zdroje zkompilovat a podepsat vlastní APK a se
 
 ## Výchozí stav
 
-Kontrola přístupů prošla. Bootstrap účty existují. Aplikační databáze a Kubernetes Secrets služeb založil `app-db-bootstrap.yaml` a navazující etapy. Charty ostatních služeb jsou v repozitáři a na cíli nasazené. Dřívější běhy `android-apk.yaml` APK sestavily. Po publikaci LoTE a nasazení registrátoru se APK znovu nesestavovalo. Název APK, verze a telefon v [wallet/readme.md](../../wallet/readme.md) zatím určené nejsou. Aktuální stav je v [shrnutí nasazení](nasazeni-shrnuti.md).
+Kontrola přístupů prošla. Bootstrap účty existují. Aplikační databáze a Kubernetes Secrets služeb založil `app-db-bootstrap.yaml` a navazující etapy. Charty ostatních služeb jsou v repozitáři a na cíli nasazené. Dřívější běhy `android-apk.yaml` APK sestavily. Varianta `sandbox` vkládá veřejný certifikát podepisovatele LoTE z `trust.sandbox.walletmap.eu`. Název APK, `versionName` a cílový telefon jsou v [wallet/readme.md](../../wallet/readme.md). Sestavení po této změně spouští ruční `android-apk.yaml`. Aktuální stav je v [shrnutí nasazení](nasazeni-shrnuti.md).
 
 ## Práce
 

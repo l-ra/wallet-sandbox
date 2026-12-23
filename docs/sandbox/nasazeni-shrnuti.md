@@ -16,7 +16,7 @@ Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy dob�
 | PID Issuer | `v0.11.3`, bootstrap WRPAC a bootstrap WRPRC | `https://pid.sandbox.walletmap.eu` | Metadata `/.well-known/openid-credential-issuer` 200; `issuer_info` nese `sub` `urn:wallet-sandbox:pid-issuer` a entitlement PID providera | Registrace v registrátoru a výměna bootstrap certifikátů |
 | Wallet Provider | `v0.2.2` | `https://wallet-provider.sandbox.walletmap.eu` | `/` i `/swagger` vrátily 200 | Inicializace peněženky z APK na telefonu |
 | Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Host odpovídá přes HTTPS. `/` vrací 404. `/token_status_list` a `/identifier_list` bez existujícího seznamu vracejí 404 | Zápis stavu po vydání dokladu |
-| LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Certifikát podepisovatele LoTE v APK stále ukazuje na upstream raw resource |
+| LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Sestavení APK s vloženým sandboxovým podepisovatelem LoTE |
 | Registrátor RP | `v0.2.2` po P12 a opakovaném `stage-05.yaml` | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 500 | Přihlášení PID, registrace PID Issueru a EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací Swagger UI | Srovnání `intended_use_id` s registrátorem |
 
@@ -59,7 +59,7 @@ Klientský P12 z EJBCA je přihlášení registrátoru k EJBCA REST. Operátora 
 | 08 | Runbook existuje. Zkouška obnovy [51345005460](https://github.com/l-ra/wallet-sandbox/actions/runs/51345005460) doběhla. Předávací test na telefonu neproběhl |
 | 09 | Přeskočená. XML TL, LoTL ani Trusted List Manager se nenasazují |
 
-Android APK se znovu nesestavovalo. Varianta `sandbox` stále vkládá upstream certifikát `pidissuerca02_eu` jako LoTE signer. Název APK, `versionName` a cílový telefon v `wallet/readme.md` zůstávají neurčené.
+Varianta `sandbox` vkládá veřejný certifikát `Wallet Sandbox LoTE Signer`. Název APK je `Wallet Sandbox`, `versionName` je `2026.12.1` a cílový telefon je fyzický Android podle [wallet/readme.md](../../wallet/readme.md). Sestavení APK po této změně spouští ruční `android-apk.yaml`.
 
 Podmínka dokončení jádra z [plánu](../plan.md) zatím splněná není: chybí PID na telefonu, registrace EUDIPLO a prezentace se zapnutou kontrolou registrací.
 

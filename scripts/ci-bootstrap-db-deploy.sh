@@ -209,22 +209,41 @@ print(f"CREATE USER IF NOT EXISTS {account} IDENTIFIED BY '{password}';")
 print(f"ALTER USER {account} IDENTIFIED BY '{password}';")
 print(f"GRANT CREATE USER ON *.* TO {account};")
 # Starší grant `wallet\_sandbox\_%` MariaDB uloží s backslashi, ale GRANT na
-# wallet_sandbox_* skončí ERROR 1044. V mysql.db je vzor `wallet\\_sandbox\\_%`.
-# Porovnání bez REPLACE backslash proto starý grant nenajde. Odstraní se jen
-# escapovaný vzor, ne cílový `wallet_sandbox_%`.
-print("""SET @has_old_mariadb_grant = IFNULL((
-  SELECT 1 FROM mysql.db
+# wallet_sandbox_* skončí ERROR 1044. Počet backslashů v mysql.db není pevný:
+# místní GRANT uloží dva, jiný zápis jeden. Pevný identifikátor REVOKE pak
+# skončí ERROR 1141. Odstraní se proto přesný HEX(Db) z mysql.db, ne cílový
+# grant `wallet_sandbox_%`. Porovnání přes HEX nezávisí na sql_mode.
+print("""SET @old_mariadb_grant_hex = (
+  SELECT HEX(Db) FROM mysql.db
   WHERE User = 'wallet_sandbox_deploy' AND Host = '%'
-    AND REPLACE(Db, '\\\\', '') = 'wallet_sandbox_%'
-    AND Db <> 'wallet_sandbox_%'
+    AND REPLACE(HEX(Db), '5C', '') = HEX('wallet_sandbox_%')
+    AND HEX(Db) <> HEX('wallet_sandbox_%')
   LIMIT 1
-), 0);
-SET @revoke_old_grant_option = IF(@has_old_mariadb_grant = 1,
-  'REVOKE GRANT OPTION ON `wallet\\\\\\\\_sandbox\\\\\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
-  'DO 0');
-SET @revoke_old_grant = IF(@has_old_mariadb_grant = 1,
-  'REVOKE ALL PRIVILEGES ON `wallet\\\\\\\\_sandbox\\\\\\\\_%`.* FROM ''wallet_sandbox_deploy''@''%''',
-  'DO 0');
+);
+SET @old_mariadb_grant_option = (
+  SELECT Grant_priv FROM mysql.db
+  WHERE User = 'wallet_sandbox_deploy' AND Host = '%'
+    AND HEX(Db) = @old_mariadb_grant_hex
+  LIMIT 1
+);
+SET @revoke_old_grant_option = IF(
+  @old_mariadb_grant_hex IS NULL OR IFNULL(@old_mariadb_grant_option, 'N') <> 'Y',
+  'DO 0',
+  CONCAT(
+    'REVOKE GRANT OPTION ON `',
+    REPLACE(CONVERT(UNHEX(@old_mariadb_grant_hex) USING utf8mb4), '`', '``'),
+    '`.* FROM ''wallet_sandbox_deploy''@''%'''
+  )
+);
+SET @revoke_old_grant = IF(
+  @old_mariadb_grant_hex IS NULL,
+  'DO 0',
+  CONCAT(
+    'REVOKE ALL PRIVILEGES ON `',
+    REPLACE(CONVERT(UNHEX(@old_mariadb_grant_hex) USING utf8mb4), '`', '``'),
+    '`.* FROM ''wallet_sandbox_deploy''@''%'''
+  )
+);
 PREPARE revoke_old_grant_option FROM @revoke_old_grant_option;
 EXECUTE revoke_old_grant_option;
 DEALLOCATE PREPARE revoke_old_grant_option;

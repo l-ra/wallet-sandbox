@@ -36,7 +36,8 @@ eaa_q = eaa["dcql_query"]["credentials"][0]
 assert eaa_q["meta"]["vct_values"] == ["urn:wallet-sandbox:eaa:membership:1"]
 assert eaa["dcql_query"]["credentials"][0]["trusted_authorities"][0]["values"][0]["url"].endswith("PubEAAProviders.jwt")
 
-assert cred["config"]["vct"] == "urn:wallet-sandbox:eaa:membership:1"
+assert cred["vct"] == "urn:wallet-sandbox:eaa:membership:1"
+assert "vct" not in cred["config"]
 assert cred["attributeProviderId"] == "pid-claims"
 assert cred["statusManagement"] is True
 assert cred["subjectBinding"]["credentialQueryId"] == "pid"

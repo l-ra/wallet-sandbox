@@ -54,3 +54,5 @@ Chart eudiplo připnut na EUDIPLO 11.3.0 podle matice docs/versions.md; na clust
 Připraveny šablony tenantu sandbox pro ověření mdoc PID, převod PKCS#12 a ruční workflow etapy 06; cíl se neměnil.
 Doplněny šablony SD-JWT PID a testovacího EAA a volání interního attribute provideru; cíl se neměnil.
 Chart EUDIPLO umí vypnout Ingress pro restore namespace; provozní values Ingress ponechávají zapnutý. Cíl se neměnil.
+Z main 635ff82 etapa 07 upgradovala release default a importovala eudiplo-attestation. POST sandbox-membership vrátil HTTP 400, protože šablona měla vct uvnitř config. Veřejné eudiplo a /health zůstaly 200. Tajné hodnoty se nevypsaly.
+Šablona EAA má vct na kořeni konfigurace. Cíl se z této revize ještě neměnil.

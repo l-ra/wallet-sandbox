@@ -56,3 +56,4 @@ Doplněny šablony SD-JWT PID a testovacího EAA a volání interního attribute
 Chart EUDIPLO umí vypnout Ingress pro restore namespace; provozní values Ingress ponechávají zapnutý. Cíl se neměnil.
 Z main 635ff82 etapa 07 upgradovala release default a importovala eudiplo-attestation. POST sandbox-membership vrátil HTTP 400, protože šablona měla vct uvnitř config. Veřejné eudiplo a /health zůstaly 200. Tajné hodnoty se nevypsaly.
 Šablona EAA má vct na kořeni konfigurace. Cíl se z této revize ještě neměnil.
+Z main 96ad54a etapa 07 založila konfiguraci sandbox-membership. Issuance se přeskočila, protože chybí eudiplo-access nebo prezentace mdoc-pid-name. Veřejné eudiplo a /health vrátily 200. Tajné hodnoty se nevypsaly.

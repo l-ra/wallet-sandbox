@@ -44,9 +44,12 @@ def fail(message: str) -> int:
 
 
 def kubectl(args: list[str], stdin: str | bytes | None = None, binary: bool = False) -> subprocess.CompletedProcess:
+    payload: str | bytes | None = stdin
+    if binary and isinstance(payload, str):
+        payload = payload.encode()
     return subprocess.run(
         ["kubectl", *args],
-        input=stdin,
+        input=payload,
         capture_output=True,
         text=not binary,
     )

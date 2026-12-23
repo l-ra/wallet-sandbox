@@ -8,7 +8,7 @@ Etapa 08 používá provozní namespace `edw-sbx`. Izolovaný namespace `edw-sbx
 
 ## Stav této revize
 
-Git obsahuje [runbook](08-runbook.md), [předávací test](08-predavaci-test.md), bootstrap s volitelným `NAMESPACE` a restore názvy databází a ruční workflow `.github/workflows/stage-08.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Zkouška obnovy čte `edw-sbx`, zapisuje jen do `edw-sbx-restore` a restore databází `wallet_sandbox_restore_*`. Veřejné Ingress v restore namespace nevznikají.
+Git obsahuje [runbook](08-runbook.md), [předávací test](08-predavaci-test.md), bootstrap s volitelným `NAMESPACE` a restore názvy databází a ruční workflow `.github/workflows/stage-08.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Zkouška obnovy čte `edw-sbx`, zapisuje jen do `edw-sbx-restore` a restore databází `wallet_sandbox_restore_*`. Veřejné Ingress v restore namespace nevznikají. Dump databází předává heslo na stdin `kubectl exec` jako bajty, protože binární režim textový vstup nepřijme.
 
 ## Práce
 

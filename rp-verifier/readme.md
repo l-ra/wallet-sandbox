@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitHub Actions. Chart v Gitu neznamená běžící instanci.
 
-Veřejný host je `rp-verifier.sandbox.walletmap.eu` s vlastním TLS secretem `rp-verifier-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká.
+Veřejný host je `rp-verifier.sandbox.walletmap.eu` s vlastním TLS secretem `rp-verifier-sandbox-tls`. Dostupnost se ověřuje přímým HTTPS requestem na `GET /actuator/health`; kořen `/` přesměruje na Swagger UI. Na adresu Ingress ve `status.loadBalancer` se nečeká.
 
 Přístupový keystore patří do Secretu `rp-verifier-keys`, hesla do `rp-verifier-env`. Client ID prefix je `x509_san_dns`. Verifier `v0.12.3` při startu vyžaduje `verifier.intendedUses`. Etapa 05 proto do `rp-verifier-env` uloží bootstrap WRPRC podepsaný `wrprc-signer` ze `sandbox-pki`.
 

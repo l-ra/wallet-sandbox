@@ -20,3 +20,5 @@ Z main 9996164 etapa 04 Keycloak, Trust Validator a status-list zůstaly Ready a
 Schéma Wallet Provideru je opakovatelné. Cíl se z této revize ještě neměnil.
 Z main cac6535 etapa 04 schéma Wallet Provideru znovu použila a Wallet Provider dosáhl Ready. PID Issuer zůstal v CrashLoop, protože chyběl povinný ISSUER_WRPRC. Veřejné pid v tom běhu etapa 04 už neověřovala. Etapy 05 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.
 Etapa 04 doplní bootstrap WRPRC. Cíl se z této revize ještě neměnil.
+Z main c8ffee9 etapa 04 uložila bootstrap WRPRC a Wallet Provider zůstal Ready. PID Issuer skončil, protože šifrovací klíč request-encryption neměl key use enc. Etapy 05 až 08 se nespouštěly. Tajné hodnoty se nevypsaly.
+Etapa 04 založí šifrovací klíče PID Issueru s KeyUsage keyAgreement. Cíl se z této revize ještě neměnil.

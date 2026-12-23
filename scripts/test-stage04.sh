@@ -113,6 +113,8 @@ grep -q 'Heslo keystore v clusteru chybí' scripts/ci-stage04.py
 grep -q 'ISSUER_WRPRC' scripts/ci-stage04.py
 grep -q 'rc-wrp+jwt' scripts/ci-stage04.py
 grep -q 'rollout restart deployment/pid-issuer' scripts/ci-stage04.sh
+grep -q 'keyAgreement' scripts/ci-stage04.py
+grep -q 'KeyUsage keyAgreement' scripts/ci-stage04.py
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
 grep -q 'pid-issuer-realm-realm.json' <<<"$rendered"
@@ -204,4 +206,10 @@ keytool -importkeystore \
   -destkeystore "$work/issuer-keys.jks" -deststoretype JKS -deststorepass "$pass" \
   -alias issuance -noprompt >/dev/null 2>&1
 keytool -list -keystore "$work/issuer-keys.jks" -storepass "$pass" >/dev/null 2>&1
+keytool -genkeypair -alias request-encryption -keyalg EC -groupname secp256r1 \
+  -keystore "$work/issuer-keys.jks" -storetype JKS -storepass "$pass" -keypass "$pass" \
+  -dname "CN=request-encryption" -validity 825 -ext ku=keyAgreement >/dev/null 2>&1
+keytool -exportcert -alias request-encryption -keystore "$work/issuer-keys.jks" -storepass "$pass" \
+  -file "$work/request-encryption.crt" >/dev/null 2>&1
+openssl x509 -inform DER -in "$work/request-encryption.crt" -noout -ext keyUsage | grep -q 'Key Agreement'
 printf 'Lokální příprava JKS etapy 04 prošla. Heslo se nevypisuje.\n'

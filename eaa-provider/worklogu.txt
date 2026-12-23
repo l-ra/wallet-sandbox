@@ -1,1 +1,2 @@
 Připraven interní attribute provider pro odvození EAA z ověřeného PID; cíl se neměnil.
+Z main 635ff82 etapa 07 eaa-provider dosáhl Ready. Tajné hodnoty se nevypsaly.

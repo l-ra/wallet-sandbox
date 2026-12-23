@@ -8,7 +8,7 @@ Etapa 07 používá stejnou instanci EUDIPLO v namespace `edw-sbx` na `https://e
 
 ## Stav této revize
 
-Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání testovacího EAA, interní attribute provider a ruční workflow `.github/workflows/stage-07.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, publikované LoTE, Secret `sandbox-pki` a registrace pro SD-JWT PID i EAA. Klíče `pubeaa-ca.key` a `pubeaa-ca.crt` se čtou z JSON Secretu. Chart EUDIPLO musí běžet ve verzi 11.3.0 s povoleným voláním interního provideru.
+Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání testovacího EAA, interní attribute provider a ruční workflow `.github/workflows/stage-07.yaml`. Tato revize cíl nemění. Workflow se spouští jen `workflow_dispatch` a bez `KUBECONFIG` cluster nemění. Před během musí existovat tenant `sandbox`, publikované LoTE, Secret `sandbox-pki` a registrace pro SD-JWT PID i EAA. Klíče `pubeaa-ca.key` a `pubeaa-ca.crt` se čtou z JSON Secretu. Chart EUDIPLO musí běžet ve verzi 11.3.0 s povoleným voláním interního provideru. Konfigurace EAA má `vct` na kořeni; EUDIPLO 11.3.0 neznámé pole `config.vct` odmítne HTTP 400. Chybí-li přístupový klíč nebo prezentace `mdoc-pid-name`, issuance konfigurace se přeskočí.
 
 ## Práce
 

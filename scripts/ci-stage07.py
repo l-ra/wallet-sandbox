@@ -37,18 +37,28 @@ def fill_wallet_trust(config: dict, der_b64: str) -> dict:
     return config
 
 
+def api_detail(payload: object) -> str:
+    if isinstance(payload, dict):
+        message = payload.get("message") or payload.get("error")
+        if isinstance(message, list):
+            message = "; ".join(str(item) for item in message)
+        if message:
+            return f" {message}"
+    return ""
+
+
 def upsert(token: str, method_get: str, method_post: str, method_patch: str, body: dict, label: str) -> None:
     status, _ = stage06.http_json("GET", method_get, token)
     if status == 200:
         patch_body = {key: value for key, value in body.items() if key != "id"}
-        patch_status, _ = stage06.http_json("PATCH", method_patch, token, patch_body)
+        patch_status, patch_payload = stage06.http_json("PATCH", method_patch, token, patch_body)
         if patch_status not in (200, 204):
-            fail(f"PATCH {label} vrátil HTTP {patch_status}.")
+            fail(f"PATCH {label} vrátil HTTP {patch_status}.{api_detail(patch_payload)}")
         print(f"{label} je aktualizovaný.")
         return
-    post_status, _ = stage06.http_json("POST", method_post, token, body)
+    post_status, post_payload = stage06.http_json("POST", method_post, token, body)
     if post_status not in (200, 201):
-        fail(f"POST {label} vrátil HTTP {post_status}.")
+        fail(f"POST {label} vrátil HTTP {post_status}.{api_detail(post_payload)}")
     print(f"{label} je založený.")
 
 
@@ -117,19 +127,24 @@ def main() -> int:
         "Konfigurace sandbox-membership",
     )
 
-    issuance = fill_wallet_trust(load_json("issuance.json"), der_b64)
-    issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
-    if issuer_jwt:
-        issuance["registrationCertificate"] = {
-            "enabled": True,
-            "jwt": issuer_jwt.strip(),
-            "privacyPolicy": "https://eudiplo.sandbox.walletmap.eu/",
-            "supportUri": "https://eudiplo.sandbox.walletmap.eu/",
-        }
-    post_status, _ = stage06.http_json("POST", "/api/issuer/config", token, issuance)
-    if post_status not in (200, 201):
-        fail(f"POST issuance config vrátil HTTP {post_status}.")
-    print("Issuance konfigurace tenantu sandbox je uložená.")
+    access_status, _ = stage06.http_json("GET", "/api/key-chain/eudiplo-access", token)
+    presentation_status, _ = stage06.http_json("GET", "/api/verifier/config/mdoc-pid-name", token)
+    if access_status != 200 or presentation_status != 200:
+        print("Přístupový klíč eudiplo-access nebo prezentace mdoc-pid-name chybí. Issuance konfigurace se přeskočí.")
+    else:
+        issuance = fill_wallet_trust(load_json("issuance.json"), der_b64)
+        issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
+        if issuer_jwt:
+            issuance["registrationCertificate"] = {
+                "enabled": True,
+                "jwt": issuer_jwt.strip(),
+                "privacyPolicy": "https://eudiplo.sandbox.walletmap.eu/",
+                "supportUri": "https://eudiplo.sandbox.walletmap.eu/",
+            }
+        post_status, post_payload = stage06.http_json("POST", "/api/issuer/config", token, issuance)
+        if post_status not in (200, 201):
+            fail(f"POST issuance config vrátil HTTP {post_status}.{api_detail(post_payload)}")
+        print("Issuance konfigurace tenantu sandbox je uložená.")
 
     eaa_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-eaa.jwt") or sdjwt_jwt
     if eaa_jwt:

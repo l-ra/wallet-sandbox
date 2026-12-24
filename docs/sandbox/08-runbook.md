@@ -88,7 +88,7 @@ Restore namespace nesmí dostat veřejný Ingress na `*.sandbox.walletmap.eu`.
 
 ## Provozní kroky
 
-Založení osoby: doplnit `keycloak/persons.json` nebo založit účet v Admin Console realmu `pid-issuer-realm` a znovu spustit `stage-04.yaml`. Hesla vznikají ve workflow a patří do Secretu `sandbox-persons`.
+Založení osoby: doplnit `keycloak/persons.json` nebo založit účet v Admin Console realmu `pid-issuer-realm` a znovu spustit `stage-04.yaml`. Hesla vznikají ve workflow a patří do Secretu `sandbox-persons`. Operátor je na svém stroji s `kubectl` a kubeconfigem vypíše příkazem `python3 scripts/local-print-keycloak-passwords.py`. Výchozí kubeconfig je `$HOME/.kube/config`. Výstup je tajný a nepatří do chatu, issues ani logů.
 
 Změna údajů: upravit atributy v Keycloaku a znovu vydat PID. Podrobnosti jsou v [07-zivotni-cyklus.md](07-zivotni-cyklus.md).
 

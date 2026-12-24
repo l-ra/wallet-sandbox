@@ -10,6 +10,8 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-prepare-apk-signing.sh` | V Actions zapíše keystore z GitHub secrets do souboru `sign`; klíč negeneruje a hodnoty nevypisuje. |
 | `ci-check-apk-strip.sh` | Po sestavení APK ověří čtyři ABI a že `libpodofo.so` je stripped bez `.debug_info`. Tajné hodnoty nečte. |
 | `local-apk-signing-secrets.py` | Na stroji uživatele vygeneruje podpis APK do `~/.config/wallet-sandbox/apk-signing/` a předá hodnoty do GitHub secrets přes `gh`; hodnoty nevypisuje. Agent skript nespouští. |
+| `local-print-keycloak-passwords.py` | Na stroji operátora s kubectl a kubeconfigem volajícího vypíše hesla Keycloak ze Secretů `keycloak-admin` a `sandbox-persons` v namespace `edw-sbx`. Volitelně vypíše i kopii admin přihlášení z `pid-issuer-env`. Výstup je tajný a patří jen na stdout. Agent skript proti clusteru nespouští. |
+| `test-local-print-keycloak-passwords.py` | Testuje lokální výpis hesel Keycloak s náhradou `kubectl`, bez clusteru a bez skutečných hesel. |
 | `test-local-apk-signing-secrets.py` | Testuje lokální podpis s náhradami `keytool` a `gh`, bez GitHubu a bez výpisu tajných hodnot. |
 | `pki-generate.sh` | Vygeneruje nebo znovu použije sandboxovou PKI v `$HOME/.local/share/wallet-sandbox/pki`; privátní klíče nevypisuje. |
 | `test-pki-lote.sh` | Lokálně ověří PKI včetně Wallet Status listu, podpisy LoTE a truststore bez clusteru a bez výpisu tajných hodnot. |

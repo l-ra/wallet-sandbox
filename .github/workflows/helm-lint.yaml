@@ -42,6 +42,9 @@ jobs:
       - name: Test lokálního podpisu APK
         run: python3 scripts/test-local-apk-signing-secrets.py
 
+      - name: Test lokálního výpisu hesel Keycloak
+        run: python3 scripts/test-local-print-keycloak-passwords.py
+
       - name: Test PKI a LoTE
         run: bash scripts/test-pki-lote.sh
 

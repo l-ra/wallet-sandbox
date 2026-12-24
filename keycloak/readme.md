@@ -8,6 +8,12 @@ Image se sestaví z `images/keycloak-abca/` (Keycloak 26.8.4-1 a ABCA 0.2.3) pro
 
 Připnutá verze image je `ghcr.io/l-ra/wallet-sandbox/keycloak-abca:0.2.3-kc26.8.4-1` podle [docs/versions.md](../docs/versions.md).
 
+Hesla správce a syntetických osob operátor na svém stroji vypíše skriptem `scripts/local-print-keycloak-passwords.py`. Potřebuje `kubectl` a vlastní kubeconfig; výchozí soubor je `$HOME/.kube/config`, případně cesta v `KUBECONFIG`. Namespace je `edw-sbx`. Výstup je tajný: hodnoty nepatří do chatu, issues, PR ani logů. Agent skript proti clusteru nespouští.
+
+```sh
+python3 scripts/local-print-keycloak-passwords.py
+```
+
 Lokální kontrola bez clusteru:
 
 ```sh

@@ -42,6 +42,19 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         uses: azure/setup-kubectl@v4
 
+      - name: Java pro keystore Wallet Provideru
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Obnovit listový keystore Wallet Provideru
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-stage04.py rebuild-wallet-keystore
+
       - name: Připravit Secret EUDIPLO
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo'
         env:
@@ -135,6 +148,24 @@ jobs:
         env:
           NAMESPACE: ${{ inputs.namespace }}
         run: python3 scripts/ci-trust-validator-url.py pid-issuer
+
+      - name: Restartovat a počkat na Wallet Provider
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" rollout restart deployment/wallet-provider
+          if ! kubectl -n "$NAMESPACE" rollout status deployment/wallet-provider --timeout=5m; then
+            bash scripts/ci-rollout-diagnose.sh "$NAMESPACE" deployment/wallet-provider || true
+            exit 1
+          fi
+
+      - name: Ověřit listový řetězec Wallet Provideru
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-wallet-provider-leaf.py
 
       - name: Počkat na rollout Trust Validator
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'trust-validator'

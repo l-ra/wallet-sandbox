@@ -116,6 +116,13 @@ grep -q 'wallet-provider-keystore' scripts/ci-stage04.py
 grep -q 'Heslo keystore v clusteru chybí' scripts/ci-stage04.py
 grep -q 'jen s listovým certifikátem' scripts/ci-stage04.py
 grep -q 'pid_signing_aliases_leaf_only' scripts/ci-stage04.py
+grep -q 'wallet_signing_alias_leaf_only' scripts/ci-stage04.py
+grep -q 'rebuild-wallet-keystore' scripts/ci-stage04.py
+grep -q 'chain=pki_dir / "public" / "wallet-ca.crt"' scripts/ci-stage04.py && fail 'Alias wallet-provider se nesmí importovat s vydávající CA.'
+grep -q 'rollout restart deployment/wallet-provider' scripts/ci-stage04.sh
+grep -q 'scripts/ci-wallet-provider-leaf.py' .github/workflows/helm-install.yaml
+grep -q 'rebuild-wallet-keystore' .github/workflows/helm-install.yaml
+python3 -m py_compile scripts/ci-wallet-provider-leaf.py
 grep -q 'ISSUER_WRPRC' scripts/ci-stage04.py
 grep -q 'rc-wrp+jwt' scripts/ci-stage04.py
 grep -q 'rollout restart deployment/pid-issuer' scripts/ci-stage04.sh
@@ -247,7 +254,28 @@ mod.import_alias(
 )
 assert mod.alias_certificate_count(jks, password, "issuance") == 1
 assert mod.alias_certificate_count(jks, password, "access-certificate") == 1
-print("Alias issuance a access-certificate mají jen listový certifikát. Heslo se nevypisuje.")
+wallet_jks = work / "wallet-provider.jks"
+mod.import_alias(
+    wallet_jks,
+    password,
+    "wallet-provider",
+    pki / "private" / "wallet-provider.key",
+    pki / "public" / "wallet-provider.crt",
+    work,
+)
+assert mod.alias_certificate_count(wallet_jks, password, "wallet-provider") == 1
+chained = work / "wallet-provider-chained.jks"
+mod.import_alias(
+    chained,
+    password,
+    "wallet-provider",
+    pki / "private" / "wallet-provider.key",
+    pki / "public" / "wallet-provider.crt",
+    work,
+    chain=pki / "public" / "wallet-ca.crt",
+)
+assert mod.alias_certificate_count(chained, password, "wallet-provider") == 2
+print("Alias issuance, access-certificate a wallet-provider mají jen listový certifikát. Heslo se nevypisuje.")
 PY
 keytool -list -keystore "$work/issuer-keys.jks" -storepass "$pass" >/dev/null 2>&1
 keytool -genkeypair -alias request-encryption -keyalg EC -groupname secp256r1 \

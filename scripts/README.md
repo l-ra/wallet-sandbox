@@ -41,6 +41,8 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. Při selhání rolloutu Trust Validatoru vypíše stav podů a ne-tajné logy. |
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; podpis kontroluje proti veřejnému klíči z `openssl x509 -pubkey`. Na adresu Ingress nečeká. |
 | `ci-rollout-diagnose.sh` | Při selhání rolloutu vypíše stav Deploymentu, podů, události a ne-tajné logy. Secret ani kubeconfig nevypisuje. |
+| `ci-read-pod-logs.sh` | V Actions přečte redigované logy `pid-issuer`, `keycloak`, `wallet-provider` a `trust-validator` v `edw-sbx`. Cluster nemění a tajné hodnoty nevypisuje. |
+| `test-read-pod-logs.sh` | Lokálně ověří workflow a redakci čtení logů bez clusteru a bez výpisu tajných hodnot. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |
 | `test-ghcr-publish.sh` | Lokálně ověří, že publikace GHCR staví `linux/amd64` a `linux/arm64` a že charty drží připnuté verze. Image nesestavuje a cluster nemění. |
 | `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |

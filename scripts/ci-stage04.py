@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-NAMESPACE = "edw-sbx"
+NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 PASSWORD_ALPHABET = string.ascii_letters + string.digits
 API_KEY_ALPHABET = string.ascii_letters + string.digits
 
@@ -356,6 +356,28 @@ def pid_signing_aliases_leaf_only(password: str, work: Path) -> bool:
     return ok
 
 
+def load_wallet_keystore(password: str, work: Path) -> Path | None:
+    if not password or not secret_exists("wallet-provider-keys"):
+        return None
+    data = secret_bytes("wallet-provider-keys")
+    raw = data.get("wallet-provider.jks")
+    if not raw:
+        return None
+    jks = work / "wallet-provider-check.jks"
+    jks.write_bytes(raw)
+    os.chmod(jks, 0o600)
+    return jks
+
+
+def wallet_signing_alias_leaf_only(password: str, work: Path) -> bool:
+    jks = load_wallet_keystore(password, work)
+    if jks is None:
+        return False
+    ok = alias_certificate_count(jks, password, "wallet-provider") == 1
+    jks.unlink(missing_ok=True)
+    return ok
+
+
 def write_pid_keystore(pki_dir: Path, work: Path, pid_pass: str) -> None:
     pid_jks = work / "issuer-keys.jks"
     pid_jks.unlink(missing_ok=True)
@@ -379,6 +401,21 @@ def write_pid_keystore(pki_dir: Path, work: Path, pid_pass: str) -> None:
     gen_ec_alias(pid_jks, pid_pass, "nonce-encryption", "keyAgreement")
     apply_secret("pid-issuer-keys", files={"issuer-keys.jks": pid_jks})
     apply_secret("pid-issuer-keystore", literals={"password": pid_pass})
+
+
+def write_wallet_keystore(pki_dir: Path, work: Path, wallet_pass: str) -> None:
+    wallet_jks = work / "wallet-provider.jks"
+    wallet_jks.unlink(missing_ok=True)
+    import_alias(
+        wallet_jks,
+        wallet_pass,
+        "wallet-provider",
+        pki_dir / "private" / "wallet-provider.key",
+        pki_dir / "public" / "wallet-provider.crt",
+        work,
+    )
+    apply_secret("wallet-provider-keys", files={"wallet-provider.jks": wallet_jks})
+    apply_secret("wallet-provider-keystore", literals={"password": wallet_pass})
 
 
 def stored_keystore_password(env_secret: str, env_key: str, password_secret: str) -> str:
@@ -406,15 +443,22 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
             "wallet-provider-env", "SIGNINGKEY_KEYSTOREPASSWORD", "wallet-provider-keystore"
         )
         encryption_ok = bool(passwords["pid"] and passwords["wallet"] and pid_encryption_aliases_ok(passwords["pid"], work))
-        leaf_only = bool(passwords["pid"] and pid_signing_aliases_leaf_only(passwords["pid"], work))
-        if encryption_ok and leaf_only:
+        pid_leaf_only = bool(passwords["pid"] and pid_signing_aliases_leaf_only(passwords["pid"], work))
+        wallet_leaf_only = bool(passwords["wallet"] and wallet_signing_alias_leaf_only(passwords["wallet"], work))
+        if encryption_ok and pid_leaf_only and wallet_leaf_only:
             print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
             return passwords
-        if encryption_ok and not leaf_only:
-            print(
-                "Keystore PID Issueru má v řetězci vydávající CA; aliasy access-certificate a issuance se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
-            )
-            write_pid_keystore(pki_dir, work, passwords["pid"])
+        if encryption_ok and passwords["pid"] and passwords["wallet"]:
+            if not pid_leaf_only:
+                print(
+                    "Keystore PID Issueru má v řetězci vydávající CA; aliasy access-certificate a issuance se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
+                )
+                write_pid_keystore(pki_dir, work, passwords["pid"])
+            if not wallet_leaf_only:
+                print(
+                    "Keystore Wallet Provideru má v řetězci vydávající CA; alias wallet-provider se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
+                )
+                write_wallet_keystore(pki_dir, work, passwords["wallet"])
             return passwords
         if passwords["pid"] and passwords["wallet"]:
             print("Šifrovací klíče PID Issueru nemají KeyUsage keyAgreement; keystore se založí znovu. Hodnota se nevypisuje.")
@@ -425,17 +469,8 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
     wallet_pass = passwords.get("wallet") or rand(32)
     passwords["pid"] = pid_pass
     passwords["wallet"] = wallet_pass
-    wallet_jks = work / "wallet-provider.jks"
     write_pid_keystore(pki_dir, work, pid_pass)
-    import_alias(
-        wallet_jks,
-        wallet_pass,
-        "wallet-provider",
-        pki_dir / "private" / "wallet-provider.key",
-        pki_dir / "public" / "wallet-provider.crt",
-        work,
-        chain=pki_dir / "public" / "wallet-ca.crt",
-    )
+    write_wallet_keystore(pki_dir, work, wallet_pass)
     status_pem = work / "CZ.pem"
     status_der = work / "CZ.der"
     status_pem.write_bytes((pki_dir / "private" / "pid-status.key").read_bytes())
@@ -452,9 +487,7 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
             str(status_der),
         ]
     )
-    apply_secret("wallet-provider-keys", files={"wallet-provider.jks": wallet_jks})
     apply_secret("status-list-keys", files={"CZ.pem": status_pem, "CZ.der": status_der})
-    apply_secret("wallet-provider-keystore", literals={"password": wallet_pass})
     return passwords
 
 
@@ -756,6 +789,11 @@ def ensure_persons(token: str) -> None:
         print(f"Syntetický účet {username} je připravený.")
 
 
+def require_kubeconfig() -> None:
+    if not os.environ.get("KUBECONFIG"):
+        fail("Chybí KUBECONFIG. Cíl se nemění.")
+
+
 def require_env() -> None:
     needed = (
         "KUBECONFIG",
@@ -773,6 +811,27 @@ def require_env() -> None:
 def main() -> int:
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     repo = Path(__file__).resolve().parents[1]
+    if command == "rebuild-wallet-keystore":
+        require_kubeconfig()
+        work = Path(os.environ.get("RUNNER_TEMP") or tempfile.mkdtemp(prefix="wallet-leaf-"))
+        pki_dir = work / "pki"
+        restore_pki(pki_dir)
+        password = stored_keystore_password(
+            "wallet-provider-env", "SIGNINGKEY_KEYSTOREPASSWORD", "wallet-provider-keystore"
+        )
+        if not password:
+            fail("Heslo keystore Wallet Provideru v clusteru chybí. Hodnota se nevypisuje.")
+        if wallet_signing_alias_leaf_only(password, work):
+            print("Alias wallet-provider už má jen listový certifikát. Heslo se nevypisuje.")
+            return 0
+        print(
+            "Keystore Wallet Provideru má v řetězci vydávající CA; alias wallet-provider se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
+        )
+        write_wallet_keystore(pki_dir, work, password)
+        if not wallet_signing_alias_leaf_only(password, work):
+            fail("Alias wallet-provider po obnově nemá jen listový certifikát.")
+        print("Alias wallet-provider má jen listový certifikát. Heslo se nevypisuje.")
+        return 0
     if command == "prepare-secrets":
         require_env()
         work = Path(os.environ.get("RUNNER_TEMP") or tempfile.mkdtemp(prefix="stage04-"))
@@ -806,7 +865,7 @@ def main() -> int:
         (work / "stage04-passwords.json").unlink(missing_ok=True)
         print("Realm, klienti a syntetické osoby jsou připravené. Tajné hodnoty se nevypisují.")
         return 0
-    fail("Použití: ci-stage04.py prepare-secrets|schema|realm")
+    fail("Použití: ci-stage04.py prepare-secrets|schema|realm|rebuild-wallet-keystore")
     return 1
 
 

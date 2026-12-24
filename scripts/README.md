@@ -15,7 +15,8 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `test-pki-lote.sh` | Lokálně ověří PKI, podpisy LoTE a truststore bez clusteru a bez výpisu tajných hodnot. |
 | `test-stage04.sh` | Lokálně ověří sanitizovaný realm, syntetické osoby, SQL a charty etapy 04 bez clusteru a bez výpisu tajných hodnot. |
 | `ci-stage04.sh` | V Actions nasadí služby etapy 04; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
-| `ci-stage04.py` | V Actions připraví Secrets, schéma a syntetické osoby etapy 04; tajné hodnoty nevypisuje. |
+| `ci-stage04.py` | V Actions připraví Secrets, schéma a syntetické osoby etapy 04; tajné hodnoty nevypisuje. Příkaz `rebuild-wallet-keystore` založí alias `wallet-provider` znovu jen s listovým certifikátem, pokud keystore ještě nese vydávající CA. |
+| `ci-wallet-provider-leaf.py` | V Actions ověří, že alias `wallet-provider` má jeden certifikát, list ověřuje Wallet Provider CA a Trust Validator ho přijme pro `WalletProviderAttestation`. Certifikáty ani tajné hodnoty nevypisuje. |
 | `ci-stage04-verify.sh` | Po nasazení etapy 04 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `test-stage05.sh` | Lokálně ověří schéma, charty etapy 05 a RFC 3161 odpověď sandboxové TSA bez clusteru. |
 | `ci-stage05.sh` | V Actions nasadí služby etapy 05 včetně interní TSA; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. Při selhání rolloutu vypíše stav a ne-tajné logy. |

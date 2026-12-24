@@ -13,3 +13,4 @@ Z main 14af00c etapa 04 založila šifrovací klíče znovu a PID Issuer dosáhl
 Ověření etapy 04 čte metadata PID Issueru jako JSON a umí i podepsaný JWT. Cíl se z této revize ještě neměnil.
 Z main 4c2f85c etapa 04 PID Issuer zůstal Ready a ověření metadat issueru prošlo. Tajné hodnoty se nevypsaly.
 PID Issuer dál běží na bootstrap WRPAC a bootstrap WRPRC. Veřejná metadata vrátila 200 a issuer_info se sub urn:wallet-sandbox:pid-issuer. Registrátor subjekt nevede, GET /wrp je prázdný. Tajné hodnoty se nevypsaly.
+Git připraví listový řetězec aliasů access-certificate a issuance a při dalším běhu etapy 04 znovu založí pid-issuer-keys, pokud keystore ještě nese vydávající CA. Cíl se v této revizi ještě neměnil. Tajné hodnoty se nevypsaly.

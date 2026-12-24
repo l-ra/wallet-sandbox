@@ -211,27 +211,34 @@ def pkcs12_to_jks(p12: Path, jks: Path, alias: str, password: str) -> None:
     )
 
 
-def import_alias(jks: Path, password: str, alias: str, key: Path, cert: Path, chain: Path, work: Path) -> None:
+def import_alias(
+    jks: Path,
+    password: str,
+    alias: str,
+    key: Path,
+    cert: Path,
+    work: Path,
+    chain: Path | None = None,
+) -> None:
     p12 = work / f"{alias}.p12"
-    run(
-        [
-            "openssl",
-            "pkcs12",
-            "-export",
-            "-inkey",
-            str(key),
-            "-in",
-            str(cert),
-            "-certfile",
-            str(chain),
-            "-name",
-            alias,
-            "-out",
-            str(p12),
-            "-passout",
-            f"pass:{password}",
-        ]
-    )
+    command = [
+        "openssl",
+        "pkcs12",
+        "-export",
+        "-inkey",
+        str(key),
+        "-in",
+        str(cert),
+        "-name",
+        alias,
+        "-out",
+        str(p12),
+        "-passout",
+        f"pass:{password}",
+    ]
+    if chain is not None:
+        command.extend(["-certfile", str(chain)])
+    run(command)
     pkcs12_to_jks(p12, jks, alias, password)
     p12.unlink(missing_ok=True)
 
@@ -295,17 +302,83 @@ def alias_has_key_agreement(jks: Path, password: str, alias: str) -> bool:
     return usage.returncode == 0 and "Key Agreement" in usage.stdout
 
 
-def pid_encryption_aliases_ok(password: str, work: Path) -> bool:
+def load_pid_keystore(password: str, work: Path) -> Path | None:
     if not password or not secret_exists("pid-issuer-keys"):
-        return False
+        return None
     jks = work / "issuer-keys-check.jks"
     jks.write_bytes(secret_bytes("pid-issuer-keys")["issuer-keys.jks"])
     os.chmod(jks, 0o600)
+    return jks
+
+
+def pid_encryption_aliases_ok(password: str, work: Path) -> bool:
+    jks = load_pid_keystore(password, work)
+    if jks is None:
+        return False
     ok = alias_has_key_agreement(jks, password, "request-encryption") and alias_has_key_agreement(
         jks, password, "nonce-encryption"
     )
     jks.unlink(missing_ok=True)
     return ok
+
+
+def alias_certificate_count(jks: Path, password: str, alias: str) -> int:
+    result = subprocess.run(
+        [
+            "keytool",
+            "-list",
+            "-rfc",
+            "-alias",
+            alias,
+            "-keystore",
+            str(jks),
+            "-storetype",
+            "JKS",
+            "-storepass",
+            password,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        return 0
+    return result.stdout.count("BEGIN CERTIFICATE")
+
+
+def pid_signing_aliases_leaf_only(password: str, work: Path) -> bool:
+    jks = load_pid_keystore(password, work)
+    if jks is None:
+        return False
+    ok = alias_certificate_count(jks, password, "issuance") == 1 and alias_certificate_count(
+        jks, password, "access-certificate"
+    ) == 1
+    jks.unlink(missing_ok=True)
+    return ok
+
+
+def write_pid_keystore(pki_dir: Path, work: Path, pid_pass: str) -> None:
+    pid_jks = work / "issuer-keys.jks"
+    pid_jks.unlink(missing_ok=True)
+    import_alias(
+        pid_jks,
+        pid_pass,
+        "issuance",
+        pki_dir / "private" / "pid-issuer.key",
+        pki_dir / "public" / "pid-issuer.crt",
+        work,
+    )
+    import_alias(
+        pid_jks,
+        pid_pass,
+        "access-certificate",
+        pki_dir / "private" / "pid-access.key",
+        pki_dir / "public" / "pid-access.crt",
+        work,
+    )
+    gen_ec_alias(pid_jks, pid_pass, "request-encryption", "keyAgreement")
+    gen_ec_alias(pid_jks, pid_pass, "nonce-encryption", "keyAgreement")
+    apply_secret("pid-issuer-keys", files={"issuer-keys.jks": pid_jks})
+    apply_secret("pid-issuer-keystore", literals={"password": pid_pass})
 
 
 def stored_keystore_password(env_secret: str, env_key: str, password_secret: str) -> str:
@@ -332,8 +405,16 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
         passwords["wallet"] = stored_keystore_password(
             "wallet-provider-env", "SIGNINGKEY_KEYSTOREPASSWORD", "wallet-provider-keystore"
         )
-        if passwords["pid"] and passwords["wallet"] and pid_encryption_aliases_ok(passwords["pid"], work):
+        encryption_ok = bool(passwords["pid"] and passwords["wallet"] and pid_encryption_aliases_ok(passwords["pid"], work))
+        leaf_only = bool(passwords["pid"] and pid_signing_aliases_leaf_only(passwords["pid"], work))
+        if encryption_ok and leaf_only:
             print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
+            return passwords
+        if encryption_ok and not leaf_only:
+            print(
+                "Keystore PID Issueru má v řetězci vydávající CA; aliasy access-certificate a issuance se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
+            )
+            write_pid_keystore(pki_dir, work, passwords["pid"])
             return passwords
         if passwords["pid"] and passwords["wallet"]:
             print("Šifrovací klíče PID Issueru nemají KeyUsage keyAgreement; keystore se založí znovu. Hodnota se nevypisuje.")
@@ -344,36 +425,16 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
     wallet_pass = passwords.get("wallet") or rand(32)
     passwords["pid"] = pid_pass
     passwords["wallet"] = wallet_pass
-    pid_jks = work / "issuer-keys.jks"
     wallet_jks = work / "wallet-provider.jks"
-    import_alias(
-        pid_jks,
-        pid_pass,
-        "issuance",
-        pki_dir / "private" / "pid-issuer.key",
-        pki_dir / "public" / "pid-issuer.crt",
-        pki_dir / "public" / "pid-ca.crt",
-        work,
-    )
-    import_alias(
-        pid_jks,
-        pid_pass,
-        "access-certificate",
-        pki_dir / "private" / "pid-access.key",
-        pki_dir / "public" / "pid-access.crt",
-        pki_dir / "public" / "wrpac-ca.crt",
-        work,
-    )
-    gen_ec_alias(pid_jks, pid_pass, "request-encryption", "keyAgreement")
-    gen_ec_alias(pid_jks, pid_pass, "nonce-encryption", "keyAgreement")
+    write_pid_keystore(pki_dir, work, pid_pass)
     import_alias(
         wallet_jks,
         wallet_pass,
         "wallet-provider",
         pki_dir / "private" / "wallet-provider.key",
         pki_dir / "public" / "wallet-provider.crt",
-        pki_dir / "public" / "wallet-ca.crt",
         work,
+        chain=pki_dir / "public" / "wallet-ca.crt",
     )
     status_pem = work / "CZ.pem"
     status_der = work / "CZ.der"
@@ -391,10 +452,8 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
             str(status_der),
         ]
     )
-    apply_secret("pid-issuer-keys", files={"issuer-keys.jks": pid_jks})
     apply_secret("wallet-provider-keys", files={"wallet-provider.jks": wallet_jks})
     apply_secret("status-list-keys", files={"CZ.pem": status_pem, "CZ.der": status_der})
-    apply_secret("pid-issuer-keystore", literals={"password": pid_pass})
     apply_secret("wallet-provider-keystore", literals={"password": wallet_pass})
     return passwords
 

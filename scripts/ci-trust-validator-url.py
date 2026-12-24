@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Srovná a ověří URL Trust Validatoru. Tajné hodnoty nevypisuje."""
+"""Srovná a ověří URL Trust Validatoru a u PID Issueru i notUseBefore. Tajné hodnoty nevypisuje."""
 from __future__ import annotations
 
 import base64
@@ -15,6 +15,7 @@ import urllib.request
 
 NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 EXPECTED_URL = "http://trust-validator:8080/trust"
+EXPECTED_NOT_USE_BEFORE = "PT0S"
 CLIENT_ID = "eudiw-abca"
 ATTRIBUTE = "trustValidator.serviceUrl"
 WALLET_PROVIDER_CA_URL = "https://trust.sandbox.walletmap.eu/wallet-provider-ca.pem"
@@ -146,7 +147,7 @@ def ensure_keycloak_url() -> None:
     print(f"Živý realm používá {EXPECTED_URL}. Tajné hodnoty se nevypsaly.")
 
 
-def ensure_pid_issuer_url() -> None:
+def live_pid_issuer_env(name: str) -> str:
     result = kubectl(
         [
             "-n",
@@ -154,14 +155,23 @@ def ensure_pid_issuer_url() -> None:
             "get",
             "deployment/pid-issuer",
             "-o",
-            "jsonpath={.spec.template.spec.containers[0].env[?(@.name=='ISSUER_TRUST_SERVICE_URL')].value}",
+            f"jsonpath={{.spec.template.spec.containers[0].env[?(@.name=='{name}')].value}}",
         ]
     )
-    current = (result.stdout or "").strip()
+    return (result.stdout or "").strip()
+
+
+def ensure_pid_issuer_url() -> None:
+    current = live_pid_issuer_env("ISSUER_TRUST_SERVICE_URL")
     print(f"Živá hodnota ISSUER_TRUST_SERVICE_URL: {current or '(prázdná)'}")
     if current != EXPECTED_URL:
         fail(f"PID Issuer nemá ISSUER_TRUST_SERVICE_URL={EXPECTED_URL}.")
     print(f"Živá konfigurace PID Issueru používá {EXPECTED_URL}.")
+    not_use_before = live_pid_issuer_env("ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE")
+    print(f"Živá hodnota ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE: {not_use_before or '(prázdná)'}")
+    if not_use_before != EXPECTED_NOT_USE_BEFORE:
+        fail(f"PID Issuer nemá ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE={EXPECTED_NOT_USE_BEFORE}.")
+    print(f"Živá konfigurace PID Issueru používá ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE={EXPECTED_NOT_USE_BEFORE}.")
 
 
 def post_status(url: str) -> int:

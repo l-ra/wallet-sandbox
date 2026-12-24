@@ -16,3 +16,5 @@ PID Issuer dál běží na bootstrap WRPAC a bootstrap WRPRC. Veřejná metadata
 Git připraví listový řetězec aliasů access-certificate a issuance a při dalším běhu etapy 04 znovu založí pid-issuer-keys, pokud keystore ještě nese vydávající CA. Cíl se v této revizi ještě neměnil. Tajné hodnoty se nevypsaly.
 Git nastaví ISSUER_TRUST_SERVICE_URL na http://trust-validator:8080/trust. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.
 Git nastaví ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE na PT0S, aby PID Issuer v0.11.3 nezapisoval nbf do SD-JWT PID. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.
+Z main 4b6dd34 helm-install 51686202439 upgradoval PID Issuer na revizi 8. Rollout prošel a veřejná metadata vrátila 200. Živá hodnota ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE se v tom běhu ještě nečetla. Tajné hodnoty se nevypsaly.
+Git doplní do helm-install ověření živé hodnoty ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.

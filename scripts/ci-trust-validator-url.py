@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -16,6 +17,8 @@ NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 EXPECTED_URL = "http://trust-validator:8080/trust"
 CLIENT_ID = "eudiw-abca"
 ATTRIBUTE = "trustValidator.serviceUrl"
+WALLET_PROVIDER_CA_URL = "https://trust.sandbox.walletmap.eu/wallet-provider-ca.pem"
+ABCA_CONTEXTS = ("WalletProviderAttestation", "WalletOrKeyStorageStatus")
 
 
 def fail(message: str) -> None:
@@ -171,7 +174,108 @@ def post_status(url: str) -> int:
     return status
 
 
-def check_trust_route() -> None:
+def pem_to_der_b64(pem: bytes) -> str:
+    lines = [
+        line.strip()
+        for line in pem.decode("ascii", "strict").splitlines()
+        if line.strip() and not line.startswith("-----")
+    ]
+    if not lines:
+        fail("Veřejný certifikát Wallet Provider CA se nepodařilo přečíst.")
+    return "".join(lines)
+
+
+def dummy_cert_b64() -> str:
+    with tempfile.TemporaryDirectory() as tmp:
+        key_path = os.path.join(tmp, "key.pem")
+        cert_path = os.path.join(tmp, "cert.pem")
+        generated = subprocess.run(
+            [
+                "openssl",
+                "req",
+                "-x509",
+                "-newkey",
+                "rsa:2048",
+                "-nodes",
+                "-keyout",
+                key_path,
+                "-out",
+                cert_path,
+                "-days",
+                "1",
+                "-subj",
+                "/CN=abca-trust-check",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if generated.returncode:
+            fail("Kontrolní certifikát pro ABCA dotaz se nepodařilo vygenerovat.")
+        with open(cert_path, "rb") as handle:
+            return pem_to_der_b64(handle.read())
+
+
+def public_wallet_ca_b64() -> str:
+    status, payload = http_json(WALLET_PROVIDER_CA_URL)
+    if status != 200:
+        fail(f"Veřejný certifikát Wallet Provider CA vrátil HTTP {status}.")
+    return pem_to_der_b64(payload)
+
+
+def post_trust_query(url: str, chain_b64: str, context: str) -> tuple[int, dict]:
+    body = json.dumps({"chain": [chain_b64], "verificationContext": context}).encode()
+    status, payload = http_json(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    parsed: dict = {}
+    if payload:
+        try:
+            loaded = json.loads(payload.decode())
+            if isinstance(loaded, dict):
+                parsed = loaded
+        except json.JSONDecodeError:
+            parsed = {}
+    return status, parsed
+
+
+def describe_trust_failure(status: int, parsed: dict, context: str) -> None:
+    description = str(parsed.get("description") or "")
+    if "cannot be parsed" in description or "Failed to read HTTP message" in description:
+        fail(f"Trust Validator nepřijal ABCA tělo s verificationContext {context}.")
+    if "No configuration found" in description:
+        fail(f"Trust Validator nemá konfiguraci pro verificationContext {context}.")
+    fail(f"ABCA dotaz {context} vrátil HTTP {status}. Tělo odpovědi se nevypisuje.")
+
+
+def check_abca_query(base_url: str) -> None:
+    dummy = dummy_cert_b64()
+    wallet_ca = public_wallet_ca_b64()
+    trust_url = f"{base_url}/trust"
+    for context in ABCA_CONTEXTS:
+        status, parsed = post_trust_query(trust_url, dummy, context)
+        if status != 200 or "trusted" not in parsed:
+            describe_trust_failure(status, parsed, context)
+        print(
+            f"ABCA dotaz {context} s kontrolním certifikátem vrátil HTTP 200, "
+            f"trusted={bool(parsed.get('trusted'))}."
+        )
+    status, parsed = post_trust_query(trust_url, wallet_ca, "WalletProviderAttestation")
+    if status != 200 or "trusted" not in parsed:
+        describe_trust_failure(status, parsed, "WalletProviderAttestation")
+    trusted = bool(parsed.get("trusted"))
+    print(
+        "ABCA dotaz WalletProviderAttestation s veřejnou Wallet Provider CA "
+        f"vrátil HTTP 200, trusted={trusted}."
+    )
+    if not trusted:
+        fail("Trust Validator nepřijal veřejnou Wallet Provider CA jako důvěryhodnou.")
+    print("Trust Validator přijímá ABCA dotaz. Certifikáty ani tajné hodnoty se nevypisují.")
+
+
+def with_trust_validator_forward(check) -> None:
     local_port = "18080"
     process = subprocess.Popen(
         [
@@ -198,8 +302,19 @@ def check_trust_route() -> None:
                 time.sleep(1)
         if not ready:
             fail("Trust Validator přes port-forward neodpověděl na /actuator/health.")
-        root_status = post_status(f"http://127.0.0.1:{local_port}/")
-        trust_status = post_status(f"http://127.0.0.1:{local_port}/trust")
+        check(f"http://127.0.0.1:{local_port}")
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+def check_trust_route() -> None:
+    def _check(base_url: str) -> None:
+        root_status = post_status(f"{base_url}/")
+        trust_status = post_status(f"{base_url}/trust")
         print(f"POST / na Trust Validator vrátil HTTP {root_status}.")
         print(f"POST /trust na Trust Validator vrátil HTTP {trust_status}.")
         if root_status != 404:
@@ -207,12 +322,23 @@ def check_trust_route() -> None:
         if trust_status == 404:
             fail("POST /trust na Trust Validator vrátil 404. Cesta kontroly důvěry chybí.")
         print("Trust Validator přijímá POST /trust. Tělo odpovědi se nevypisuje.")
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
+
+    with_trust_validator_forward(_check)
+
+
+def check_live_trust_validator() -> None:
+    def _check(base_url: str) -> None:
+        root_status = post_status(f"{base_url}/")
+        trust_status = post_status(f"{base_url}/trust")
+        print(f"POST / na Trust Validator vrátil HTTP {root_status}.")
+        print(f"POST /trust na Trust Validator vrátil HTTP {trust_status}.")
+        if root_status != 404:
+            fail("POST / na Trust Validator má vracet 404, protože kontrola důvěry je na /trust.")
+        if trust_status == 404:
+            fail("POST /trust na Trust Validator vrátil 404. Cesta kontroly důvěry chybí.")
+        check_abca_query(base_url)
+
+    with_trust_validator_forward(_check)
 
 
 def main() -> int:
@@ -225,7 +351,10 @@ def main() -> int:
         ensure_pid_issuer_url()
         check_trust_route()
         return 0
-    fail("Použití: ci-trust-validator-url.py keycloak|pid-issuer")
+    if command == "trust-validator":
+        check_live_trust_validator()
+        return 0
+    fail("Použití: ci-trust-validator-url.py keycloak|pid-issuer|trust-validator")
     return 1
 
 

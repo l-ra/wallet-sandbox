@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/trust-validator
-  tag: "v0.1.0"
+  tag: "v0.2.1-alpha"
 
 service:
   port: 8080
@@ -25,6 +25,13 @@ truststore:
 
 dss:
   cacheLocation: /tmp/dss-cache
+
+lote:
+  cacheLocation: /tmp/lote-cache
+  walletProviders:
+    location: https://trust.sandbox.walletmap.eu/WalletProviders.jwt
+    issuanceService: http://uri.etsi.org/19602/SvcType/WalletSolution/Issuance
+    revocationService: http://uri.etsi.org/19602/SvcType/WalletSolution/Revocation
 
 persistence:
   enabled: false

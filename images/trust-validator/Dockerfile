@@ -1,5 +1,5 @@
 FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk AS build
-ARG VERSION=v0.1.0
+ARG VERSION=v0.2.1-alpha
 ENV VERSION=${VERSION}
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates unzip \
     && rm -rf /var/lib/apt/lists/*

@@ -136,6 +136,22 @@ jobs:
           NAMESPACE: ${{ inputs.namespace }}
         run: python3 scripts/ci-trust-validator-url.py pid-issuer
 
+      - name: Počkat na rollout Trust Validator
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'trust-validator'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          if ! kubectl -n "$NAMESPACE" rollout status deployment/trust-validator --timeout=5m; then
+            bash scripts/ci-rollout-diagnose.sh "$NAMESPACE" deployment/trust-validator || true
+            exit 1
+          fi
+
+      - name: Ověřit ABCA dotaz Trust Validatoru
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'trust-validator'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-trust-validator-url.py trust-validator
+
       - name: Počkat na rollout a ověřit EUDIPLO
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo'
         env:

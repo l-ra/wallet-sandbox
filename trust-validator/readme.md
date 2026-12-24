@@ -6,9 +6,11 @@ Služba nemá veřejný Ingress.
 
 Služba zůstává interní. Veřejný Ingress se nevytváří. Kontrola důvěry je `POST /trust`. Keycloak ABCA, PID Issuer a RP Verifier proto používají `http://trust-validator:8080/trust`.
 
-Připnutá verze zůstává `v0.1.0` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/trust-validator:v0.1.0` z téhož zdroje pro `linux/amd64` a `linux/arm64`. Tato stabilní verze načítá důvěru z Java KeyStore, ne z LoTE JWT. Truststore s Wallet Provider CA vzniká ve workflow etapy 03 jako Secret `trust-validator-truststore`. Heslo se do Gitu nezapisuje.
+Připnutá verze je `v0.2.1-alpha` podle [docs/versions.md](../docs/versions.md). Je to nejmenší vydání, které přijímá `verificationContext` `WalletProviderAttestation` a `WalletOrKeyStorageStatus` z Keycloak ABCA `0.2.3` a PID Issueru `v0.11.3`. `v0.1.0` i `v0.2.0-alpha` tato jména odmítnou jako nečitelné tělo. `v0.2.2-alpha` a novější už vyžadují Java 25. Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/trust-validator:v0.2.1-alpha` z téhož zdroje pro `linux/amd64` a `linux/arm64`.
 
-Image `v0.1.0` vyžaduje `trust-validator.dss.cache-location`. Chart ho nastaví na `/tmp/dss-cache` přes `TRUST_VALIDATOR_DSS_CACHE_LOCATION`. Bez této hodnoty proces při startu skončí a rollout nedosáhne Ready. Sonda zůstává `GET /actuator/health`. Sandboxový rebuild spouští Spring Boot JAR na Eclipse Temurin 17; `/tmp` je zapisovatelný. Pokud rollout na cíli selže, workflow vypíše stav podů a ne-tajné logy.
+`v0.2.1-alpha` zapne kontexty peněženky v KeyStore jen tehdy, když je nastavený LoTE nebo LoTL Wallet Providerů. Chart proto načítá už publikovaný seznam `https://trust.sandbox.walletmap.eu/WalletProviders.jwt` a ponechá truststore s Wallet Provider CA ze Secretu `trust-validator-truststore`. Heslo se do Gitu nezapisuje. Tato alpha při načtení LoTE podpis JWT neověřuje; KeyStore zůstává záložním zdrojem. Etapa 09 se nespouští.
+
+Image vyžaduje `trust-validator.dss.cache-location` i `trust-validator.lote.cache-location`. Chart je nastaví na `/tmp/dss-cache` a `/tmp/lote-cache`. Bez těchto hodnot proces při startu skončí. Sonda zůstává `GET /actuator/health`. Sandboxový rebuild spouští Spring Boot JAR na Eclipse Temurin 17; `/tmp` je zapisovatelný. Po Helm upgradu `helm-install.yaml` počká na rollout a ověří ABCA tvar dotazu. Pokud rollout na cíli selže, workflow vypíše stav podů a ne-tajné logy.
 
 Lokální kontrola bez clusteru:
 

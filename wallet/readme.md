@@ -64,6 +64,8 @@ Podepsané release v CI připraví workflow z GitHub secrets. Lokální Gradle �
 
 Workflow `.github/workflows/android-apk.yaml` se spouští jen ručně (`workflow_dispatch`). Používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a ukládá APK jako `wallet-sandbox-<SHA>`. Balík SDK `tools` se neinstaluje; Google ho už nenabízí. Agent workflow sám nespouští, pokud o to uživatel výslovně nepožádá.
 
+Po merge PR [#75](https://github.com/l-ra/wallet-sandbox/pull/75) běh [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) na `main` `dd5aa296135b6f74e8826c2a9d2a9a5a708d3827` doběhl úspěšně. Artefakt [`wallet-sandbox-dd5aa296135b6f74e8826c2a9d2a9a5a708d3827`](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929/artifacts/17702943321) obsahuje `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Obě APK mají `applicationId` `eu.walletmap.sandbox`, `versionName` `2026.12.1`, název `Wallet Sandbox`, certifikát shodný s `https://trust.sandbox.walletmap.eu/lote-signer.pem` a hosty `*.sandbox.walletmap.eu`. Instalace na telefonu zatím neproběhla.
+
 ## Aktualizace upstreamu
 
 1. Stáhnout nový připnutý tag nebo commit upstreamu.

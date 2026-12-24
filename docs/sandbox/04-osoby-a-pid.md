@@ -21,6 +21,6 @@ Git obsahuje sanitizovaný import realmu `pid-issuer-realm`, dvě syntetické os
 
 ## Akceptace
 
-Oba účty získají na telefonu PID se svými údaji. Po deaktivaci účtu nelze získat nový PID. První operátorský PID lze použít k přihlášení do registrátoru v etapě 05. Služby etapy 04 na cíli běží. Akceptace na telefonu zatím neproběhla: APK se po publikaci LoTE znovu nesestavovalo a vydání PID na fyzickém zařízení není doložené.
+Oba účty získají na telefonu PID se svými údaji. Po deaktivaci účtu nelze získat nový PID. První operátorský PID lze použít k přihlášení do registrátoru v etapě 05. Služby etapy 04 na cíli běží. Akceptace na telefonu zatím neproběhla: APK z commitu `dd5aa29` je sestavené během [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) a vydání PID na fyzickém zařízení není doložené.
 
 [PID Issuer v0.11.3](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/tree/v0.11.3) · [Mapování údajů z Keycloaku](https://github.com/eu-digital-identity-wallet/eudi-srv-pid-issuer/blob/v0.11.3/src/main/kotlin/eu/europa/ec/eudi/pidissuer/adapter/out/attestation/pid/GetPidDataFromKeyCloak.kt) · [Keycloak ABCA](https://github.com/eu-digital-identity-wallet/keycloak-client-attestation-auth-ext)

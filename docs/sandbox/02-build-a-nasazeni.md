@@ -6,7 +6,7 @@ Monorepo umožní z připnutého zdroje zkompilovat a podepsat vlastní APK a se
 
 ## Výchozí stav
 
-Kontrola přístupů prošla. Bootstrap účty existují. Aplikační databáze a Kubernetes Secrets služeb založil `app-db-bootstrap.yaml` a navazující etapy. Charty ostatních služeb jsou v repozitáři a na cíli nasazené. Dřívější běhy `android-apk.yaml` APK sestavily. Varianta `sandbox` vkládá veřejný certifikát podepisovatele LoTE z `trust.sandbox.walletmap.eu`. Název APK, `versionName` a cílový telefon jsou v [wallet/readme.md](../../wallet/readme.md). Sestavení po této změně spouští ruční `android-apk.yaml`. Aktuální stav je v [shrnutí nasazení](nasazeni-shrnuti.md).
+Kontrola přístupů prošla. Bootstrap účty existují. Aplikační databáze a Kubernetes Secrets služeb založil `app-db-bootstrap.yaml` a navazující etapy. Charty ostatních služeb jsou v repozitáři a na cíli nasazené. Varianta `sandbox` vkládá veřejný certifikát podepisovatele LoTE z `trust.sandbox.walletmap.eu`. Název APK, `applicationId`, `versionName` a cílový telefon jsou v [wallet/readme.md](../../wallet/readme.md). Po merge PR [#75](https://github.com/l-ra/wallet-sandbox/pull/75) workflow `android-apk.yaml` [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) sestavilo sandbox debug i podepsané release z commitu `dd5aa29`. Artefakt obsahuje `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Instalace na telefonu zatím neproběhla. Aktuální stav je v [shrnutí nasazení](nasazeni-shrnuti.md).
 
 ## Práce
 

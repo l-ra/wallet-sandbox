@@ -63,16 +63,24 @@ bash -n scripts/ci-stage05.sh
 bash -n scripts/ci-stage05-verify.sh
 grep -q 'actuator/health' scripts/ci-stage05-verify.sh
 grep -q 'status UP' scripts/ci-stage05-verify.sh
+grep -q '/authentication' scripts/ci-stage05-verify.sh
+grep -q 'eudi-openid4vp://' scripts/ci-stage05-verify.sh
 
 rendered=$(helm template rp-registrar rp-registrar --namespace edw-sbx)
 grep -q 'CA_HOST' <<<"$rendered"
 grep -q 'ejbca:8443' <<<"$rendered"
 grep -q 'rp-verifier.sandbox.walletmap.eu' <<<"$rendered"
+grep -q 'imagePullPolicy: Always' <<<"$rendered"
+grep -q 'ghcr.io/l-ra/wallet-sandbox/rp-registrar:v0.2.2' <<<"$rendered"
+grep -q 'new = '"'"'"intended_use_id": "1"'"'" images/rp-registrar/Dockerfile
+grep -q 'old = '"'"'"intended_use_id": "TEST-01"'"'" images/rp-registrar/Dockerfile
+grep -q 'replace(old, new, 1)' images/rp-registrar/Dockerfile
 
 rendered=$(helm template rp-verifier rp-verifier --namespace edw-sbx)
 grep -q 'x509_san_dns' <<<"$rendered"
 grep -q 'file:///keys/verifier.jks' <<<"$rendered"
 grep -q 'VERIFIER_INTENDEDUSES_0_ID' <<<"$rendered"
+grep -q 'value: "1"' <<<"$rendered"
 grep -q 'VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE' <<<"$rendered"
 
 rendered=$(helm template ejbca ejbca --namespace edw-sbx)

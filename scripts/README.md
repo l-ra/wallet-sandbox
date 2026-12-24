@@ -43,6 +43,8 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-rollout-diagnose.sh` | Při selhání rolloutu vypíše stav Deploymentu, podů, události a ne-tajné logy. Secret ani kubeconfig nevypisuje. |
 | `ci-read-pod-logs.sh` | V Actions přečte redigované logy `pid-issuer`, `keycloak`, `wallet-provider` a `trust-validator` v `edw-sbx`. Cluster nemění a tajné hodnoty nevypisuje. |
 | `test-read-pod-logs.sh` | Lokálně ověří workflow a redakci čtení logů bez clusteru a bez výpisu tajných hodnot. |
+| `ci-trust-validator-url.py` | Po Helm upgradu Keycloak nebo PID Issueru srovná a ověří živou URL `http://trust-validator:8080/trust` a že Trust Validator přijímá `POST /trust`. Tajné hodnoty nevypisuje. |
+| `test-trust-validator-url.sh` | Lokálně ověří, že Git a `helm-install.yaml` drží Trust Validator URL s cestou `/trust`. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |
 | `test-ghcr-publish.sh` | Lokálně ověří, že publikace GHCR staví `linux/amd64` a `linux/arm64` a že charty drží připnuté verze. Image nesestavuje a cluster nemění. |
 | `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |

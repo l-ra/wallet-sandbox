@@ -39,7 +39,7 @@ for name in ("eudiw", "eudiw-abca", "pid-issuer-srv"):
     assert name in clients, name
     assert "secret" not in clients[name]
 assert clients["eudiw-abca"]["redirectUris"] == ["eu.europa.ec.euidi://authorization"]
-assert clients["eudiw-abca"]["attributes"]["trustValidator.serviceUrl"] == "http://trust-validator:8080"
+assert clients["eudiw-abca"]["attributes"]["trustValidator.serviceUrl"] == "http://trust-validator:8080/trust"
 assert clients["eudiw-abca"]["attributes"]["dpop.bound.access.tokens"] == "true"
 assert clients["pid-issuer-srv"]["redirectUris"] == ["https://pid.sandbox.walletmap.eu/*"]
 
@@ -132,6 +132,7 @@ print("Ověření metadat PID Issueru umí JSON i podepsaný JWT.")
 PY
 
 rendered=$(helm template keycloak keycloak --namespace edw-sbx)
+grep -q 'http://trust-validator:8080/trust' <<<"$rendered"
 grep -q 'pid-issuer-realm-realm.json' <<<"$rendered"
 grep -q -- '--import-realm' <<<"$rendered"
 grep -q -- '--optimized' <<<"$rendered"
@@ -151,6 +152,9 @@ grep -q 'KEYATTESTATION_CERTIFICATION' <<<"$rendered_wp"
 grep -q 'https://wallet-provider.sandbox.walletmap.eu' <<<"$rendered_wp"
 grep -q 'rollout status deployment/pid-issuer' scripts/ci-stage04.sh
 grep -q 'deployment/pid-issuer' scripts/ci-stage04.sh
+rendered_pi=$(helm template pid-issuer pid-issuer --namespace edw-sbx)
+grep -q 'ISSUER_TRUST_SERVICE_URL' <<<"$rendered_pi"
+grep -q 'http://trust-validator:8080/trust' <<<"$rendered_pi"
 
 mkdir -p "$HOME/.cache"
 work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage04.XXXXXX")

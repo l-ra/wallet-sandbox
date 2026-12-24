@@ -4,7 +4,7 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 Služba nemá veřejný Ingress.
 
-Služba zůstává interní. Veřejný Ingress se nevytváří.
+Služba zůstává interní. Veřejný Ingress se nevytváří. Kontrola důvěry je `POST /trust`. Keycloak ABCA, PID Issuer a RP Verifier proto používají `http://trust-validator:8080/trust`.
 
 Připnutá verze zůstává `v0.1.0` podle [docs/versions.md](../docs/versions.md). Oficiální image je jen `linux/amd64`, proto chart používá sandboxový rebuild `ghcr.io/l-ra/wallet-sandbox/trust-validator:v0.1.0` z téhož zdroje pro `linux/amd64` a `linux/arm64`. Tato stabilní verze načítá důvěru z Java KeyStore, ne z LoTE JWT. Truststore s Wallet Provider CA vzniká ve workflow etapy 03 jako Secret `trust-validator-truststore`. Heslo se do Gitu nezapisuje.
 

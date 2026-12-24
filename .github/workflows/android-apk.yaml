@@ -39,9 +39,27 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:assembleSandboxRelease --stacktrace
-      - name: Uložit APK s SHA zdroje
-        uses: actions/upload-artifact@v4
+      - name: Připravit APK k nahrání
+        run: |
+          mkdir -p dist/apk
+          debug=wallet/android/app/build/outputs/apk/sandbox/debug/app-sandbox-debug.apk
+          release=wallet/android/app/build/outputs/apk/sandbox/release/app-sandbox-release.apk
+          test -f "$debug"
+          cp "$debug" dist/apk/app-sandbox-debug.apk
+          if [ "${{ steps.sign.outputs.ready }}" = "true" ]; then
+            test -f "$release"
+            cp "$release" dist/apk/app-sandbox-release.apk
+          fi
+      - name: Uložit sandbox debug APK
+        uses: actions/upload-artifact@v7
         with:
-          name: wallet-sandbox-${{ github.sha }}
-          path: wallet/android/app/build/outputs/apk/**/*.apk
+          path: dist/apk/app-sandbox-debug.apk
+          archive: false
+          if-no-files-found: error
+      - name: Uložit sandbox release APK
+        if: steps.sign.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/apk/app-sandbox-release.apk
+          archive: false
           if-no-files-found: error

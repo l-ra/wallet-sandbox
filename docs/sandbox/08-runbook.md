@@ -102,6 +102,6 @@ Registrace RP: operátor `sandbox-operator` se přihlásí PID do registrátoru 
 
 Obnova certifikátů a LoTE: znovu spusťte `pki-lote.yaml`. Číslo vydání a `NextUpdate` se posunou. APK musí mít aktuální certifikát podepisovatele LoTE.
 
-APK: sestavit `android-apk.yaml`, nainstalovat na fyzický telefon, další sestavu se stejným podpisem aktualizovat přes první. Poslední úspěšné sestavení je běh [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) z commitu `dd5aa29`; artefakt obsahuje `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Instalace na telefonu zatím neproběhla.
+APK: sestavit `android-apk.yaml`, stáhnout `app-sandbox-debug.apk` nebo `app-sandbox-release.apk`, nainstalovat na fyzický telefon, další sestavu se stejným podpisem aktualizovat přes první. Poslední úspěšné sestavení před oddělenými artefakty je běh [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) z commitu `dd5aa29`; tehdejší zip obsahoval `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Instalace na telefonu zatím neproběhla.
 
 Do záznamů patří ID relace, verze APK a verze služeb. Hodnoty PID, hesla ani obsah Secretů se nezapisují.

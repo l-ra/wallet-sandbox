@@ -1,6 +1,6 @@
 # Shrnutí skutečného nasazení sandboxu
 
-Tento zápis popisuje skutečný stav sandboxu k 24. 12. 2026 po merge PR [#75](https://github.com/l-ra/wallet-sandbox/pull/75) na `main` `dd5aa29` a po úspěšném sestavení Android APK. Veřejná rozhraní se ověřila přímými HTTPS requesty na hostname `*.sandbox.walletmap.eu`. Na adresu Ingress se nečekalo. Cluster se při této aktualizaci dokumentace neměnil. Tajné hodnoty se nevypisují.
+Tento zápis popisuje skutečný stav sandboxu k 24. 12. 2026 po merge PR [#77](https://github.com/l-ra/wallet-sandbox/pull/77) na `main` `86b3be6`, publikaci image registrátoru a opakovaném `stage-05.yaml`. Veřejná rozhraní se ověřila přímými HTTPS requesty na hostname `*.sandbox.walletmap.eu`. Na adresu Ingress se nečekalo. Cluster se při této aktualizaci dokumentace znovu neměnil. Tajné hodnoty se nevypisují.
 
 Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze jsou v [docs/versions.md](../versions.md). Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE.
 
@@ -17,7 +17,7 @@ Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy dob�
 | Wallet Provider | `v0.2.2` | `https://wallet-provider.sandbox.walletmap.eu` | `/` vrací 302 na `/swagger`, `/swagger` vrátilo 200 | Inicializace peněženky z APK na telefonu |
 | Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Host odpovídá přes HTTPS. `/` vrací 404. `/token_status_list` a `/identifier_list` bez existujícího seznamu vracejí 404 | Zápis stavu po vydání dokladu |
 | LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Instalace APK s vloženým sandboxovým podepisovatelem LoTE na telefonu |
-| Registrátor RP | `v0.2.2` po P12 a opakovaném `stage-05.yaml` | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 500 | Publikace image s intended use `1`, přihlášení PID, registrace PID Issueru a EUDIPLO |
+| Registrátor RP | `v0.2.2`, intended use `1` po publikaci image a `stage-05.yaml` [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634) | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 200 s výzvou `eudi-openid4vp://` | Přihlášení PID, registrace PID Issueru a EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
 
 ## Interní služby
@@ -37,7 +37,7 @@ Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workf
 
 Přihlášení do registrátoru vyžaduje mdoc PID z peněženky. Jiná autentizace registrátor `v0.2.2` nemá. Keycloak heslo `sandbox-operator` k registrátoru nestačí.
 
-Sandboxový intended use je `1`. Chart verifieru, bootstrap WRPRC i živý `POST /ui/presentations` tuto hodnotu používají; `TEST-01` verifier odmítne jako `UnknownIntendedUseId`. Git image registrátoru při sestavení nastaví `intended_use_id` na `1`. Živý `GET https://rp-registry.sandbox.walletmap.eu/authentication` zatím vrací 500, protože nasazený registrátor ještě žádá `TEST-01`.
+Sandboxový intended use je `1`. Chart verifieru, bootstrap WRPRC i živý `POST /ui/presentations` tuto hodnotu používají. Image registrátoru při sestavení nastaví `intended_use_id` na `1`. Živý `GET https://rp-registry.sandbox.walletmap.eu/authentication` vrací 200 a výzvu peněženky `eudi-openid4vp://`.
 
 `GET /wrp` vrací podepsaný prázdný seznam. `GET /wrp/urn:wallet-sandbox:pid-issuer` hlásí, že Wallet Relying Party neexistuje.
 
@@ -53,7 +53,7 @@ Klientský P12 z EJBCA je přihlášení registrátoru k EJBCA REST. Operátora 
 | 02 | Charty, aplikační databáze a APK buildy existují. Workflow [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) sestavilo sandbox APK z `dd5aa29` po vložení sandboxového podepisovatele LoTE. Instalace na telefonu neproběhla |
 | 03 | PKI a podepsané LoTE jsou publikované |
 | 04 | Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator běží. Akceptace PID na telefonu neproběhla |
-| 05 | Služby etapy 05 včetně registrátoru běží. Operátorské přihlášení a registrace RP zůstávají nedokončené |
+| 05 | Služby etapy 05 včetně registrátoru běží. `GET /authentication` vrací výzvu peněženky. Operátorské přihlášení a registrace RP zůstávají nedokončené |
 | 06 | Workflow doběhlo a přeskočilo import klíče, protože chybí `eudiplo-rp-registration` |
 | 07 | EUDIPLO 11.3.0, `eaa-provider` a konfigurace `sandbox-membership` jsou na cíli. SD-JWT, issuance a prezentace EAA se přeskočily |
 | 08 | Runbook existuje. Zkouška obnovy [51345005460](https://github.com/l-ra/wallet-sandbox/actions/runs/51345005460) doběhla. Předávací test na telefonu neproběhl |
@@ -67,6 +67,8 @@ Podmínka dokončení jádra z [plánu](../plan.md) zatím splněná není: chyb
 
 - Android APK: [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929)
 - P12 registrátoru: [51410467311](https://github.com/l-ra/wallet-sandbox/actions/runs/51410467311)
+- Publikace image registrátoru: [51537967712](https://github.com/l-ra/wallet-sandbox/actions/runs/51537967712)
+- Etapa 05 po srovnání intended use: [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634)
 - Etapa 05 po P12: [51411356313](https://github.com/l-ra/wallet-sandbox/actions/runs/51411356313)
 - Etapa 04: [51318937687](https://github.com/l-ra/wallet-sandbox/actions/runs/51318937687)
 - PKI a LoTE: [51300842326](https://github.com/l-ra/wallet-sandbox/actions/runs/51300842326)

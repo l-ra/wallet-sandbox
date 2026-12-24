@@ -44,6 +44,8 @@ for needle in (
     "http://trust-validator:8080/trust",
     "trustValidator.serviceUrl",
     "ISSUER_TRUST_SERVICE_URL",
+    "ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE",
+    "PT0S",
     "POST /trust",
     "port-forward",
     "WalletProviderAttestation",

@@ -15,3 +15,4 @@ Z main 4c2f85c etapa 04 PID Issuer zůstal Ready a ověření metadat issueru pr
 PID Issuer dál běží na bootstrap WRPAC a bootstrap WRPRC. Veřejná metadata vrátila 200 a issuer_info se sub urn:wallet-sandbox:pid-issuer. Registrátor subjekt nevede, GET /wrp je prázdný. Tajné hodnoty se nevypsaly.
 Git připraví listový řetězec aliasů access-certificate a issuance a při dalším běhu etapy 04 znovu založí pid-issuer-keys, pokud keystore ještě nese vydávající CA. Cíl se v této revizi ještě neměnil. Tajné hodnoty se nevypsaly.
 Git nastaví ISSUER_TRUST_SERVICE_URL na http://trust-validator:8080/trust. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.
+Git nastaví ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE na PT0S, aby PID Issuer v0.11.3 nezapisoval nbf do SD-JWT PID. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.

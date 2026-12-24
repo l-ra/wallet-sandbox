@@ -64,6 +64,9 @@ spec:
               value: issuance
             - name: ISSUER_PID_SD_JWT_VC_SIGNING_KEY_ALIAS
               value: issuance
+            # v0.11.3 bere jen kladnou dobu. PT0S proto nbf do SD-JWT nezapíše.
+            - name: ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE
+              value: PT0S
             - name: ISSUER_MDL_SIGNING_KEY_ALIAS
               value: issuance
             - name: ISSUER_LEARNINGCREDENTIAL_SIGNING_KEY_ALIAS

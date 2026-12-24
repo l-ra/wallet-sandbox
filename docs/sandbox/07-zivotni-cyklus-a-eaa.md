@@ -12,7 +12,7 @@ Git obsahuje DCQL pro SD-JWT PID, popis životního cyklu, šablony vydání tes
 
 ## Práce
 
-- Realm už obsahuje scope `eu.europa.ec.eudi.pid_vc_sd_jwt`. PID Issuer `v0.11.3` má zapnuté `issuer.pid.sd_jwt_vc` a `vct` `urn:eudi:pid:1`. Konfigurace `sdjwt-pid-name` žádá jen `given_name` a `family_name`. Důvěra jde přes `PIDProviders.jwt`.
+- Realm už obsahuje scope `eu.europa.ec.eudi.pid_vc_sd_jwt`. PID Issuer `v0.11.3` má zapnuté `issuer.pid.sd_jwt_vc` a `vct` `urn:eudi:pid:1`. Chart nastavuje `ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE=PT0S`, protože výchozí `PT20S` zapíše `nbf` a Wallet Core doklad při okamžitém ověření odmítne. Konfigurace `sdjwt-pid-name` žádá jen `given_name` a `family_name`. Důvěra jde přes `PIDProviders.jwt`.
 - Životní cyklus je v [07-zivotni-cyklus.md](07-zivotni-cyklus.md): změna údajů a nové vydání, expirace, revokace, deaktivace účtu a místní reset peněženky jsou oddělené. Pokud připnutý PID Issuer neumí revokovat jeden doklad přes veřejné API, akceptace doloží expiraci a deaktivaci a mezeru zapíše.
 - EUDIPLO vydává testovací EAA `urn:wallet-sandbox:eaa:membership:1`. Podpis jde přes external CA chain `eudiplo-attestation` z Pub-EAA CA v `sandbox-pki`, která už je v `PubEAAProviders.jwt`. Atestaci peněženky ověřuje `WalletProviders.jwt`. Podepsaná metadata používají přístupový klíč `eudiplo-access`.
 - Interní provider `eaa-provider` z ověřeného PID zkopíruje jméno a příjmení. EUDIPLO ho volá na `http://eaa-provider:8080/claims`. Chart EUDIPLO proto nastavuje `OUTBOUND_URL_ALLOW_HTTP` a `OUTBOUND_URL_ALLOW_PRIVATE_NETWORK`. Provider nemá Ingress a hodnoty PID neloguje.

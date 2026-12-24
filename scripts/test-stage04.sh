@@ -170,6 +170,8 @@ grep -q 'deployment/pid-issuer' scripts/ci-stage04.sh
 rendered_pi=$(helm template pid-issuer pid-issuer --namespace edw-sbx)
 grep -q 'ISSUER_TRUST_SERVICE_URL' <<<"$rendered_pi"
 grep -q 'http://trust-validator:8080/trust' <<<"$rendered_pi"
+grep -q 'ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE' <<<"$rendered_pi"
+grep -q 'PT0S' <<<"$rendered_pi"
 
 mkdir -p "$HOME/.cache"
 work=$(mktemp -d "$HOME/.cache/wallet-sandbox-stage04.XXXXXX")

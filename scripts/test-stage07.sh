@@ -62,6 +62,8 @@ grep -q 'https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox' \
   wallet/android/core-logic/src/sandbox/java/eu/europa/ec/corelogic/config/WalletCoreConfigImpl.kt
 grep -q 'eu.europa.ec.eudi.pid_vc_sd_jwt' keycloak/realms/pid-issuer-realm-realm.json
 grep -q 'ISSUER_PID_SD_JWT_VC_SIGNING_KEY_ALIAS' pid-issuer/templates/deployment.yaml
+grep -q 'ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE' pid-issuer/templates/deployment.yaml
+grep -q 'value: PT0S' pid-issuer/templates/deployment.yaml
 
 python3 scripts/test-eaa-provider.py
 bash scripts/helm-lint.sh eaa-provider eaa-provider edw-sbx

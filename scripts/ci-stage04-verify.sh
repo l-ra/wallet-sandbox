@@ -74,4 +74,50 @@ else:
 assert data.get("credential_issuer") == "https://pid.sandbox.walletmap.eu"
 '
 printf 'Metadata PID Issueru uvádějí sandboxové issuer ID.\n'
+
+metadata_jwt=$(curl --silent --show-error --max-time 30 -H 'Accept: application/jwt' "https://pid.sandbox.walletmap.eu/.well-known/openid-credential-issuer")
+wrpac_jwt=$(curl --silent --show-error --max-time 30 "https://trust.sandbox.walletmap.eu/WRPACProviders.jwt")
+python3 -c '
+import base64, json, subprocess, sys, tempfile
+from pathlib import Path
+
+def b64url(part: str) -> bytes:
+    part += "=" * (-len(part) % 4)
+    return base64.urlsafe_b64decode(part)
+
+def pem_from_b64(value: str) -> str:
+    der = base64.b64decode(value)
+    body = base64.b64encode(der).decode("ascii")
+    lines = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+    return f"-----BEGIN CERTIFICATE-----\n{lines}\n-----END CERTIFICATE-----\n"
+
+metadata_jwt = sys.argv[1].strip()
+wrpac_jwt = sys.argv[2].strip()
+header = json.loads(b64url(metadata_jwt.split(".")[0]))
+x5c = header.get("x5c") or []
+assert len(x5c) == 1, f"metadata x5c length {len(x5c)}"
+lote = json.loads(b64url(wrpac_jwt.split(".")[1]))["LoTE"]
+ca_b64 = None
+for entity in lote.get("TrustedEntitiesList") or []:
+    for service in entity.get("TrustedEntityServices") or []:
+        info = service.get("ServiceInformation") or {}
+        if info.get("ServiceTypeIdentifier") == "http://uri.etsi.org/19602/SvcType/WRPAC/Issuance":
+            certs = ((info.get("ServiceDigitalIdentity") or {}).get("X509Certificates") or [])
+            if certs:
+                ca_b64 = certs[0]["val"]
+                break
+assert ca_b64, "WRPAC Issuance CA missing"
+with tempfile.TemporaryDirectory() as tmp:
+    leaf = Path(tmp) / "leaf.pem"
+    ca = Path(tmp) / "ca.pem"
+    leaf.write_text(pem_from_b64(x5c[0]))
+    ca.write_text(pem_from_b64(ca_b64))
+    verified = subprocess.run(
+        ["openssl", "verify", "-partial_chain", "-CAfile", str(ca), str(leaf)],
+        capture_output=True,
+        text=True,
+    )
+    assert verified.returncode == 0, "leaf does not validate against WRPAC CA"
+print("Podepsaná metadata PID Issueru mají x5c délky 1 a list ověřuje WRPAC CA.")
+' "$metadata_jwt" "$wrpac_jwt"
 printf 'Veřejné HTTPS etapy 04 je ověřené.\n'

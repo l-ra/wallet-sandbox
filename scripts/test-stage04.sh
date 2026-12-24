@@ -110,12 +110,15 @@ python3 -m py_compile scripts/ci-stage04.py
 grep -q 'pid-issuer-keystore' scripts/ci-stage04.py
 grep -q 'wallet-provider-keystore' scripts/ci-stage04.py
 grep -q 'Heslo keystore v clusteru chybí' scripts/ci-stage04.py
+grep -q 'jen s listovým certifikátem' scripts/ci-stage04.py
+grep -q 'pid_signing_aliases_leaf_only' scripts/ci-stage04.py
 grep -q 'ISSUER_WRPRC' scripts/ci-stage04.py
 grep -q 'rc-wrp+jwt' scripts/ci-stage04.py
 grep -q 'rollout restart deployment/pid-issuer' scripts/ci-stage04.sh
 grep -q 'keyAgreement' scripts/ci-stage04.py
 grep -q 'KeyUsage keyAgreement' scripts/ci-stage04.py
 grep -q 'Accept: application/json' scripts/ci-stage04-verify.sh
+grep -q 'x5c délky 1' scripts/ci-stage04-verify.sh
 bash -n scripts/ci-stage04-verify.sh
 python3 - <<'PY'
 import base64, json
@@ -206,17 +209,38 @@ with tempfile.NamedTemporaryFile() as sigfile, tempfile.NamedTemporaryFile() as 
 print("Bootstrap WRPRC má typ rc-wrp+jwt a platný podpis. Hodnota se nevypisuje.")
 PY
 pass=$(openssl rand -hex 16)
-openssl pkcs12 -export \
-  -inkey "$work/pki/private/pid-issuer.key" \
-  -in "$work/pki/public/pid-issuer.crt" \
-  -certfile "$work/pki/public/pid-ca.crt" \
-  -name issuance \
-  -out "$work/issuance.p12" \
-  -passout "pass:$pass" >/dev/null
-keytool -importkeystore \
-  -srckeystore "$work/issuance.p12" -srcstoretype PKCS12 -srcstorepass "$pass" \
-  -destkeystore "$work/issuer-keys.jks" -deststoretype JKS -deststorepass "$pass" \
-  -alias issuance -noprompt >/dev/null 2>&1
+python3 - "$work/pki" "$work" "$pass" <<'PY'
+import importlib.util
+import sys
+from pathlib import Path
+
+pki = Path(sys.argv[1])
+work = Path(sys.argv[2])
+password = sys.argv[3]
+spec = importlib.util.spec_from_file_location("ci_stage04", "scripts/ci-stage04.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+jks = work / "issuer-keys.jks"
+mod.import_alias(
+    jks,
+    password,
+    "issuance",
+    pki / "private" / "pid-issuer.key",
+    pki / "public" / "pid-issuer.crt",
+    work,
+)
+mod.import_alias(
+    jks,
+    password,
+    "access-certificate",
+    pki / "private" / "pid-access.key",
+    pki / "public" / "pid-access.crt",
+    work,
+)
+assert mod.alias_certificate_count(jks, password, "issuance") == 1
+assert mod.alias_certificate_count(jks, password, "access-certificate") == 1
+print("Alias issuance a access-certificate mají jen listový certifikát. Heslo se nevypisuje.")
+PY
 keytool -list -keystore "$work/issuer-keys.jks" -storepass "$pass" >/dev/null 2>&1
 keytool -genkeypair -alias request-encryption -keyalg EC -groupname secp256r1 \
   -keystore "$work/issuer-keys.jks" -storetype JKS -storepass "$pass" -keypass "$pass" \

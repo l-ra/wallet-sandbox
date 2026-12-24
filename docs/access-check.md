@@ -26,6 +26,10 @@ Když se bootstrapový účet v podu nepřihlásí, kontrola vypíše řádek `F
 
 Kontrola nezakládá namespace `edw-sbx`, kontrolní Secret ani klientské pody. Helm release se neinstaluje.
 
+## Čtení logů podů
+
+Workflow `.github/workflows/pod-logs.yaml` se spouští jen ručně. Z GitHub secretu `KUBECONFIG` nainstaluje kubectl a v namespace `edw-sbx` přečte logy Deploymentů `pid-issuer`, `keycloak`, `wallet-provider` a `trust-validator`. Volitelné vstupy `since_time` a `until_time` omezí okno v UTC. Skript `scripts/ci-read-pod-logs.sh` služby nenasazuje, nerestartuje a nevypisuje tokeny, hesla, klíče ani JWT. Bez `KUBECONFIG` se cluster nemění. Agent workflow spouští jen na výslovný pokyn.
+
 ## Spuštění
 
 Ručně: workflow `Access check` (`workflow_dispatch`) z připnuté revize. Na pull requestu běží stejná kontrola, ale nesoulad MariaDB grantu jen vypíše. Po merge do `main` kontrola běží znovu a nesoulad grantu ji ukončí, dokud se grant znovu neaplikuje. Agent workflow spouští jen na výslovný pokyn; i pak jde o Actions.

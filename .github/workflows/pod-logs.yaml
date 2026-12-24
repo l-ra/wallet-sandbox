@@ -1,0 +1,54 @@
+name: Pod logs
+
+on:
+  workflow_dispatch:
+    inputs:
+      since_time:
+        description: Začátek okna UTC ve tvaru YYYY-MM-DDTHH:MM:SSZ. Prázdné čte poslední řádky.
+        required: false
+        default: ""
+      until_time:
+        description: Konec okna UTC ve tvaru YYYY-MM-DDTHH:MM:SSZ. Prázdné nefiltruje konec.
+        required: false
+        default: ""
+      tail_lines:
+        description: Počet posledních řádků, když since_time chybí, a u předchozího kontejneru.
+        required: false
+        default: "400"
+
+permissions:
+  contents: read
+
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lokální kontrola čtení logů
+        run: bash scripts/test-read-pod-logs.sh
+
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+
+      - name: Přečíst redigované logy
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          NAMESPACE: edw-sbx
+          DEPLOYMENTS: pid-issuer keycloak wallet-provider trust-validator
+          SINCE_TIME: ${{ inputs.since_time }}
+          UNTIL_TIME: ${{ inputs.until_time }}
+          TAIL_LINES: ${{ inputs.tail_lines }}
+        run: bash scripts/ci-read-pod-logs.sh
+
+      - name: Bez KUBECONFIG se cluster nemění
+        if: steps.kube.outputs.ready != 'true'
+        run: printf 'Čtení logů přeskočeno, protože GitHub secret KUBECONFIG není nastavený.\n'

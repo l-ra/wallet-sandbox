@@ -39,6 +39,8 @@ internal fun Project.configureKotlinAndroid(
     commonExtension.apply {
         compileSdk = 37
         compileSdkMinor = 1
+        // AGP 9.5 default. CI installs this NDK so strip*DebugSymbols can run llvm-strip.
+        ndkVersion = "28.2.13676358"
 
         defaultConfig.minSdk = 29
 

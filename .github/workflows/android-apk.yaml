@@ -20,8 +20,13 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
-      - name: Platforma a build-tools
-        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+      - name: Platforma, build-tools a NDK
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "ndk;28.2.13676358"
+      - name: Ověřit NDK llvm-strip
+        run: |
+          strip="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          test -x "$strip"
+          "$strip" --version
       - name: Sestavit sandbox debug APK
         working-directory: wallet/android
         run: ./gradlew :app:assembleSandboxDebug --stacktrace
@@ -50,6 +55,8 @@ jobs:
             test -f "$release"
             cp "$release" dist/apk/app-sandbox-release.apk
           fi
+      - name: Ověřit strip a ABI
+        run: bash scripts/ci-check-apk-strip.sh dist/apk
       - name: Uložit sandbox debug APK
         uses: actions/upload-artifact@v7
         with:

@@ -17,8 +17,8 @@ Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy dob�
 | Wallet Provider | `v0.2.2` | `https://wallet-provider.sandbox.walletmap.eu` | `/` vrací 302 na `/swagger`, `/swagger` vrátilo 200 | Inicializace peněženky z APK na telefonu |
 | Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Host odpovídá přes HTTPS. `/` vrací 404. `/token_status_list` a `/identifier_list` bez existujícího seznamu vracejí 404 | Zápis stavu po vydání dokladu |
 | LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Instalace APK s vloženým sandboxovým podepisovatelem LoTE na telefonu |
-| Registrátor RP | `v0.2.2` po P12 a opakovaném `stage-05.yaml` | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 500 | Přihlášení PID, registrace PID Issueru a EUDIPLO |
-| Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | Srovnání `intended_use_id` s registrátorem |
+| Registrátor RP | `v0.2.2` po P12 a opakovaném `stage-05.yaml` | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 500 | Publikace image s intended use `1`, přihlášení PID, registrace PID Issueru a EUDIPLO |
+| Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
 
 ## Interní služby
 
@@ -37,7 +37,7 @@ Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workf
 
 Přihlášení do registrátoru vyžaduje mdoc PID z peněženky. Jiná autentizace registrátor `v0.2.2` nemá. Keycloak heslo `sandbox-operator` k registrátoru nestačí.
 
-`GET https://rp-registry.sandbox.walletmap.eu/authentication` vrací 500, protože registrátor žádá verifier o `intended_use_id` `TEST-01` a sandboxový verifier zná jen intended use `1`.
+Sandboxový intended use je `1`. Chart verifieru, bootstrap WRPRC i živý `POST /ui/presentations` tuto hodnotu používají; `TEST-01` verifier odmítne jako `UnknownIntendedUseId`. Git image registrátoru při sestavení nastaví `intended_use_id` na `1`. Živý `GET https://rp-registry.sandbox.walletmap.eu/authentication` zatím vrací 500, protože nasazený registrátor ještě žádá `TEST-01`.
 
 `GET /wrp` vrací podepsaný prázdný seznam. `GET /wrp/urn:wallet-sandbox:pid-issuer` hlásí, že Wallet Relying Party neexistuje.
 

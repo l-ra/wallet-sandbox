@@ -8,3 +8,4 @@ Z main 67a4e18 etapa 05 schéma registrátoru znovu použila. Registrátor se ne
 Připravené ruční workflow ejbca-registrar-p12.yaml zapíše Secrets rp-registrar-ejbca a rp-registrar-env. Registrátor se tímto workflow nenasazuje. Workflow se v této revizi nespouštělo a cíl se neměnil. Tajné hodnoty se nevypsaly.
 Z main 26dccfb workflow ejbca-registrar-p12.yaml v běhu 51410467311 zapsalo Secrets rp-registrar-ejbca a rp-registrar-env. Registrátor se tímto během nenasadil. Tajné hodnoty se nevypsaly.
 Z main 26dccfb etapa 05 v běhu 51411356313 registrátor nasadila. Veřejné HTTPS rp-registry.sandbox.walletmap.eu vrátilo 200. GET /wrp je prázdný seznam. GET /authentication vrátilo 500 kvůli intended_use_id TEST-01. Přihlášení vyžaduje PID z peněženky. Tajné hodnoty se nevypsaly.
+Git srovnal intended_use_id registrátoru na 1 podle verifieru a bootstrap WRPRC. Image se v této revizi ještě nepublikoval a cíl se neměnil. Tajné hodnoty se nevypsaly.

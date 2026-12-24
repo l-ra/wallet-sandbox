@@ -40,6 +40,10 @@ class TestDeepLinkAction {
             DeepLinkType.parse(BuildConfig.CREDENTIAL_OFFER_HAIP_SCHEME)
         )
         assertEquals(
+            DeepLinkType.CREDENTIAL_OFFER,
+            DeepLinkType.parse(BuildConfig.CREDENTIAL_OFFER_EAA_SCHEME)
+        )
+        assertEquals(
             DeepLinkType.ISSUANCE,
             DeepLinkType.parse(
                 BuildConfig.ISSUE_AUTHORIZATION_SCHEME,

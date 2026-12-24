@@ -40,6 +40,7 @@ class TestExternalLinkHelper {
             "eudi-rqes://sign?request_uri=https%3A%2F%2Fattacker.example",
             "openid-credential-offer://?credential_offer_uri=https%3A%2F%2Fattacker.example",
             "haip-vci://?credential_offer_uri=https%3A%2F%2Fattacker.example",
+            "eu-eaa-offer://?credential_offer_uri=https%3A%2F%2Fattacker.example",
             "openid4vp://?request_uri=https%3A%2F%2Fattacker.example",
             "eudi-wallet://dashboard",
             "rqes://oauth/callback?code=forged",

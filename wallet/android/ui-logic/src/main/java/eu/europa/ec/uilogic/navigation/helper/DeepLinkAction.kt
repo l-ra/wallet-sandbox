@@ -43,7 +43,8 @@ enum class DeepLinkType(
     CREDENTIAL_OFFER(
         schemas = listOf(
             BuildConfig.CREDENTIAL_OFFER_SCHEME,
-            BuildConfig.CREDENTIAL_OFFER_HAIP_SCHEME
+            BuildConfig.CREDENTIAL_OFFER_HAIP_SCHEME,
+            BuildConfig.CREDENTIAL_OFFER_EAA_SCHEME
         )
     ),
     ISSUANCE(

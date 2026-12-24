@@ -58,6 +58,9 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             val credentialOfferHaipScheme = "haip-vci"
             val credentialOfferHaipHost = "*"
 
+            val credentialOfferEaaScheme = "eu-eaa-offer"
+            val credentialOfferEaaHost = "*"
+
             val openId4VciAuthorizationScheme = "eu.europa.ec.euidi"
             val openId4VciAuthorizationHost = "authorization"
 
@@ -91,6 +94,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                     addConfigField("HAIP_OPENID4VP_SCHEME", haipOpenId4VpScheme)
                     addConfigField("CREDENTIAL_OFFER_SCHEME", credentialOfferScheme)
                     addConfigField("CREDENTIAL_OFFER_HAIP_SCHEME", credentialOfferHaipScheme)
+                    addConfigField("CREDENTIAL_OFFER_EAA_SCHEME", credentialOfferEaaScheme)
                     addConfigField("ISSUE_AUTHORIZATION_SCHEME", openId4VciAuthorizationScheme)
                     addConfigField("ISSUE_AUTHORIZATION_HOST", openId4VciAuthorizationHost)
                     addConfigField(
@@ -119,6 +123,8 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                     manifestPlaceholders["credentialOfferScheme"] = credentialOfferScheme
                     manifestPlaceholders["credentialOfferHaipHost"] = credentialOfferHaipHost
                     manifestPlaceholders["credentialOfferHaipScheme"] = credentialOfferHaipScheme
+                    manifestPlaceholders["credentialOfferEaaHost"] = credentialOfferEaaHost
+                    manifestPlaceholders["credentialOfferEaaScheme"] = credentialOfferEaaScheme
 
                     // Manifest placeholders used for OpenId4VCI Authorization
                     manifestPlaceholders["openId4VciAuthorizationScheme"] =

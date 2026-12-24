@@ -1691,7 +1691,7 @@ Current schemes include:
 | --- | --- |
 | Internal wallet navigation | None. Screens are reached by route inside the app: no internal scheme is declared or exported, and no navigation-graph destination registers a deep link |
 | OpenID4VP | `openid4vp`, `eudi-openid4vp`, `mdoc-openid4vp`, `haip-vp` |
-| Credential offers | `openid-credential-offer`, `haip-vci` |
+| Credential offers | `openid-credential-offer`, `haip-vci`, `eu-eaa-offer` |
 | OpenID4VCI authorization redirect | `eu.europa.ec.euidi://authorization` |
 | RQES OAuth redirect | `rqes://oauth/callback` |
 | RQES document retrieval | `eudi-rqes` |

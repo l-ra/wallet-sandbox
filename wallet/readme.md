@@ -35,7 +35,7 @@ Veřejné endpointy živého sandboxu pod `*.sandbox.walletmap.eu`:
 - Keycloak: `https://idp.sandbox.walletmap.eu`
 - Referenční demo endpointy `*.eudiw.dev` ve variantě `sandbox` nejsou.
 
-Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE. Návratová URI zůstávají schémata z upstream BuildConfig.
+Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE. Návratová URI zůstávají schémata z upstream BuildConfig. Credential offer navíc přijímá `eu-eaa-offer`, protože PID Issuer sandboxu vydává nabídky s tímto schématem. Stávající `openid-credential-offer` a `haip-vci` zůstávají.
 
 ## Podpis
 

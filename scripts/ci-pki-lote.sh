@@ -70,6 +70,7 @@ for src, dest in (
     if source.exists() and not target.exists():
         target.write_bytes(source.read_bytes())
 PY
+  python3 scripts/ci-wallet-status.py prepare-pki
 else
   printf 'Secret %s/%s zatím není; PKI se vygeneruje v pracovním adresáři runneru.\n' "$namespace" "$secret"
   PKI_DIR="$pki_dir" bash scripts/pki-generate.sh >/dev/null
@@ -142,21 +143,10 @@ kubectl -n "$namespace" create configmap lote-publication \
   --from-literal=sequence="$sequence" --dry-run=client -o yaml |
   kubectl apply -f -
 
-truststore_secret=trust-validator-truststore
-if [[ -z $(kubectl -n "$namespace" get secret "$truststore_secret" --ignore-not-found -o name) ]]; then
-  pass=$(openssl rand -hex 16)
-  keytool -importcert -noprompt -alias wallet-ca \
-    -file "$pki_dir/public/wallet-ca.crt" \
-    -keystore "$work/truststore.jks" -storetype JKS -storepass "$pass" >/dev/null
-  kubectl -n "$namespace" create secret generic "$truststore_secret" \
-    --from-file=truststore.jks="$work/truststore.jks" \
-    --from-literal=password="$pass"
-  printf 'Truststore Trust Validatoru je v Secretu %s. Heslo se nevypisuje.\n' "$truststore_secret"
-else
-  printf 'Secret %s už existuje; truststore se nemění.\n' "$truststore_secret"
-fi
+python3 scripts/ci-wallet-status.py prepare-truststore
 
 helm upgrade --install trust-validator trust-validator --namespace "$namespace"
+kubectl -n "$namespace" rollout restart deployment/trust-validator
 if ! kubectl -n "$namespace" rollout status deployment/trust-validator --timeout=5m; then
   bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/trust-validator || true
   fail 'Rollout Trust Validatoru selhal. Stav a ne-tajné logy jsou výše.'

@@ -42,12 +42,24 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         uses: azure/setup-kubectl@v4
 
-      - name: Java pro keystore Wallet Provideru
-        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
+      - name: Java pro keystore a truststore
+        if: steps.kube.outputs.ready == 'true' && (inputs.chart == 'wallet-provider' || inputs.chart == 'trust-validator' || inputs.chart == 'status-list')
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Vydat Wallet Status list a nainstalovat podpis Status Listu
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'status-list'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-wallet-status.py prepare-status-list
+
+      - name: Doplnit Wallet Status CA do truststore Trust Validatoru
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'trust-validator'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-wallet-status.py prepare-truststore
 
       - name: Obnovit listový keystore Wallet Provideru
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
@@ -167,11 +179,37 @@ jobs:
           NAMESPACE: ${{ inputs.namespace }}
         run: python3 scripts/ci-wallet-provider-leaf.py
 
-      - name: Počkat na rollout Trust Validator
+      - name: Ověřit zemi stavových seznamů Wallet Provideru
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'wallet-provider'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-wallet-status.py verify-wallet-country
+
+      - name: Restartovat a počkat na Status List
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'status-list'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" rollout restart deployment/status-list
+          if ! kubectl -n "$NAMESPACE" rollout status deployment/status-list --timeout=5m; then
+            bash scripts/ci-rollout-diagnose.sh "$NAMESPACE" deployment/status-list || true
+            exit 1
+          fi
+
+      - name: Ověřit podpis živého stavového JWT
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'status-list'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-wallet-status.py verify-status
+
+      - name: Restartovat a počkat na Trust Validator
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'trust-validator'
         env:
           NAMESPACE: ${{ inputs.namespace }}
         run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" rollout restart deployment/trust-validator
           if ! kubectl -n "$NAMESPACE" rollout status deployment/trust-validator --timeout=5m; then
             bash scripts/ci-rollout-diagnose.sh "$NAMESPACE" deployment/trust-validator || true
             exit 1
@@ -182,6 +220,12 @@ jobs:
         env:
           NAMESPACE: ${{ inputs.namespace }}
         run: python3 scripts/ci-trust-validator-url.py trust-validator
+
+      - name: Ověřit důvěru Wallet Status pro WalletOrKeyStorageStatus
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'trust-validator'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-wallet-status.py verify-trust
 
       - name: Počkat na rollout a ověřit EUDIPLO
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo'

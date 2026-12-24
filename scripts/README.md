@@ -12,7 +12,7 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `local-apk-signing-secrets.py` | Na stroji uživatele vygeneruje podpis APK do `~/.config/wallet-sandbox/apk-signing/` a předá hodnoty do GitHub secrets přes `gh`; hodnoty nevypisuje. Agent skript nespouští. |
 | `test-local-apk-signing-secrets.py` | Testuje lokální podpis s náhradami `keytool` a `gh`, bez GitHubu a bez výpisu tajných hodnot. |
 | `pki-generate.sh` | Vygeneruje nebo znovu použije sandboxovou PKI v `$HOME/.local/share/wallet-sandbox/pki`; privátní klíče nevypisuje. |
-| `test-pki-lote.sh` | Lokálně ověří PKI, podpisy LoTE a truststore bez clusteru a bez výpisu tajných hodnot. |
+| `test-pki-lote.sh` | Lokálně ověří PKI včetně Wallet Status listu, podpisy LoTE a truststore bez clusteru a bez výpisu tajných hodnot. |
 | `test-stage04.sh` | Lokálně ověří sanitizovaný realm, syntetické osoby, SQL a charty etapy 04 bez clusteru a bez výpisu tajných hodnot. |
 | `ci-stage04.sh` | V Actions nasadí služby etapy 04; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. |
 | `ci-stage04.py` | V Actions připraví Secrets, schéma a syntetické osoby etapy 04; tajné hodnoty nevypisuje. Příkaz `rebuild-wallet-keystore` založí alias `wallet-provider` znovu jen s listovým certifikátem, pokud keystore ještě nese vydávající CA. |
@@ -39,7 +39,9 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `test-stage08.sh` | Lokálně ověří runbook, bootstrap restore názvů a chart EUDIPLO bez veřejného Ingress. |
 | `ci-stage08.sh` | V Actions zálohuje `edw-sbx` a obnoví data do `edw-sbx-restore`; cluster mění jen s kubeconfigem. |
 | `ci-stage08.py` | V Actions zálohuje a obnoví databáze, Opaque Secrets a svazky; tajné hodnoty nevypisuje. |
-| `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, publikuje LoTE na trust PVC a připraví truststore; cluster mění jen s kubeconfigem. Při selhání rolloutu Trust Validatoru vypíše stav podů a ne-tajné logy. |
+| `ci-pki-lote.sh` | V Actions založí nebo znovu použije Secret `sandbox-pki`, doplní chybějící Wallet Status list, publikuje LoTE na trust PVC a připraví truststore s Wallet Provider CA i Wallet Status CA; cluster mění jen s kubeconfigem. Při selhání rolloutu Trust Validatoru vypíše stav podů a ne-tajné logy. |
+| `ci-wallet-status.py` | V Actions vydá Wallet Status list, nainstaluje podpis Status Listu pro `CZ` a `WS`, doplní Wallet Status CA do truststore a ověří živý stavový JWT i důvěru `WalletOrKeyStorageStatus`. Tajné hodnoty nevypisuje. |
+| `test-wallet-status.sh` | Lokálně ověří Wallet Status list, oddělený podpis `CZ`/`WS` a workflow bez clusteru a bez výpisu tajných hodnot. |
 | `ci-pki-verify.sh` | Po publikaci ověří veřejné LoTE přímými HTTPS requesty; podpis kontroluje proti veřejnému klíči z `openssl x509 -pubkey`. Na adresu Ingress nečeká. |
 | `ci-rollout-diagnose.sh` | Při selhání rolloutu vypíše stav Deploymentu, podů, události a ne-tajné logy. Secret ani kubeconfig nevypisuje. |
 | `ci-read-pod-logs.sh` | V Actions přečte redigované logy `pid-issuer`, `keycloak`, `wallet-provider` a `trust-validator` v `edw-sbx`. Cluster nemění a tajné hodnoty nevypisuje. |

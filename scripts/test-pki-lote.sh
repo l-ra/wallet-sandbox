@@ -46,12 +46,17 @@ if PKI_DIR="$foreign" LOTE_OUT="$LOTE_OUT" node lote/verify.mjs >/dev/null 2>&1;
   exit 1
 fi
 
-# Truststore přijme naši Wallet Provider CA.
+# Truststore přijme Wallet Provider CA i Wallet Status CA.
 pass=$(openssl rand -hex 16)
 keytool -importcert -noprompt -alias wallet-ca \
   -file "$PKI_DIR/public/wallet-ca.crt" \
   -keystore "$workdir/truststore.jks" -storetype JKS -storepass "$pass" >/dev/null
+keytool -importcert -noprompt -alias wallet-status-ca \
+  -file "$PKI_DIR/public/wallet-status-ca.crt" \
+  -keystore "$workdir/truststore.jks" -storetype JKS -storepass "$pass" >/dev/null
 keytool -list -keystore "$workdir/truststore.jks" -storepass "$pass" | grep -q wallet-ca
+keytool -list -keystore "$workdir/truststore.jks" -storepass "$pass" | grep -q wallet-status-ca
+openssl verify -partial_chain -CAfile "$PKI_DIR/public/wallet-status-ca.crt" "$PKI_DIR/public/wallet-status.crt" >/dev/null
 
 # Přístupové certifikáty mají očekávané SAN.
 openssl x509 -in "$PKI_DIR/public/pid-access.crt" -noout -text | grep -q 'DNS:pid.sandbox.walletmap.eu'

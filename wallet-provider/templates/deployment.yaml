@@ -63,7 +63,7 @@ spec:
             - name: TOKENSTATUSLISTSERVICE_SERVICEURL
               value: "http://status-list:5000/token_status_list/take"
             - name: TOKENSTATUSLISTSERVICE_COUNTRY
-              value: CZ
+              value: WS
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}

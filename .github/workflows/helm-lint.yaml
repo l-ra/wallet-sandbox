@@ -51,6 +51,9 @@ jobs:
       - name: Test URL Trust Validatoru
         run: bash scripts/test-trust-validator-url.sh
 
+      - name: Test Wallet Status
+        run: bash scripts/test-wallet-status.sh
+
       - name: Test etapy 04
         run: bash scripts/test-stage04.sh
 

@@ -18,8 +18,9 @@ Kořen `CN=Wallet Sandbox Root CA` vydává mezilehlé CA. Mezilehlé CA vydáva
 | WRPRC CA | kořen | `Wallet Sandbox WRPRC CA` | 1825 dní | LoTE `WRPRCProviders.jwt` |
 | WRPRC status CA | kořen | `Wallet Sandbox WRPRC Status CA` | 1825 dní | LoTE `WRPRCProviders.jwt` |
 | Wallet Provider CA | kořen | `Wallet Sandbox Wallet Provider CA` | 1825 dní | LoTE `WalletProviders.jwt`; truststore Trust Validatoru |
-| Wallet status CA | kořen | `Wallet Sandbox Wallet Status CA` | 1825 dní | LoTE `WalletProviders.jwt` |
+| Wallet status CA | kořen | `Wallet Sandbox Wallet Status CA` | 1825 dní | LoTE `WalletProviders.jwt`; truststore Trust Validatoru |
 | Wallet Provider atestace | Wallet Provider CA | `Wallet Sandbox Wallet Provider` | 825 dní | Secret `sandbox-pki`; později `wallet-provider-env` |
+| Wallet status podpis | Wallet status CA | `Wallet Sandbox Wallet Status` | 825 dní | Secret `sandbox-pki`; status list země `WS` |
 | Pub-EAA CA | kořen | `Wallet Sandbox Pub-EAA CA` | 1825 dní | LoTE `PubEAAProviders.jwt` |
 | Pub-EAA status CA | kořen | `Wallet Sandbox Pub-EAA Status CA` | 1825 dní | LoTE `PubEAAProviders.jwt` |
 | Podpis LoTE | kořen | `Wallet Sandbox LoTE Signer` | 825 dní | Secret `sandbox-pki`; veřejný certifikát `lote-signer.pem` |

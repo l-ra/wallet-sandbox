@@ -18,7 +18,7 @@ Zdroj je v `wallet/android/`. Vlastní úpravy jsou ve variantě `sandbox`.
 - `versionName`: `2026.12.1`
 - Cílový telefon: fyzický Android telefon pro předávací test podle [docs/sandbox/08-predavaci-test.md](../docs/sandbox/08-predavaci-test.md)
 
-Referenční aplikace používá `eu.europa.ec.euidi` (Dev má suffix `.dev`). Odlišné ID umožní souběh s referenční aplikací na stejném telefonu. Výstup CI nese SHA zdroje v názvu artefaktu `wallet-sandbox-<SHA>`.
+Referenční aplikace používá `eu.europa.ec.euidi` (Dev má suffix `.dev`). Odlišné ID umožní souběh s referenční aplikací na stejném telefonu. CI ukládá každé APK jako samostatný artefakt `app-sandbox-debug.apk` a `app-sandbox-release.apk`.
 
 ## Varianta sandbox
 
@@ -62,9 +62,9 @@ cd wallet/android
 
 Podepsané release v CI připraví workflow z GitHub secrets. Lokální Gradle čte soubor `wallet/android/sign` a proměnné `ANDROID_KEY_ALIAS` a `ANDROID_KEY_PASSWORD`. Keystore a heslo zůstávají v `~/.config/wallet-sandbox/apk-signing/`; do checkoutu se kopíruje jen soubor `sign`, který je v `.gitignore`. Hodnoty se nevypisují.
 
-Workflow `.github/workflows/android-apk.yaml` se spouští jen ručně (`workflow_dispatch`). Používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a ukládá APK jako `wallet-sandbox-<SHA>`. Balík SDK `tools` se neinstaluje; Google ho už nenabízí. Agent workflow sám nespouští, pokud o to uživatel výslovně nepožádá.
+Workflow `.github/workflows/android-apk.yaml` se spouští jen ručně (`workflow_dispatch`). Používá JDK 17, `setup-android@v4` s balíkem `platform-tools` a nahrává `app-sandbox-debug.apk` a podepsané `app-sandbox-release.apk` jako samostatné artefakty bez společného zipu. `upload-artifact@v7` s `archive: false` umožní stáhnout každý soubor APK přímo. Balík SDK `tools` se neinstaluje; Google ho už nenabízí. Agent workflow sám nespouští, pokud o to uživatel výslovně nepožádá.
 
-Po merge PR [#75](https://github.com/l-ra/wallet-sandbox/pull/75) běh [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) na `main` `dd5aa296135b6f74e8826c2a9d2a9a5a708d3827` doběhl úspěšně. Artefakt [`wallet-sandbox-dd5aa296135b6f74e8826c2a9d2a9a5a708d3827`](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929/artifacts/17702943321) obsahuje `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Obě APK mají `applicationId` `eu.walletmap.sandbox`, `versionName` `2026.12.1`, název `Wallet Sandbox`, certifikát shodný s `https://trust.sandbox.walletmap.eu/lote-signer.pem` a hosty `*.sandbox.walletmap.eu`. Instalace na telefonu zatím neproběhla.
+Po merge PR [#75](https://github.com/l-ra/wallet-sandbox/pull/75) běh [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) na `main` `dd5aa296135b6f74e8826c2a9d2a9a5a708d3827` doběhl úspěšně. Tehdejší artefakt [`wallet-sandbox-dd5aa296135b6f74e8826c2a9d2a9a5a708d3827`](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929/artifacts/17702943321) byl jeden zip se `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Obě APK mají `applicationId` `eu.walletmap.sandbox`, `versionName` `2026.12.1`, název `Wallet Sandbox`, certifikát shodný s `https://trust.sandbox.walletmap.eu/lote-signer.pem` a hosty `*.sandbox.walletmap.eu`. Instalace na telefonu zatím neproběhla.
 
 ## Aktualizace upstreamu
 

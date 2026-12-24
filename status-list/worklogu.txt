@@ -3,3 +3,4 @@ Verze Status List 0.10.0 zapsána jako připnutá matice docs/versions.md; cíl 
 Status CA PID je v mapě PKI etapy 03; stavová služba se nenasazovala.
 Veřejný Ingress omezen na čtecí cesty; API klíč a podpisové klíče CZ patří do Secretů a služba se nenasazovala.
 Etapa 04 status-list nasadila. Veřejný host status.sandbox.walletmap.eu odpovídá přes HTTPS. Kořen / vrací 404. Čtecí cesty bez existujícího seznamu vracejí 404. Tajné hodnoty se nevypsaly.
+Git připraví podpis země WS listem Wallet Status a ponechá zemi CZ na pid-status. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.

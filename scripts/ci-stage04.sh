@@ -38,8 +38,11 @@ for secret in keycloak-db pid-issuer-db wallet-provider-db keycloak-admin; do
   fi
 done
 
+python3 scripts/ci-wallet-status.py prepare-truststore
 helm upgrade --install trust-validator trust-validator --namespace "$namespace"
 helm upgrade --install status-list status-list --namespace "$namespace"
+kubectl -n "$namespace" rollout restart deployment/trust-validator
+kubectl -n "$namespace" rollout restart deployment/status-list
 helm upgrade --install keycloak keycloak --namespace "$namespace" \
   --set-string "database.host=${POSTGRES_HOST}" \
   --set-string "database.port=${POSTGRES_PORT}"

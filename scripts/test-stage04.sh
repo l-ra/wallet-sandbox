@@ -122,6 +122,9 @@ grep -q 'chain=pki_dir / "public" / "wallet-ca.crt"' scripts/ci-stage04.py && fa
 grep -q 'rollout restart deployment/wallet-provider' scripts/ci-stage04.sh
 grep -q 'scripts/ci-wallet-provider-leaf.py' .github/workflows/helm-install.yaml
 grep -q 'rebuild-wallet-keystore' .github/workflows/helm-install.yaml
+grep -q 'write_status_list_keys' scripts/ci-stage04.py
+grep -q 'WS.pem' scripts/ci-stage04.py
+grep -q 'scripts/ci-wallet-status.py prepare-status-list' .github/workflows/helm-install.yaml
 python3 -m py_compile scripts/ci-wallet-provider-leaf.py
 grep -q 'ISSUER_WRPRC' scripts/ci-stage04.py
 grep -q 'rc-wrp+jwt' scripts/ci-stage04.py
@@ -156,6 +159,7 @@ grep -q -- '--health-enabled=true' images/keycloak-abca/Dockerfile
 grep -q -- '--db=postgres' images/keycloak-abca/Dockerfile
 grep -q -- '--features=dpop,passkeys' images/keycloak-abca/Dockerfile
 rendered_wp=$(helm template wallet-provider wallet-provider --namespace edw-sbx)
+grep -A1 'TOKENSTATUSLISTSERVICE_COUNTRY' <<<"$rendered_wp" | grep -q 'WS'
 grep -q 'WALLETINSTANCEATTESTATION_WALLETNAME' <<<"$rendered_wp"
 grep -q 'WALLETINSTANCEATTESTATION_WALLETVERSION' <<<"$rendered_wp"
 grep -q 'WALLETINSTANCEATTESTATION_WALLETSOLUTIONCERTIFICATIONINFORMATION' <<<"$rendered_wp"

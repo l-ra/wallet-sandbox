@@ -2,7 +2,7 @@
 
 Pravidla práce: [AGENTS.md](../AGENTS.md). Privátní klíče do Gitu, PR, worklogu ani logů nepatří.
 
-Etapa 03 používá OpenSSL bootstrap CA. EJBCA přijde v etapě 05. Mapa účelů je v [profiles.md](profiles.md).
+Etapa 03 používá OpenSSL bootstrap CA. EJBCA přijde v etapě 05. Mapa účelů je v [profiles.md](profiles.md). Generátor vydá i list `wallet-status` z `wallet-status-ca`. Existující Secret `sandbox-pki` workflow doplní o chybějící certifikáty a klíče znovu negeneruje.
 
 Lokální generování bez clusteru zapisuje do `$HOME/.local/share/wallet-sandbox/pki` s právy `0700`. Existující klíče se znovu použijí.
 

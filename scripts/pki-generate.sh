@@ -102,6 +102,7 @@ issue_cert wrprc-signer "Wallet Sandbox WRPRC Signer" wrprc-ca 825 v3_leaf
 issue_cert wallet-ca "Wallet Sandbox Wallet Provider CA" root 1825 v3_intermediate
 issue_cert wallet-status-ca "Wallet Sandbox Wallet Status CA" root 1825 v3_intermediate
 issue_cert wallet-provider "Wallet Sandbox Wallet Provider" wallet-ca 825 v3_leaf
+issue_cert wallet-status "Wallet Sandbox Wallet Status" wallet-status-ca 825 v3_leaf
 
 issue_cert pubeaa-ca "Wallet Sandbox Pub-EAA CA" root 1825 v3_intermediate
 issue_cert pubeaa-status-ca "Wallet Sandbox Pub-EAA Status CA" root 1825 v3_intermediate

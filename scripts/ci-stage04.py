@@ -447,6 +447,7 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
         wallet_leaf_only = bool(passwords["wallet"] and wallet_signing_alias_leaf_only(passwords["wallet"], work))
         if encryption_ok and pid_leaf_only and wallet_leaf_only:
             print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
+            write_status_list_keys(pki_dir, work)
             return passwords
         if encryption_ok and passwords["pid"] and passwords["wallet"]:
             if not pid_leaf_only:
@@ -459,6 +460,7 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
                     "Keystore Wallet Provideru má v řetězci vydávající CA; alias wallet-provider se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
                 )
                 write_wallet_keystore(pki_dir, work, passwords["wallet"])
+            write_status_list_keys(pki_dir, work)
             return passwords
         if passwords["pid"] and passwords["wallet"]:
             print("Šifrovací klíče PID Issueru nemají KeyUsage keyAgreement; keystore se založí znovu. Hodnota se nevypisuje.")
@@ -471,24 +473,43 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
     passwords["wallet"] = wallet_pass
     write_pid_keystore(pki_dir, work, pid_pass)
     write_wallet_keystore(pki_dir, work, wallet_pass)
-    status_pem = work / "CZ.pem"
-    status_der = work / "CZ.der"
-    status_pem.write_bytes((pki_dir / "private" / "pid-status.key").read_bytes())
-    os.chmod(status_pem, 0o600)
+    write_status_list_keys(pki_dir, work)
+    return passwords
+
+
+def write_country_signer(pki_dir: Path, work: Path, country: str, key_name: str, cert_name: str) -> tuple[Path, Path]:
+    pem = work / f"{country}.pem"
+    der = work / f"{country}.der"
+    key_path = pki_dir / "private" / f"{key_name}.key"
+    cert_path = pki_dir / "public" / f"{cert_name}.crt"
+    if not key_path.is_file() or not cert_path.is_file():
+        fail(f"V sandbox-pki chybí {key_name}. Tajné hodnoty se nevypisují.")
+    pem.write_bytes(key_path.read_bytes())
+    os.chmod(pem, 0o600)
     run(
         [
             "openssl",
             "x509",
             "-in",
-            str(pki_dir / "public" / "pid-status.crt"),
+            str(cert_path),
             "-outform",
             "DER",
             "-out",
-            str(status_der),
+            str(der),
         ]
     )
-    apply_secret("status-list-keys", files={"CZ.pem": status_pem, "CZ.der": status_der})
-    return passwords
+    return pem, der
+
+
+def write_status_list_keys(pki_dir: Path, work: Path) -> None:
+    cz_pem, cz_der = write_country_signer(pki_dir, work, "CZ", "pid-status", "pid-status")
+    ws_pem, ws_der = write_country_signer(pki_dir, work, "WS", "wallet-status", "wallet-status")
+    apply_secret(
+        "status-list-keys",
+        files={"CZ.pem": cz_pem, "CZ.der": cz_der, "WS.pem": ws_pem, "WS.der": ws_der},
+    )
+    for path in (cz_pem, cz_der, ws_pem, ws_der):
+        path.unlink(missing_ok=True)
 
 
 def ensure_admin() -> dict[str, str]:
@@ -500,16 +521,8 @@ def ensure_admin() -> dict[str, str]:
     return data
 
 
-def ensure_status_config() -> str:
-    if secret_exists("status-list-config"):
-        print("Secret status-list-config už existuje; API klíč se nemění.")
-        text = secret_data("status-list-config")["config_statuslist.yaml"]
-        for line in text.splitlines():
-            if line.startswith("api_key:"):
-                return line.split(":", 1)[1].strip()
-        fail("Secret status-list-config neobsahuje api_key.")
-    api_key = rand(48, API_KEY_ALPHABET)
-    config = f"""service_url: https://status.sandbox.walletmap.eu/
+def status_config_text(api_key: str) -> str:
+    return f"""service_url: https://status.sandbox.walletmap.eu/
 api_key: {api_key}
 debug: false
 status_list_dir: /var/opt/status_lists
@@ -521,12 +534,43 @@ countries:
   CZ:
     private_key_path: /etc/statuslist_keys/CZ.pem
     certificate_path: /etc/statuslist_keys/CZ.der
+  WS:
+    private_key_path: /etc/statuslist_keys/WS.pem
+    certificate_path: /etc/statuslist_keys/WS.der
 """
+
+
+def api_key_from_status_config(text: str) -> str:
+    for line in text.splitlines():
+        if line.startswith("api_key:"):
+            return line.split(":", 1)[1].strip()
+    fail("Secret status-list-config neobsahuje api_key.")
+    return ""
+
+
+def status_config_has_wallet_country(text: str) -> bool:
+    return "\n  WS:\n" in text or text.startswith("  WS:\n") or "WS.pem" in text
+
+
+def write_status_config(api_key: str) -> None:
     path = Path(tempfile.mkdtemp(prefix="status-list-config-")) / "config_statuslist.yaml"
-    path.write_text(config)
+    path.write_text(status_config_text(api_key))
     os.chmod(path, 0o600)
     apply_secret("status-list-config", files={"config_statuslist.yaml": path})
     path.unlink(missing_ok=True)
+
+
+def ensure_status_config() -> str:
+    if secret_exists("status-list-config"):
+        print("Secret status-list-config už existuje; API klíč se nemění.")
+        text = secret_data("status-list-config")["config_statuslist.yaml"]
+        api_key = api_key_from_status_config(text)
+        if not status_config_has_wallet_country(text):
+            print("Do status-list-config se doplní země WS pro podpis Wallet Status. API klíč se nemění.")
+            write_status_config(api_key)
+        return api_key
+    api_key = rand(48, API_KEY_ALPHABET)
+    write_status_config(api_key)
     return api_key
 
 
@@ -837,6 +881,26 @@ def main() -> int:
         work = Path(os.environ.get("RUNNER_TEMP") or tempfile.mkdtemp(prefix="stage04-"))
         pki_dir = work / "pki"
         restore_pki(pki_dir)
+        env = os.environ.copy()
+        env["PKI_DIR"] = str(pki_dir)
+        generated = subprocess.run(
+            ["bash", str(repo / "scripts" / "pki-generate.sh")],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        if generated.returncode:
+            fail("Doplnění Wallet Status listu do PKI selhalo. Tajné hodnoty se nevypisují.")
+        if not (pki_dir / "public" / "wallet-status.crt").is_file():
+            fail("V PKI chybí Wallet Status list. Tajné hodnoty se nevypisují.")
+        pki_files: dict[str, Path] = {}
+        for path in sorted((pki_dir / "private").glob("*.key")):
+            pki_files[path.name] = path
+        for path in sorted((pki_dir / "public").glob("*.crt")):
+            pki_files[path.name] = path
+        for path in sorted((pki_dir / "public").glob("*.pem")):
+            pki_files[path.name] = path
+        apply_secret("sandbox-pki", files=pki_files)
         if not secret_exists("trust-validator-truststore"):
             fail("Chybí Secret trust-validator-truststore. Nejprve spusťte workflow etapy 03.")
         passwords = ensure_keystores(pki_dir, work)

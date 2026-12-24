@@ -77,7 +77,7 @@ spec:
             - name: ISSUER_DPOP_REALM
               value: pid-issuer
             - name: ISSUER_TRUST_SERVICE_URL
-              value: "http://trust-validator:8080"
+              value: "http://trust-validator:8080/trust"
             - name: ISSUER_STATUSLIST_SERVICE_GENERATE_URI
               value: "http://status-list:5000/token_status_list/take"
             - name: ISSUER_STATUSLIST_SERVICE_REVOKE_URI

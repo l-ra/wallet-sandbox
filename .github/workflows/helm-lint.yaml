@@ -48,6 +48,9 @@ jobs:
       - name: Test čtení logů podů
         run: bash scripts/test-read-pod-logs.sh
 
+      - name: Test URL Trust Validatoru
+        run: bash scripts/test-trust-validator-url.sh
+
       - name: Test etapy 04
         run: bash scripts/test-stage04.sh
 

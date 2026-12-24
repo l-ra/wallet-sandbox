@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Srovná a ověří URL Trust Validatoru. Tajné hodnoty nevypisuje."""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
+EXPECTED_URL = "http://trust-validator:8080/trust"
+CLIENT_ID = "eudiw-abca"
+ATTRIBUTE = "trustValidator.serviceUrl"
+
+
+def fail(message: str) -> None:
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def kubectl(args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(
+        ["kubectl", *args],
+        capture_output=True,
+        text=True,
+    )
+    if check and result.returncode:
+        fail("Příkaz kubectl selhal. Výstup se kvůli možným tajným hodnotám nevypisuje.")
+    return result
+
+
+def secret_data(name: str) -> dict[str, str]:
+    result = kubectl(["-n", NAMESPACE, "get", "secret", name, "-o", "json"])
+    payload = json.loads(result.stdout)
+    decoded: dict[str, str] = {}
+    for key, value in (payload.get("data") or {}).items():
+        decoded[key] = base64.b64decode(value).decode("utf-8", "surrogateescape")
+    return decoded
+
+
+def http_json(
+    url: str,
+    data: bytes | None = None,
+    headers: dict[str, str] | None = None,
+    method: str | None = None,
+) -> tuple[int, bytes]:
+    request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def admin_token(admin: dict[str, str]) -> str:
+    username = admin.get("username") or ""
+    password = admin.get("password") or ""
+    if not username or not password:
+        fail("Secret keycloak-admin nemá uživatelské jméno nebo heslo. Hodnoty se nevypisují.")
+    body = urllib.parse.urlencode(
+        {
+            "grant_type": "password",
+            "client_id": "admin-cli",
+            "username": username,
+            "password": password,
+        }
+    ).encode()
+    last_error = "Keycloak zatím nevydal správcovský token."
+    for _ in range(18):
+        status, payload = http_json(
+            "https://idp.sandbox.walletmap.eu/realms/master/protocol/openid-connect/token",
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        if status == 200:
+            token = json.loads(payload.decode()).get("access_token")
+            if token:
+                return token
+        last_error = f"Správcovský token Keycloaku zatím není dostupný (HTTP {status})."
+        time.sleep(10)
+    fail(last_error)
+    raise AssertionError
+
+
+def client_representation(token: str) -> dict:
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    status, payload = http_json(
+        "https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/clients?clientId="
+        + urllib.parse.quote(CLIENT_ID),
+        headers=headers,
+    )
+    if status != 200:
+        fail(f"Klienta {CLIENT_ID} se nepodařilo načíst.")
+    clients = json.loads(payload.decode())
+    if not clients:
+        fail(f"Realm pid-issuer-realm neobsahuje klienta {CLIENT_ID}.")
+    client_uuid = clients[0]["id"]
+    status, payload = http_json(
+        f"https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/clients/{client_uuid}",
+        headers=headers,
+    )
+    if status != 200:
+        fail(f"Reprezentaci klienta {CLIENT_ID} se nepodařilo načíst.")
+    return json.loads(payload.decode())
+
+
+def live_client_url(client: dict) -> str:
+    attributes = client.get("attributes") or {}
+    return str(attributes.get(ATTRIBUTE) or "")
+
+
+def ensure_keycloak_url() -> None:
+    admin = secret_data("keycloak-admin")
+    token = admin_token(admin)
+    client = client_representation(token)
+    current = live_client_url(client)
+    print(f"Živý atribut {ATTRIBUTE} klienta {CLIENT_ID}: {current or '(prázdný)'}")
+    if current != EXPECTED_URL:
+        attributes = dict(client.get("attributes") or {})
+        attributes[ATTRIBUTE] = EXPECTED_URL
+        client["attributes"] = attributes
+        client.pop("secret", None)
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        status, _ = http_json(
+            "https://idp.sandbox.walletmap.eu/admin/realms/pid-issuer-realm/clients/"
+            + client["id"],
+            data=json.dumps(client).encode(),
+            headers=headers,
+            method="PUT",
+        )
+        if status not in (204, 200):
+            fail(f"Atribut {ATTRIBUTE} klienta {CLIENT_ID} se nepodařilo srovnat.")
+        client = client_representation(token)
+        current = live_client_url(client)
+        print(f"Živý atribut {ATTRIBUTE} klienta {CLIENT_ID} po srovnání: {current or '(prázdný)'}")
+    if current != EXPECTED_URL:
+        fail(f"Živý realm nemá {ATTRIBUTE}={EXPECTED_URL}.")
+    print(f"Živý realm používá {EXPECTED_URL}. Tajné hodnoty se nevypsaly.")
+
+
+def ensure_pid_issuer_url() -> None:
+    result = kubectl(
+        [
+            "-n",
+            NAMESPACE,
+            "get",
+            "deployment/pid-issuer",
+            "-o",
+            "jsonpath={.spec.template.spec.containers[0].env[?(@.name=='ISSUER_TRUST_SERVICE_URL')].value}",
+        ]
+    )
+    current = (result.stdout or "").strip()
+    print(f"Živá hodnota ISSUER_TRUST_SERVICE_URL: {current or '(prázdná)'}")
+    if current != EXPECTED_URL:
+        fail(f"PID Issuer nemá ISSUER_TRUST_SERVICE_URL={EXPECTED_URL}.")
+    print(f"Živá konfigurace PID Issueru používá {EXPECTED_URL}.")
+
+
+def post_status(url: str) -> int:
+    status, _ = http_json(
+        url,
+        data=b"{}",
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    return status
+
+
+def check_trust_route() -> None:
+    local_port = "18080"
+    process = subprocess.Popen(
+        [
+            "kubectl",
+            "-n",
+            NAMESPACE,
+            "port-forward",
+            "svc/trust-validator",
+            f"{local_port}:8080",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        ready = False
+        for _ in range(30):
+            if process.poll() is not None:
+                fail("Port-forward na Trust Validator skončil. Služba se nerestartovala.")
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{local_port}/actuator/health", timeout=2)
+                ready = True
+                break
+            except Exception:
+                time.sleep(1)
+        if not ready:
+            fail("Trust Validator přes port-forward neodpověděl na /actuator/health.")
+        root_status = post_status(f"http://127.0.0.1:{local_port}/")
+        trust_status = post_status(f"http://127.0.0.1:{local_port}/trust")
+        print(f"POST / na Trust Validator vrátil HTTP {root_status}.")
+        print(f"POST /trust na Trust Validator vrátil HTTP {trust_status}.")
+        if root_status != 404:
+            fail("POST / na Trust Validator má vracet 404, protože kontrola důvěry je na /trust.")
+        if trust_status == 404:
+            fail("POST /trust na Trust Validator vrátil 404. Cesta kontroly důvěry chybí.")
+        print("Trust Validator přijímá POST /trust. Tělo odpovědi se nevypisuje.")
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+def main() -> int:
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    if command == "keycloak":
+        ensure_keycloak_url()
+        check_trust_route()
+        return 0
+    if command == "pid-issuer":
+        ensure_pid_issuer_url()
+        check_trust_route()
+        return 0
+    fail("Použití: ci-trust-validator-url.py keycloak|pid-issuer")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

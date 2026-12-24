@@ -1090,7 +1090,7 @@
         "oauth2.device.authorization.grant.enabled": "false",
         "display.on.consent.screen": "false",
         "backchannel.logout.revoke.offline.tokens": "false",
-        "trustValidator.serviceUrl": "http://trust-validator:8080",
+        "trustValidator.serviceUrl": "http://trust-validator:8080/trust",
         "clock.skew": "5",
         "clientAttestation.maxAge": "86400",
         "clientAttestationPoP.maxAge": "15",

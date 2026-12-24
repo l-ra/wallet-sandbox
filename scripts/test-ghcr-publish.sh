@@ -44,7 +44,8 @@ for image in trust-validator pid-issuer wallet-provider rp-verifier; do
 done
 
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/trust-validator' trust-validator/values.yaml || fail 'Chart trust-validator neukazuje na sandboxový image.'
-grep -q 'tag: "v0.1.0"' trust-validator/values.yaml || fail 'Chart trust-validator změnil připnutou verzi.'
+grep -q 'tag: "v0.2.1-alpha"' trust-validator/values.yaml || fail 'Chart trust-validator změnil připnutou verzi.'
+grep -q 'trust-validator) tag="v0.2.1-alpha"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná Trust Validator na v0.2.1-alpha.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/pid-issuer' pid-issuer/values.yaml || fail 'Chart pid-issuer neukazuje na sandboxový image.'
 grep -q 'tag: "v0.11.3"' pid-issuer/values.yaml || fail 'Chart pid-issuer změnil připnutou verzi.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/wallet-provider' wallet-provider/values.yaml || fail 'Chart wallet-provider neukazuje na sandboxový image.'

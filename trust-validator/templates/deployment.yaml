@@ -26,6 +26,14 @@ spec:
           env:
             - name: TRUST_VALIDATOR_DSS_CACHE_LOCATION
               value: {{ .Values.dss.cacheLocation | quote }}
+            - name: TRUST_VALIDATOR_LOTE_CACHE_LOCATION
+              value: {{ .Values.lote.cacheLocation | quote }}
+            - name: TRUST_VALIDATOR_TRUST_SOURCES_WALLET_PROVIDERS_LOTE_LOCATION
+              value: {{ .Values.lote.walletProviders.location | quote }}
+            - name: TRUST_VALIDATOR_TRUST_SOURCES_WALLET_PROVIDERS_LOTE_ISSUANCE_SERVICE
+              value: {{ .Values.lote.walletProviders.issuanceService | quote }}
+            - name: TRUST_VALIDATOR_TRUST_SOURCES_WALLET_PROVIDERS_LOTE_REVOCATION_SERVICE
+              value: {{ .Values.lote.walletProviders.revocationService | quote }}
             - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_LOCATION
               value: {{ printf "file:%s/%s" .Values.truststore.mountPath .Values.truststore.fileName | quote }}
             - name: TRUST_VALIDATOR_TRUST_SOURCES_KEY_STORE_KEY_STORE_TYPE

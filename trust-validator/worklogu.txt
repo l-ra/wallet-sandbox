@@ -8,3 +8,4 @@ Workflow pki-lote.yaml z aeaa958 upgradovalo release trust-validator na revision
 Chart trust-validator přepnut na sandboxový rebuild ghcr.io/l-ra/wallet-sandbox/trust-validator:v0.1.0 ze stejného připnutého zdroje. Oficiální image zůstává jen linux/amd64. Image se v této revizi ještě nepublikoval a cíl se neměnil.
 Publikace trust-validator z main 6faa6f6 selhala při přesunu zdrojového adresáře do WORKDIR /src. Dockerfile zdroj kopíruje. Image se znovu nepublikoval a cíl se neměnil.
 Git srovná URL Keycloak ABCA a PID Issueru na http://trust-validator:8080/trust, protože v0.1.0 přijímá kontrolu na POST /trust. Služba se z této revize nenasazovala.
+Git připne Trust Validator na v0.2.1-alpha, protože Keycloak ABCA 0.2.3 posílá WalletProviderAttestation a WalletOrKeyStorageStatus. Chart doplní lote cache a WalletProviders.jwt, aby KeyStore zapnul kontexty peněženky. Image se v této revizi ještě nepublikoval a cíl se neměnil. Etapa 09 se nespouštěla.

@@ -36,6 +36,8 @@ for needle in (
     "scripts/ci-trust-validator-url.py",
     "rollout status deployment/keycloak",
     "rollout status deployment/pid-issuer",
+    "rollout status deployment/trust-validator",
+    "scripts/ci-trust-validator-url.py trust-validator",
 ):
     assert needle in workflow, needle
 for needle in (
@@ -44,6 +46,10 @@ for needle in (
     "ISSUER_TRUST_SERVICE_URL",
     "POST /trust",
     "port-forward",
+    "WalletProviderAttestation",
+    "WalletOrKeyStorageStatus",
+    "https://trust.sandbox.walletmap.eu/wallet-provider-ca.pem",
+    "trust-validator",
 ):
     assert needle in script, needle
 print("Git a workflow drží Trust Validator URL http://trust-validator:8080/trust.")

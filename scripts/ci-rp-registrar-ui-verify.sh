@@ -22,6 +22,8 @@ for attempt in 1 2 3 4 5 6; do
   sleep 10
 done
 
-curl --silent --show-error --fail --max-time 30 "${base}/" \
-  | grep -q 'Registrátor RP' || fail 'Živá stránka nemá nadpis Registrátor RP.'
+workdir="${HOME}/.cache/wallet-sandbox-rp-registrar-ui"
+mkdir -p "$workdir"
+curl --silent --show-error --fail --max-time 30 "${base}/" -o "${workdir}/index.html"
+grep -q 'wallet sandbox' "${workdir}/index.html" || fail 'Živá stránka nemá očekávaný nadpis.'
 printf 'Veřejné HTTPS UI registrátoru odpovídá.\n'

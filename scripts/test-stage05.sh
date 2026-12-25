@@ -129,9 +129,16 @@ assert len(parts) == 3
 header = json.loads(base64.urlsafe_b64decode(parts[0] + "=="))
 assert header["alg"] == "ES256"
 assert header["typ"] == "rc-wrp+jwt"
-assert len(header["x5c"]) == 2
+assert len(header["x5c"]) == 1, "WRPRC musí nést jen listový certifikát"
 payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=="))
 assert payload["sub"] == "urn:wallet-sandbox:rp-verifier"
+mdoc_claims = {
+    tuple(claim["path"])
+    for cred in payload["credentials"] if cred["format"] == "mso_mdoc"
+    for claim in cred["claim"]
+}
+for attr in ("family_name", "given_name", "birth_date", "issuing_authority", "issuing_country"):
+    assert ("eu.europa.ec.eudi.pid.1", attr) in mdoc_claims, attr
 sig = base64.urlsafe_b64decode(parts[2] + "==")
 assert len(sig) == 64
 r = int.from_bytes(sig[:32], "big")

@@ -75,6 +75,9 @@ jobs:
       - name: Test etapy 08
         run: bash scripts/test-stage08.sh
 
+      - name: Test UI registrátoru RP
+        run: python3 scripts/test-rp-registrar-ui.py
+
       - name: Test publikace GHCR
         run: bash scripts/test-ghcr-publish.sh
 

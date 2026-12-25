@@ -76,7 +76,7 @@ jobs:
         run: bash scripts/ci-eudiplo-secret.sh
 
       - name: Založit aplikační databáze
-        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo' && inputs.chart != 'rozcestnik'
+        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo' && inputs.chart != 'rozcestnik' && inputs.chart != 'rp-registrar-ui'
         env:
           POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
           POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
@@ -242,6 +242,16 @@ jobs:
       - name: Ověřit veřejné HTTPS rozcestníku
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rozcestnik' && inputs.namespace == 'edw-sbx'
         run: bash scripts/ci-rozcestnik-verify.sh
+
+      - name: Počkat na rollout UI registrátoru RP
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar-ui'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: kubectl -n "$NAMESPACE" rollout status deployment/rp-registrar-ui --timeout=5m
+
+      - name: Ověřit veřejné HTTPS UI registrátoru RP
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar-ui' && inputs.namespace == 'edw-sbx'
+        run: bash scripts/ci-rp-registrar-ui-verify.sh
 
       - name: Bez KUBECONFIG se cluster nemění
         if: steps.kube.outputs.ready != 'true'

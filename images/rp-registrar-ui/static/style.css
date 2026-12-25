@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 960px; padding: 1rem; line-height: 1.45; }
+header, section, footer { margin-bottom: 1.5rem; }
+section { border: 1px solid #8886; border-radius: 12px; padding: 1rem; }
+h1 { margin-bottom: .25rem; }
+button { padding: .55rem 1rem; border-radius: 8px; cursor: pointer; }
+label { display: block; margin: .6rem 0; }
+input, select { display: block; width: 100%; max-width: 560px; padding: .5rem;
+  margin-top: .2rem; box-sizing: border-box; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px;
+  overflow: auto; background: #8882; border-radius: 8px; padding: .75rem; }
+.out:empty { display: none; }
+.state { font-weight: 600; }
+#qr-box svg { width: min(320px, 90vw); height: auto; background: #fff;
+  padding: .5rem; border-radius: 8px; }

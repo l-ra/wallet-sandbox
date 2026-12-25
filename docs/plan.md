@@ -32,6 +32,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 | Keycloak | `https://idp.sandbox.walletmap.eu` |
 | Wallet Provider | `https://wallet-provider.sandbox.walletmap.eu` |
 | Registrátor RP | `https://rp-registry.sandbox.walletmap.eu` |
+| UI registrátoru RP | `https://registrator.sandbox.walletmap.eu` |
 | Verifier pro přihlášení do registrátoru | `https://rp-verifier.sandbox.walletmap.eu` |
 | Veřejné stavové seznamy | `https://status.sandbox.walletmap.eu` |
 | Podepsané LoTE | `https://trust.sandbox.walletmap.eu` |

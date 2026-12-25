@@ -20,6 +20,6 @@ Klientský P12 vzniká ručním workflow `.github/workflows/ejbca-registrar-p12.
 
 ## Akceptace
 
-Registrátor přijme náš operátorský PID a vydá WRPAC a WRPRC pro EUDIPLO. APK se zapnutou kontrolou registrací po restartu přijme nově vydaný PID. Přístupové certifikáty a registrační JWT patří stejné registrované identitě. Služby etapy 05 včetně registrátoru na cíli běží. Akceptace registrace zatím neproběhla: chybí PID na telefonu a `GET /wrp` je prázdný. Intended use registrátoru i verifieru je `1`; `GET /authentication` vrací výzvu peněženky.
+Registrátor přijme náš operátorský PID a vydá WRPAC a WRPRC pro EUDIPLO. APK se zapnutou kontrolou registrací po restartu přijme nově vydaný PID. Přístupové certifikáty a registrační JWT patří stejné registrované identitě. Služby etapy 05 včetně registrátoru na cíli běží. Akceptace registrace zatím neproběhla: operátorský PID už je v telefonu v obou formátech, ale přihlášení do registrátoru zatím zkoušené nebylo a `GET /wrp` je prázdný. Intended use registrátoru i verifieru je `1`; `GET /authentication` vrací výzvu peněženky.
 
 [Nasazení registrátoru](https://github.com/eu-digital-identity-wallet/eudi-srv-web-relyingparty-registration-py#deploy) · [Registration RC Signer](https://github.com/eu-digital-identity-wallet/eudi-srv-web-relyingparty-registration-rprc-signer-java) · [Referenční Verifier Endpoint](https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint)

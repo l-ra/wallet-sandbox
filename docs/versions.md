@@ -1,6 +1,6 @@
 # Připnutá matice verzí sandboxu
 
-Matice je připnutá podle pravidla: vždy nejnovější stabilní verze; pokud stabilní verze není, použije se nejnovější vydaná verze. Úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Služby na cíli běží na těchto připnutých verzích. Kompatibilita Android APK na telefonu zatím ověřená není. Skutečný stav nasazení je v [shrnutí](sandbox/nasazeni-shrnuti.md).
+Matice je připnutá podle pravidla: vždy nejnovější stabilní verze; pokud stabilní verze není, použije se nejnovější vydaná verze. Úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Služby na cíli běží na těchto připnutých verzích. Kompatibilita Android APK s připnutými verzemi je ověřená vydáním operátorského PID v obou formátech na fyzickém telefonu; nekompatibility odstranily PR #80 až #90. Skutečný stav nasazení je v [shrnutí](sandbox/nasazeni-shrnuti.md).
 
 Stabilní verze je vydání bez označení alpha, beta, rc, demo, nightly nebo snapshot. Android peněženka vydává jen kanál Demo, proto se u ní bere nejnovější vydaný Demo release.
 

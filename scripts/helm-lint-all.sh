@@ -20,6 +20,7 @@ charts=(
   ejbca
   eaa-provider
   rozcestnik
+  rp-registrar-ui
 )
 
 for chart in "${charts[@]}"; do

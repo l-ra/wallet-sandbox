@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrátor RP – wallet sandbox</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Registrátor RP</h1>
+  <p>Wallet sandbox · registrace Wallet Relying Party a poskytovatelů PID.
+  Přihlášení operátorským PID z peněženky; tajemství drží backend, ne prohlížeč.</p>
+  <p id="session-state" class="state">Zjišťuji stav session…</p>
+</header>
+
+<main>
+<section id="public">
+  <h2>Veřejné registrace</h2>
+  <p>Obsah podepsaného seznamu <code>/wrp</code> registrátoru (podpis UI neověřuje).</p>
+  <button id="load-public" type="button">Načíst veřejné registrace</button>
+  <pre id="public-out" class="out"></pre>
+</section>
+
+<section id="login">
+  <h2>Přihlášení PID</h2>
+  <p>Registrátor žádá mdoc PID (jméno, příjmení, datum narození, vydávající
+  autorita a země). Na telefonu použij odkaz do peněženky, na počítači naskenuj QR.</p>
+  <button id="auth-start" type="button">Přihlásit se PID</button>
+  <button id="auth-logout" type="button" hidden>Odhlásit</button>
+  <div id="qr-box"></div>
+  <p><a id="deep-link" href="#" hidden>Otevřít v peněžence</a></p>
+  <p id="auth-state" class="state"></p>
+</section>
+
+<section id="mine" hidden>
+  <h2>Moje registrace</h2>
+  <button id="load-full" type="button">Načíst přehled entit</button>
+  <label>Entita
+    <select id="entity">
+      <option>law</option><option>legal_person</option><option>natural_person</option>
+      <option>identifier</option><option>legal_entity</option><option>policy</option>
+      <option>provider</option><option>credential</option><option>intended_use</option>
+      <option>provided_attestation</option><option>supervisory_authority</option>
+      <option>wallet_rp</option>
+    </select>
+  </label>
+  <button id="load-entity" type="button">Vypsat entitu</button>
+  <pre id="mine-out" class="out"></pre>
+</section>
+
+<section id="wizard" hidden>
+  <h2>Průvodce registrací</h2>
+  <p>Šablona vytvoří chybějící entity registrátoru; existující znovu použije.
+  Před spuštěním zkontroluj hodnoty, hlavně identifikátor a kontakty.</p>
+  <form id="wizard-form">
+    <label>Šablona
+      <select name="template">
+        <option value="eudiplo">EUDIPLO jako RP (PID mdoc: jméno a příjmení, intended use 1)</option>
+        <option value="pid-issuer">PID Issuer jako poskytovatel PID</option>
+      </select>
+    </label>
+    <label>Právní název <input name="legalName" value="Wallet Sandbox"></label>
+    <label>Obchodní název <input name="tradeName" value="EUDIPLO sandbox"></label>
+    <label>Země <input name="country" value="CZ" maxlength="2"></label>
+    <label>E-mail <input name="email" value="operator@sandbox.walletmap.eu"></label>
+    <label>Telefon <input name="phone" value="+420000000000"></label>
+    <label>Poštovní adresa <input name="postalAddress" value="Sandbox, Praha"></label>
+    <label>Identifikátor <input name="identifier" value="CZ-SANDBOX-001"></label>
+    <label>Typ identifikátoru
+      <select name="identifierType">
+        <option>http://data.europa.eu/eudi/id/EORI-No</option>
+        <option>http://data.europa.eu/eudi/id/LEI</option>
+        <option>http://data.europa.eu/eudi/id/EUID</option>
+        <option>http://data.europa.eu/eudi/id/VATIN</option>
+        <option>http://data.europa.eu/eudi/id/TIN</option>
+      </select>
+    </label>
+    <label>Support URI <input name="supportURI" value="https://rozcestnik.sandbox.walletmap.eu/"></label>
+    <label>Registry URI <input name="registryURI" value="https://rp-registry.sandbox.walletmap.eu/"></label>
+    <label>Intended use identifier <input name="intendedUseIdentifier" value="1"></label>
+    <label>Účel <input name="purpose" value="Ověření jména a příjmení z PID v sandboxu"></label>
+    <button type="submit">Spustit registraci</button>
+  </form>
+  <pre id="wizard-out" class="out"></pre>
+</section>
+
+<section id="certs" hidden>
+  <h2>Certifikáty a Secret</h2>
+  <p>Vygeneruje přístupový certifikát WRPAC (PKCS#12) a registrační certifikát
+  WRPRC a zapíše je do Kubernetes Secretu. Hodnoty se v UI nezobrazí.</p>
+  <p id="secret-state" class="state"></p>
+  <form id="cert-form">
+    <label>wrp_id <input name="wrp_id" type="number" required></label>
+    <label>intended_use_id <input name="intended_use_id" type="number" required></label>
+    <label>Klíč pro registrační JWT
+      <select name="jwt_key">
+        <option>registration.jwt</option>
+        <option>registration-sdjwt.jwt</option>
+        <option>registration-issuer.jwt</option>
+        <option>registration-eaa.jwt</option>
+      </select>
+    </label>
+    <label>Heslo PKCS#12 (prázdné = backend vygeneruje a uloží jen do Secretu)
+      <input name="password" type="password" autocomplete="new-password"></label>
+    <button type="submit">Vygenerovat a zapsat do Secretu</button>
+  </form>
+  <pre id="cert-out" class="out"></pre>
+</section>
+</main>
+
+<footer>
+  <p>API registrátoru: <a href="https://rp-registry.sandbox.walletmap.eu/guide">guide</a> ·
+  <a href="https://rp-registry.sandbox.walletmap.eu/swagger/">Swagger</a> ·
+  <a href="https://rozcestnik.sandbox.walletmap.eu/">rozcestník sandboxu</a></p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

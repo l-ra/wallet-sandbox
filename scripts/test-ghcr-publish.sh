@@ -25,6 +25,7 @@ images=(
   wallet-provider
   rp-verifier
   sandbox-tsa
+  rozcestnik
 )
 
 for image in "${images[@]}"; do
@@ -55,6 +56,10 @@ grep -q 'tag: "v0.12.3"' rp-verifier/values.yaml || fail 'Chart rp-verifier změ
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/sandbox-tsa' sandbox-tsa/values.yaml || fail 'Chart sandbox-tsa neukazuje na sandboxový image.'
 grep -q 'tag: "0.1.0"' sandbox-tsa/values.yaml || fail 'Chart sandbox-tsa změnil připnutou verzi.'
 grep -q 'FROM python:3.15.3-alpine3.25' images/sandbox-tsa/Dockerfile || fail 'Dockerfile sandbox-tsa nemá připnutý Python image.'
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rozcestnik' rozcestnik/values.yaml || fail 'Chart rozcestnik neukazuje na sandboxový image.'
+grep -q 'tag: "0.1.0"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
+grep -q 'FROM nginxinc/nginx-unprivileged:1.30.6-alpine' images/rozcestnik/Dockerfile || fail 'Dockerfile rozcestnik nemá připnutý NGINX image.'
+grep -q 'rozcestnik) tag="0.1.0"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná rozcestník na 0.1.0.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar' rp-registrar/values.yaml || fail 'Chart rp-registrar neukazuje na sandboxový image.'
 grep -q 'tag: "v0.2.2"' rp-registrar/values.yaml || fail 'Chart rp-registrar změnil připnutou verzi.'
 grep -q 'replace(old, new, 1)' images/rp-registrar/Dockerfile || fail 'Dockerfile registrátoru nesrovnává intended_use_id na sandboxovou hodnotu 1.'

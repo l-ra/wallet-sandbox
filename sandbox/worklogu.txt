@@ -64,4 +64,5 @@ Git připraví listový keystore PID Issueru a kontrolu x5c délky 1 v ověřen�
 Git připraví ruční workflow pod-logs.yaml pro redigované čtení logů pid-issuer, keycloak, wallet-provider a trust-validator v edw-sbx. Cluster se v této revizi ještě neměnil. Tajné hodnoty se nevypsaly.
 Git nastaví Trust Validator URL Keycloak klienta eudiw-abca a PID Issueru na http://trust-validator:8080/trust. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
 Git připne Trust Validator na v0.2.1-alpha kvůli ABCA dotazu WalletProviderAttestation a WalletOrKeyStorageStatus. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
+Git připraví veřejný rozcestník na rozcestnik.sandbox.walletmap.eu se záložkami Rozcestník a Architektura. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
 Git připraví listový keystore Wallet Provideru a kontrolu, že Trust Validator přijme list pro WalletProviderAttestation. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.

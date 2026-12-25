@@ -9,7 +9,7 @@ Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adre
 - Kontrola přístupů a bootstrap účty `wallet_sandbox_deploy` jsou hotové. MariaDB účet musí mít `GRANT OPTION` na `wallet_sandbox_%`. Po změně tohoto grantu se nejdřív znovu spustí `db-deploy-bootstrap.yaml` a teprve potom `app-db-bootstrap.yaml`.
 - GitHub secrets a databázové variables existují podle [github-secrets.md](../github-secrets.md).
 - DNS `*.sandbox.walletmap.eu` míří na `hamp.r73.info`.
-- Image registrátoru, signeru, TSA a Keycloak ABCA jsou v GHCR po ručním `ghcr-publish.yaml`.
+- Image registrátoru, signeru, TSA, Keycloak ABCA a rozcestníku jsou v GHCR po ručním `ghcr-publish.yaml`.
 - Připnuté verze jsou v [docs/versions.md](../versions.md).
 
 ## Pořadí nasazení
@@ -27,6 +27,7 @@ Všechny provozní releasy patří do namespace `edw-sbx`.
 9. `stage-06.yaml` importuje přístupový klíč a DCQL pro mdoc PID.
 10. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.
 11. `android-apk.yaml` sestaví APK. Podepsané release vyžaduje podpisové GitHub secrets.
+12. Po publikaci image `rozcestnik` spusťte `helm-install.yaml` s chartem `rozcestnik`, release `rozcestnik` a namespace `edw-sbx`. Veřejná adresa je `https://rozcestnik.sandbox.walletmap.eu`.
 
 Bez `KUBECONFIG` workflow cluster nemění. Workflow na cíl nespouštějte, dokud o to uživatel výslovně nepožádá.
 
@@ -57,6 +58,7 @@ EUDIPLO používá SQLite na PVC `eudiplo-data`, ne aplikační SQL databázi. S
 | Verifier registrátoru | `https://rp-verifier.sandbox.walletmap.eu` |
 | Stavové seznamy | `https://status.sandbox.walletmap.eu` |
 | LoTE | `https://trust.sandbox.walletmap.eu` |
+| Rozcestník a architektura | `https://rozcestnik.sandbox.walletmap.eu` |
 
 TLS je per host přes cert-manager a `letsencrypt-issuer`. Správa EJBCA, RC signer, Trust Validator a `eaa-provider` zůstávají interní.
 

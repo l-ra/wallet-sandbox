@@ -77,3 +77,6 @@ jobs:
 
       - name: Test publikace GHCR
         run: bash scripts/test-ghcr-publish.sh
+
+      - name: Test rozcestníku
+        run: bash scripts/test-rozcestnik.sh

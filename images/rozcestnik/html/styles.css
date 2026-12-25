@@ -1,0 +1,146 @@
+:root {
+  --bg: #f4f1ea;
+  --ink: #1c2430;
+  --muted: #5b6573;
+  --card: #fffdf8;
+  --line: #d9d1c3;
+  --accent: #0f5c6b;
+  --accent-ink: #ffffff;
+  --chip: #e7f1f3;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", "Liberation Sans", sans-serif;
+  line-height: 1.5;
+}
+
+a { color: var(--accent); }
+
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.8rem;
+}
+
+header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+nav.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.5rem 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+nav.tabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+
+nav.tabs button[aria-selected="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+section[hidden] { display: none; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+article.card, .panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+
+article.card h2, .panel h2, .panel h3 {
+  margin: 0 0 0.4rem;
+}
+
+article.card p, .panel p, .panel li {
+  color: var(--ink);
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+.links a, .panel a, article.card a {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.url-host,
+.url-seg {
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-block;
+  background: var(--chip);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.flow {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.note {
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 800px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  header h1 { font-size: 1.45rem; }
+  nav.tabs { flex-wrap: wrap; }
+  .wrap { padding-left: 0.85rem; padding-right: 0.85rem; }
+  .links a { font-size: 0.88rem; }
+}
+
+@media (max-width: 400px) {
+  article.card, .panel { padding: 0.85rem 0.7rem; }
+  .links a, article.card a { font-size: 0.8rem; }
+}

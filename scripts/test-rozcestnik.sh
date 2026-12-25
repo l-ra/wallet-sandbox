@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Lokální kontrola rozcestníku bez clusteru a bez výpisu tajných hodnot.
+set -euo pipefail
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+repo_root=$(git rev-parse --show-toplevel)
+cd -- "$repo_root"
+
+html="images/rozcestnik/html/index.html"
+[[ -f $html ]] || fail 'Chybí images/rozcestnik/html/index.html.'
+[[ -f images/rozcestnik/Dockerfile ]] || fail 'Chybí Dockerfile rozcestníku.'
+[[ -f images/rozcestnik/nginx.conf ]] || fail 'Chybí nginx.conf rozcestníku.'
+
+grep -q 'data-tab="rozcestnik"' "$html" || fail 'Chybí záložka Rozcestník.'
+grep -q 'data-tab="architektura"' "$html" || fail 'Chybí záložka Architektura.'
+grep -q 'lang="cs"' "$html" || fail 'Stránka není v češtině.'
+
+hosts=(
+  eudiplo.sandbox.walletmap.eu
+  eudiplo-api.sandbox.walletmap.eu
+  pid.sandbox.walletmap.eu
+  idp.sandbox.walletmap.eu
+  wallet-provider.sandbox.walletmap.eu
+  rp-registry.sandbox.walletmap.eu
+  rp-verifier.sandbox.walletmap.eu
+  status.sandbox.walletmap.eu
+  trust.sandbox.walletmap.eu
+  rozcestnik.sandbox.walletmap.eu
+)
+
+for host in "${hosts[@]}"; do
+  grep -q "$host" "$html" || fail "Rozcestník neuvádí veřejný host ${host}."
+done
+
+components=(
+  'EUDIPLO'
+  'Keycloak'
+  'PID Issuer'
+  'Wallet Provider'
+  'Registrátor RP'
+  'RP Verifier'
+  'Status List'
+  'Trust / LoTE'
+  'Trust Validator'
+  'EJBCA'
+  'Sandbox TSA'
+  'RC signer'
+  'eaa-provider'
+  'Android peněženka'
+  'PostgreSQL a MariaDB'
+  'PKI'
+)
+
+for component in "${components[@]}"; do
+  grep -q "$component" "$html" || fail "Architektura neuvádí komponentu ${component}."
+done
+
+grep -q 'Etapa 09' "$html" || fail 'Architektura neuvádí přeskočenou etapu 09.'
+
+for needle in "BEGIN PRIVATE" "BEGIN RSA PRIVATE" "password="; do
+  grep -q "$needle" "$html" && fail 'Stránka nesmí obsahovat tajné hodnoty.'
+done
+
+grep -q 'FROM nginxinc/nginx-unprivileged:1.30.6-alpine' images/rozcestnik/Dockerfile || fail 'Dockerfile rozcestníku nemá připnutý NGINX unprivileged.'
+grep -q 'location = /health' images/rozcestnik/nginx.conf || fail 'NGINX rozcestníku nemá /health.'
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rozcestnik' rozcestnik/values.yaml || fail 'Chart rozcestnik neukazuje na sandboxový image.'
+grep -q 'tag: "0.1.0"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
+grep -q 'host: rozcestnik.sandbox.walletmap.eu' rozcestnik/values.yaml || fail 'Chart rozcestnik nemá veřejný host.'
+grep -q "inputs.chart != 'rozcestnik'" .github/workflows/helm-install.yaml || fail 'helm-install.yaml při instalaci rozcestníku stále zakládá databáze.'
+grep -q 'ci-rozcestnik-verify.sh' .github/workflows/helm-install.yaml || fail 'helm-install.yaml po instalaci rozcestníku neověřuje veřejné HTTPS.'
+grep -q 'overflow-wrap: anywhere' images/rozcestnik/html/styles.css && fail 'CSS rozcestníku nesmí lámat URL uprostřed slova.'
+grep -q 'word-break: break-word' images/rozcestnik/html/styles.css && fail 'CSS rozcestníku nesmí lámat URL uprostřed slova.'
+grep -q 'url-host' images/rozcestnik/html/styles.css || fail 'CSS rozcestníku nedrží hostname URL pohromadě.'
+grep -q 'decoratePublicUrls' images/rozcestnik/html/app.js || fail 'Rozcestník neoznačuje veřejné URL pro čitelné zalamování.'
+
+bash scripts/helm-lint.sh rozcestnik rozcestnik edw-sbx
+rendered=$(helm template rozcestnik rozcestnik --namespace edw-sbx)
+grep -q 'kind: Ingress' <<<"$rendered" || fail 'Render rozcestníku nemá Ingress.'
+grep -q 'rozcestnik.sandbox.walletmap.eu' <<<"$rendered" || fail 'Render rozcestníku nemá veřejný host.'
+grep -q 'ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.1.0' <<<"$rendered" || fail 'Render rozcestníku nemá připnutý image.'
+restore_render=$(helm template rozcestnik rozcestnik --namespace edw-sbx-restore --set ingress.enabled=false)
+if grep -q 'kind: Ingress' <<<"$restore_render"; then
+  fail 'Restore render rozcestníku nesmí obsahovat Ingress.'
+fi
+
+printf 'Lokální kontrola rozcestníku prošla.\n'

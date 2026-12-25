@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wallet Sandbox – rozcestník</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f5c6b'/></svg>">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>EUDI Wallet sandbox</h1>
+      <p>Veřejný rozcestník služeb na <code>*.sandbox.walletmap.eu</code>. Záložka Architektura popisuje celý sandbox a každou komponentu.</p>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Záložky sandboxu">
+      <button type="button" role="tab" data-tab="rozcestnik" aria-controls="panel-rozcestnik" aria-selected="true">Rozcestník</button>
+      <button type="button" role="tab" data-tab="architektura" aria-controls="panel-architektura" aria-selected="false">Architektura</button>
+    </nav>
+
+    <section id="panel-rozcestnik" role="tabpanel">
+      <p class="meta">Odkazy vedou na veřejná rozhraní, která sandbox nasazuje. Interní služby veřejnou adresu nemají a jsou popsané v záložce Architektura.</p>
+      <div class="grid">
+        <article class="card">
+          <span class="chip">tento rozcestník</span>
+          <h2>Rozcestník</h2>
+          <p>Tato stránka. Odkazy na veřejné služby a popis architektury.</p>
+          <div class="links">
+            <a href="https://rozcestnik.sandbox.walletmap.eu/">https://rozcestnik.sandbox.walletmap.eu/</a>
+            <a href="https://rozcestnik.sandbox.walletmap.eu/health">https://rozcestnik.sandbox.walletmap.eu/health</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">EUDIPLO</span>
+          <h2>EUDIPLO UI</h2>
+          <p>Webový klient pro práci v tenantu <code>sandbox</code>, včetně QR prezentace.</p>
+          <div class="links">
+            <a href="https://eudiplo.sandbox.walletmap.eu/">https://eudiplo.sandbox.walletmap.eu/</a>
+            <a href="https://eudiplo.sandbox.walletmap.eu/health">https://eudiplo.sandbox.walletmap.eu/health</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">EUDIPLO</span>
+          <h2>EUDIPLO API</h2>
+          <p>Gateway, management API, protokolové endpointy a vydání testovacího EAA.</p>
+          <div class="links">
+            <a href="https://eudiplo-api.sandbox.walletmap.eu/">https://eudiplo-api.sandbox.walletmap.eu/</a>
+            <a href="https://eudiplo-api.sandbox.walletmap.eu/health">https://eudiplo-api.sandbox.walletmap.eu/health</a>
+            <a href="https://eudiplo-api.sandbox.walletmap.eu/api/docs">https://eudiplo-api.sandbox.walletmap.eu/api/docs</a>
+            <a href="https://eudiplo-api.sandbox.walletmap.eu/docs">https://eudiplo-api.sandbox.walletmap.eu/docs</a>
+            <a href="https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox">https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">identita</span>
+          <h2>Keycloak</h2>
+          <p>Evidence syntetických osob a přihlášení při vydání PID. Realm <code>pid-issuer-realm</code>.</p>
+          <div class="links">
+            <a href="https://idp.sandbox.walletmap.eu/">https://idp.sandbox.walletmap.eu/</a>
+            <a href="https://idp.sandbox.walletmap.eu/realms/pid-issuer-realm">https://idp.sandbox.walletmap.eu/realms/pid-issuer-realm</a>
+            <a href="https://idp.sandbox.walletmap.eu/realms/pid-issuer-realm/.well-known/openid-configuration">OIDC metadata realmu</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">vydavatel</span>
+          <h2>PID Issuer</h2>
+          <p>Referenční vydavatel mdoc PID a SD-JWT PID z atributů osoby v Keycloaku.</p>
+          <div class="links">
+            <a href="https://pid.sandbox.walletmap.eu/">https://pid.sandbox.walletmap.eu/</a>
+            <a href="https://pid.sandbox.walletmap.eu/.well-known/openid-credential-issuer">Metadata issueru</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">peněženka</span>
+          <h2>Wallet Provider</h2>
+          <p>Inicializace instance peněženky, WIA a KA. Kořen přesměruje na Swagger.</p>
+          <div class="links">
+            <a href="https://wallet-provider.sandbox.walletmap.eu/">https://wallet-provider.sandbox.walletmap.eu/</a>
+            <a href="https://wallet-provider.sandbox.walletmap.eu/swagger">https://wallet-provider.sandbox.walletmap.eu/swagger</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">registrace</span>
+          <h2>Registrátor RP</h2>
+          <p>Registrace vydavatelů a relying parties. Přihlášení vyžaduje PID z peněženky.</p>
+          <div class="links">
+            <a href="https://rp-registry.sandbox.walletmap.eu/">https://rp-registry.sandbox.walletmap.eu/</a>
+            <a href="https://rp-registry.sandbox.walletmap.eu/guide">https://rp-registry.sandbox.walletmap.eu/guide</a>
+            <a href="https://rp-registry.sandbox.walletmap.eu/wrp">https://rp-registry.sandbox.walletmap.eu/wrp</a>
+            <a href="https://rp-registry.sandbox.walletmap.eu/authentication">https://rp-registry.sandbox.walletmap.eu/authentication</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">registrace</span>
+          <h2>Verifier registrátoru</h2>
+          <p>OpenID4VP verifier pro přihlášení do registrátoru. Kořen přesměruje na Swagger UI.</p>
+          <div class="links">
+            <a href="https://rp-verifier.sandbox.walletmap.eu/">https://rp-verifier.sandbox.walletmap.eu/</a>
+            <a href="https://rp-verifier.sandbox.walletmap.eu/actuator/health">https://rp-verifier.sandbox.walletmap.eu/actuator/health</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">stav</span>
+          <h2>Stavové seznamy</h2>
+          <p>Veřejné čtení stavových seznamů PID a stavu peněženky. Kořen vrací 404, protože seznam na <code>/</code> není.</p>
+          <div class="links">
+            <a href="https://status.sandbox.walletmap.eu/">https://status.sandbox.walletmap.eu/</a>
+            <a href="https://status.sandbox.walletmap.eu/token_status_list">https://status.sandbox.walletmap.eu/token_status_list</a>
+            <a href="https://status.sandbox.walletmap.eu/identifier_list">https://status.sandbox.walletmap.eu/identifier_list</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">důvěra</span>
+          <h2>LoTE / trust</h2>
+          <p>Podepsané seznamy důvěry a veřejné certifikáty sandboxové PKI.</p>
+          <div class="links">
+            <a href="https://trust.sandbox.walletmap.eu/">https://trust.sandbox.walletmap.eu/</a>
+            <a href="https://trust.sandbox.walletmap.eu/lote-signer.pem">https://trust.sandbox.walletmap.eu/lote-signer.pem</a>
+            <a href="https://trust.sandbox.walletmap.eu/PIDProviders.jwt">PIDProviders.jwt</a>
+            <a href="https://trust.sandbox.walletmap.eu/WRPACProviders.jwt">WRPACProviders.jwt</a>
+            <a href="https://trust.sandbox.walletmap.eu/WRPRCProviders.jwt">WRPRCProviders.jwt</a>
+            <a href="https://trust.sandbox.walletmap.eu/WalletProviders.jwt">WalletProviders.jwt</a>
+            <a href="https://trust.sandbox.walletmap.eu/PubEAAProviders.jwt">PubEAAProviders.jwt</a>
+          </div>
+        </article>
+      </div>
+      <p class="note">Správa EJBCA, Trust Validator, RC signer, TSA, eaa-provider a PKI zůstávají interní a veřejný odkaz nemají.</p>
+    </section>
+
+    <section id="panel-architektura" role="tabpanel" hidden>
+      <div class="panel">
+        <h2>Architektura sandboxu</h2>
+        <p>Sandbox běží v Kubernetes namespace <code>edw-sbx</code>. Veřejné HTTPS je jen na hostech <code>*.sandbox.walletmap.eu</code>. TLS vydává cert-manager s <code>letsencrypt-issuer</code> zvlášť pro každý host. Databáze PostgreSQL a MariaDB jsou stávající instance na serveru; každá služba má vlastní sandboxovou databázi. Tajné hodnoty drží Kubernetes Secrets, ne tato stránka.</p>
+        <p>Cílový scénář: správce založí syntetickou osobu v Keycloaku, tester nainstaluje APK varianty <code>sandbox</code>, inicializuje peněženku u Wallet Provideru, získá PID a předloží údaje EUDIPLO jako registrovanému relying party. Důvěra jádra stojí na podepsaných LoTE. Etapa 09 s XML TL a LoTL se nespouští.</p>
+        <h3>Tok dokladu</h3>
+        <ol class="flow">
+          <li>Wallet Provider vydá atestaci instance peněženky.</li>
+          <li>PID Issuer ověří osobu přes Keycloak a vydá mdoc PID nebo SD-JWT PID.</li>
+          <li>Stav dokladu a stav peněženky se čtou z veřejného Status Listu.</li>
+          <li>Peněženka ověří vydavatele a RP proti LoTE na hostu trust.</li>
+          <li>Registrátor RP přijme přihlášení PID přes verifier a zapíše registraci.</li>
+          <li>EUDIPLO vyžádá prezentaci PID a po ověření může vydat testovací EAA.</li>
+        </ol>
+      </div>
+
+      <h2 style="margin-top:1.5rem">Veřejné komponenty</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Rozcestník</h3>
+          <p>Statická veřejná stránka tohoto sandboxu. Záložka Rozcestník odkazuje na veřejná URL. Záložka Architektura popisuje komponenty. Služba nemá databázi ani tajné hodnoty. Veřejná adresa je <a href="https://rozcestnik.sandbox.walletmap.eu/">https://rozcestnik.sandbox.walletmap.eu/</a>.</p>
+        </article>
+        <article class="card">
+          <h3>EUDIPLO</h3>
+          <p>Relying party cílového scénáře. UI je na <a href="https://eudiplo.sandbox.walletmap.eu/">eudiplo.sandbox.walletmap.eu</a>, API a protokolové endpointy na <a href="https://eudiplo-api.sandbox.walletmap.eu/">eudiplo-api.sandbox.walletmap.eu</a>. Tenant <code>sandbox</code> obsluhuje prezentaci PID a vydání testovacího EAA. Data drží SQLite na PVC. Při ověření PID připíná certifikát podepisovatele LoTE.</p>
+        </article>
+        <article class="card">
+          <h3>Keycloak</h3>
+          <p>Evidence osob a OpenID Connect při vydání PID. Veřejný host je <a href="https://idp.sandbox.walletmap.eu/">idp.sandbox.walletmap.eu</a>. Realm <code>pid-issuer-realm</code> obsahuje syntetické účty. Rozšíření ABCA ověřuje atestaci peněženky přes interní Trust Validator. Databáze je PostgreSQL.</p>
+        </article>
+        <article class="card">
+          <h3>PID Issuer</h3>
+          <p>Referenční vydavatel PID. Veřejné issuer ID je <a href="https://pid.sandbox.walletmap.eu/">https://pid.sandbox.walletmap.eu</a>. Vydává mdoc i SD-JWT z atributů Keycloaku. Důvěru atestace kontroluje interní Trust Validator. Stav vydaných dokladů zapisuje do Status Listu. Databáze je PostgreSQL. Do registrace v registrátoru běží na bootstrap přístupovém a registračním certifikátu.</p>
+        </article>
+        <article class="card">
+          <h3>Wallet Provider</h3>
+          <p>Referenční poskytovatel peněženky na <a href="https://wallet-provider.sandbox.walletmap.eu/">wallet-provider.sandbox.walletmap.eu</a>. Inicializuje instanci a vydává WIA a KA. Stav instance zapisuje do Status Listu v zemi <code>WS</code>. Databáze je PostgreSQL.</p>
+        </article>
+        <article class="card">
+          <h3>Registrátor RP</h3>
+          <p>Veřejná registrace vydavatelů a relying parties na <a href="https://rp-registry.sandbox.walletmap.eu/">rp-registry.sandbox.walletmap.eu</a>. Přihlášení vyžaduje PID z peněženky přes verifier. Registrace ukládá MariaDB. Klientský přístup k EJBCA je interní.</p>
+        </article>
+        <article class="card">
+          <h3>RP Verifier</h3>
+          <p>Verifier Endpoint pro přihlášení do registrátoru na <a href="https://rp-verifier.sandbox.walletmap.eu/">rp-verifier.sandbox.walletmap.eu</a>. Přijímá prezentaci PID přes OpenID4VP. Důvěru kontroluje Trust Validator. Veřejný health je <code>/actuator/health</code>.</p>
+        </article>
+        <article class="card">
+          <h3>Status List</h3>
+          <p>Veřejné čtení stavových seznamů na <a href="https://status.sandbox.walletmap.eu/">status.sandbox.walletmap.eu</a>. Cesty <code>/token_status_list</code> a <code>/identifier_list</code> jsou jen ke čtení. Zápis zůstává uvnitř clusteru. Země <code>CZ</code> podepisuje stav PID, země <code>WS</code> stav peněženky. Data jsou na PVC.</p>
+        </article>
+        <article class="card">
+          <h3>Trust / LoTE</h3>
+          <p>Veřejná publikace podepsaných LoTE na <a href="https://trust.sandbox.walletmap.eu/">trust.sandbox.walletmap.eu</a>. Seznamy <code>PIDProviders</code>, <code>WRPACProviders</code>, <code>WRPRCProviders</code>, <code>WalletProviders</code> a <code>PubEAAProviders</code> jsou JWT. Peněženka má vložený veřejný certifikát podepisovatele. Soubory leží na PVC.</p>
+        </article>
+      </div>
+
+      <h2 style="margin-top:1.5rem">Interní komponenty</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>PKI</h3>
+          <p>Sandboxová OpenSSL PKI. Klíče a certifikáty jsou v Kubernetes Secretu. Veřejné jsou jen certifikáty a LoTE na hostu trust. PKI nemá Ingress.</p>
+        </article>
+        <article class="card">
+          <h3>Trust Validator</h3>
+          <p>Interní kontrola důvěry. Keycloak ABCA, PID Issuer a RP Verifier volají <code>POST /trust</code> na službě v clusteru. Truststore obsahuje Wallet Provider CA a Wallet Status CA. LoTE Wallet Providerů načítá z veřejného hostu trust.</p>
+        </article>
+        <article class="card">
+          <h3>EJBCA</h3>
+          <p>Interní certifikační autorita pro přístupové certifikáty WRPAC. Správa zůstává v clusteru. Databáze je MariaDB. Registrátor k ní přistupuje klientským P12.</p>
+        </article>
+        <article class="card">
+          <h3>Sandbox TSA</h3>
+          <p>Interní RFC 3161 časová autorita. RC signer ji volá v clusteru. Veřejný Ingress nemá.</p>
+        </article>
+        <article class="card">
+          <h3>RC signer</h3>
+          <p>Interní podepisovač registračních certifikátů WRPRC. Spolupracuje s TSA a registrátorem. Veřejný Ingress nemá. Provozní WRPRC vznikne až po registraci RP.</p>
+        </article>
+        <article class="card">
+          <h3>eaa-provider</h3>
+          <p>Interní attribute provider pro testovací EAA. EUDIPLO z ověřeného PID převezme jméno a příjmení. Služba nemá Ingress a hodnoty PID neloguje jako provozní záznam.</p>
+        </article>
+        <article class="card">
+          <h3>Android peněženka</h3>
+          <p>Referenční Android aplikace ve variantě <code>sandbox</code>, název Wallet Sandbox, <code>applicationId</code> <code>eu.walletmap.sandbox</code>. Připojuje se k veřejným hostům tohoto sandboxu a má vložený certifikát podepisovatele LoTE. Není to clusterová služba.</p>
+        </article>
+        <article class="card">
+          <h3>PostgreSQL a MariaDB</h3>
+          <p>Stávající databázové instance mimo tento namespace. Keycloak, PID Issuer a Wallet Provider používají PostgreSQL. Registrátor RP a EJBCA používají MariaDB. EUDIPLO používá SQLite. Status List, trust a EUDIPLO drží data na PVC.</p>
+        </article>
+      </div>
+
+      <div class="panel" style="margin-top:1.25rem">
+        <h3>Co sandbox nenasazuje</h3>
+        <p>Trusted List Manager, XML TL a LoTL patří k přeskočené etapě 09. Jádro zůstává na podepsaných LoTE. Izolovaný namespace <code>edw-sbx-restore</code> slouží jen ke zkoušce obnovy a veřejný Ingress nedostává.</p>
+      </div>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

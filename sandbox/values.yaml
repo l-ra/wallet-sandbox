@@ -15,3 +15,4 @@ hosts:
   rpVerifier: rp-verifier.sandbox.walletmap.eu
   status: status.sandbox.walletmap.eu
   trust: trust.sandbox.walletmap.eu
+  rozcestnik: rozcestnik.sandbox.walletmap.eu

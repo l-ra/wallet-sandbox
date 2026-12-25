@@ -19,6 +19,7 @@ charts=(
   sandbox-tsa
   ejbca
   eaa-provider
+  rozcestnik
 )
 
 for chart in "${charts[@]}"; do

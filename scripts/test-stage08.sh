@@ -150,6 +150,7 @@ hosts = [
     "rp-verifier.sandbox.walletmap.eu",
     "status.sandbox.walletmap.eu",
     "trust.sandbox.walletmap.eu",
+    "rozcestnik.sandbox.walletmap.eu",
 ]
 blob = "\n".join((runbook, handover, stage))
 for host in hosts:

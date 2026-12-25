@@ -16,6 +16,7 @@ Všechny veřejné adresy v tomto postupu jsou pod `*.sandbox.walletmap.eu`.
 8. Vydání testovacího EAA z `https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox` po ověření PID a jeho prezentace.
 9. Místní reset peněženky. Účet v Keycloaku zůstane. Po resetu znovu inicializovat a vydat PID.
 10. Ověřit LoTE na `https://trust.sandbox.walletmap.eu/` a čtení stavu na `https://status.sandbox.walletmap.eu`.
+11. Otevřít rozcestník na `https://rozcestnik.sandbox.walletmap.eu/` a ověřit záložky Rozcestník a Architektura.
 
 ## Očekávaný záznam
 

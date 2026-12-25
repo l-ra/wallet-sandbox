@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Po nasazení ověří veřejné HTTPS rozcestníku přímým requestem. Na adresu Ingress nečeká.
+set +x
+set -euo pipefail
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
+command -v curl >/dev/null || fail 'Chybí curl.'
+
+host=rozcestnik.sandbox.walletmap.eu
+base="https://${host}"
+workdir="${HOME}/.cache/wallet-sandbox-rozcestnik"
+mkdir -p "$workdir"
+
+http_code() {
+  curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "$1"
+}
+
+expect_ok() {
+  local url=$1
+  local attempt code
+  for attempt in 1 2 3 4 5 6; do
+    code=$(http_code "$url" || true)
+    if [[ $code == 200 ]]; then
+      printf 'HTTPS %s vrátilo 200.\n' "$url"
+      return 0
+    fi
+    sleep 10
+  done
+  fail "HTTPS $url nevrátilo 200."
+}
+
+expect_ok "${base}/health"
+curl --silent --show-error --fail --max-time 30 "${base}/health" -o "${workdir}/health.txt"
+grep -q 'ok' "${workdir}/health.txt" || fail 'Health rozcestníku nevrátil ok.'
+
+expect_ok "${base}/"
+curl --silent --show-error --fail --max-time 30 "${base}/" -o "${workdir}/index.html"
+grep -q 'data-tab="rozcestnik"' "${workdir}/index.html" || fail 'Živá stránka nemá záložku Rozcestník.'
+grep -q 'data-tab="architektura"' "${workdir}/index.html" || fail 'Živá stránka nemá záložku Architektura.'
+grep -q 'idp.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí Keycloak.'
+grep -q 'pid.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí PID Issuer.'
+
+printf 'Veřejné HTTPS rozcestníku odpovídá.\n'

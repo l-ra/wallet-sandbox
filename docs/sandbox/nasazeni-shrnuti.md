@@ -19,6 +19,7 @@ Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy dob�
 | LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Instalace APK s vloženým sandboxovým podepisovatelem LoTE na telefonu |
 | Registrátor RP | `v0.2.2`, intended use `1` po publikaci image a `stage-05.yaml` [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634) | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 200 s výzvou `eudi-openid4vp://` | Přihlášení PID, registrace PID Issueru a EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
+| Rozcestník | Chart a image `0.1.0` jsou v Gitu; na cíli zatím nenasazené | `https://rozcestnik.sandbox.walletmap.eu` | Tato revize cíl nemění. Živé HTTPS se ověří až po merge, publikaci image a `helm-install.yaml`. | Publikace image, instalace a ověření záložek Rozcestník a Architektura |
 
 ## Interní služby
 

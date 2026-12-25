@@ -86,6 +86,7 @@ if have_secret status-list-config && have_secret status-list-keys; then
   helm_restore status-list status-list --set ingress.enabled=false
 fi
 helm_restore trust trust --set ingress.enabled=false
+helm_restore rozcestnik rozcestnik --set ingress.enabled=false
 if have_secret keycloak-db && have_secret keycloak-admin; then
   helm_restore keycloak keycloak --set ingress.enabled=false \
     --set-string "database.host=${POSTGRES_HOST}" \
@@ -125,7 +126,7 @@ if have_secret rp-registrar-ejbca && have_secret rp-registrar-db; then
     --set-string "database.name=wallet_sandbox_restore_rp_registrar"
 fi
 
-for deploy in eudiplo-api eudiplo-web trust-validator status-list trust keycloak wallet-provider pid-issuer sandbox-tsa rprc-signer rp-verifier ejbca eaa-provider; do
+for deploy in eudiplo-api eudiplo-web trust-validator status-list trust rozcestnik keycloak wallet-provider pid-issuer sandbox-tsa rprc-signer rp-verifier ejbca eaa-provider; do
   if kubectl -n "$restore" get deployment "$deploy" >/dev/null 2>&1; then
     kubectl -n "$restore" rollout status "deployment/${deploy}" --timeout=10m
   fi

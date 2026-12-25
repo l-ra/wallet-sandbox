@@ -52,6 +52,8 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `test-trust-validator-url.sh` | Lokálně ověří, že Git a `helm-install.yaml` drží Trust Validator URL s cestou `/trust` a kontrolu ABCA dotazu. |
 | `helm-lint-all.sh` | Lokálně lintuje a renderuje všechny sandboxové charty bez clusteru. |
 | `test-ghcr-publish.sh` | Lokálně ověří, že publikace GHCR staví `linux/amd64` a `linux/arm64` a že charty drží připnuté verze. Image nesestavuje a cluster nemění. |
+| `test-rozcestnik.sh` | Lokálně ověří záložky, veřejné hosty, popis komponent a Helm chart rozcestníku bez clusteru. |
+| `ci-rozcestnik-verify.sh` | Po nasazení ověří veřejné HTTPS rozcestníku přímými requesty; na adresu Ingress nečeká. |
 | `test-app-db-bootstrap.py` | Testuje aplikační bootstrap s náhradou `kubectl`, bez clusteru a skutečných hesel. |
 | `resolve-statefulset-pod.py` | Z metadat vypíše Ready pod pojmenovaného StatefulSetu; tajné hodnoty nečte. |
 | `ci-eudiplo-secret.sh` | V Actions připraví namespace `edw-sbx` a chybějící Secret `eudiplo-env` z proměnných prostředí; existující Secret nemění. |

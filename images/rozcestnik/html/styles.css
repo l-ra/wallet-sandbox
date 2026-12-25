@@ -23,10 +23,9 @@ html, body {
 a { color: var(--accent); }
 
 .wrap {
-  max-width: 1080px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 3rem;
-  overflow-x: hidden;
 }
 
 header h1 {
@@ -67,7 +66,7 @@ section[hidden] { display: none; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -99,8 +98,14 @@ article.card p, .panel p, .panel li {
 }
 
 .links a, .panel a, article.card a {
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.url-host,
+.url-seg {
+  white-space: nowrap;
 }
 
 .chip {
@@ -124,7 +129,18 @@ article.card p, .panel p, .panel li {
   font-size: 0.92rem;
 }
 
+@media (max-width: 800px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   header h1 { font-size: 1.45rem; }
   nav.tabs { flex-wrap: wrap; }
+  .wrap { padding-left: 0.85rem; padding-right: 0.85rem; }
+  .links a { font-size: 0.88rem; }
+}
+
+@media (max-width: 400px) {
+  article.card, .panel { padding: 0.85rem 0.7rem; }
+  .links a, article.card a { font-size: 0.8rem; }
 }

@@ -72,6 +72,10 @@ grep -q 'tag: "0.1.0"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil 
 grep -q 'host: rozcestnik.sandbox.walletmap.eu' rozcestnik/values.yaml || fail 'Chart rozcestnik nemá veřejný host.'
 grep -q "inputs.chart != 'rozcestnik'" .github/workflows/helm-install.yaml || fail 'helm-install.yaml při instalaci rozcestníku stále zakládá databáze.'
 grep -q 'ci-rozcestnik-verify.sh' .github/workflows/helm-install.yaml || fail 'helm-install.yaml po instalaci rozcestníku neověřuje veřejné HTTPS.'
+grep -q 'overflow-wrap: anywhere' images/rozcestnik/html/styles.css && fail 'CSS rozcestníku nesmí lámat URL uprostřed slova.'
+grep -q 'word-break: break-word' images/rozcestnik/html/styles.css && fail 'CSS rozcestníku nesmí lámat URL uprostřed slova.'
+grep -q 'url-host' images/rozcestnik/html/styles.css || fail 'CSS rozcestníku nedrží hostname URL pohromadě.'
+grep -q 'decoratePublicUrls' images/rozcestnik/html/app.js || fail 'Rozcestník neoznačuje veřejné URL pro čitelné zalamování.'
 
 bash scripts/helm-lint.sh rozcestnik rozcestnik edw-sbx
 rendered=$(helm template rozcestnik rozcestnik --namespace edw-sbx)

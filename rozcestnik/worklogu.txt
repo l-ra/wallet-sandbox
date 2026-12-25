@@ -1,1 +1,2 @@
 Připraven Helm chart rozcestnik pro namespace edw-sbx podle vzoru eudiplo. Veřejný host je rozcestnik.sandbox.walletmap.eu. Image se sestaví z images/rozcestnik pro linux/amd64 a linux/arm64. Cíl se z této revize neměnil a služba se nenasazovala. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
+Veřejné URL na stránce se zalamují jen za lomítkem. Hostname ani úsek cesty se nelámou uprostřed slova. Cíl se neměnil. Tajné hodnoty se nevypsaly.

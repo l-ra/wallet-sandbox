@@ -72,7 +72,8 @@ grep -q 'ejbca:8443' <<<"$rendered"
 grep -q 'rp-verifier.sandbox.walletmap.eu' <<<"$rendered"
 grep -q 'imagePullPolicy: Always' <<<"$rendered"
 grep -q 'ghcr.io/l-ra/wallet-sandbox/rp-registrar:v0.2.2' <<<"$rendered"
-grep -q 'new = '"'"'"intended_use_id": "1"'"'" images/rp-registrar/Dockerfile
+grep -q 'new = '"'"'"intended_use_id": "rp-verifier-1"'"'" images/rp-registrar/Dockerfile
+grep -q 'x509.DNSName(_host)' images/rp-registrar/Dockerfile
 grep -q 'old = '"'"'"intended_use_id": "TEST-01"'"'" images/rp-registrar/Dockerfile
 grep -q 'replace(old, new, 1)' images/rp-registrar/Dockerfile
 
@@ -80,7 +81,7 @@ rendered=$(helm template rp-verifier rp-verifier --namespace edw-sbx)
 grep -q 'x509_san_dns' <<<"$rendered"
 grep -q 'file:///keys/verifier.jks' <<<"$rendered"
 grep -q 'VERIFIER_INTENDEDUSES_0_ID' <<<"$rendered"
-grep -q 'value: "1"' <<<"$rendered"
+grep -q 'key: VERIFIER_INTENDEDUSES_0_ID' <<<"$rendered"
 grep -q 'VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE' <<<"$rendered"
 
 rendered=$(helm template ejbca ejbca --namespace edw-sbx)
@@ -166,6 +167,49 @@ with tempfile.NamedTemporaryFile() as sigfile, tempfile.NamedTemporaryFile() as 
         stdout=subprocess.DEVNULL,
     )
 print("Bootstrap WRPRC verifieru má typ rc-wrp+jwt a platný podpis. Hodnota se nevypisuje.")
+
+# Registrovaná cesta: P12 s řetězem -> jen listový certifikát, SAN kontrola.
+import os
+with tempfile.TemporaryDirectory() as tmp:
+    work = Path(tmp)
+    def sh(*args):
+        subprocess.check_call(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sh("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+       "-keyout", str(work / "ca.key"), "-out", str(work / "ca.crt"),
+       "-days", "2", "-subj", "/CN=Test EJBCA CA",
+       "-addext", "basicConstraints=critical,CA:TRUE")
+    sh("openssl", "req", "-newkey", "rsa:2048", "-nodes",
+       "-keyout", str(work / "leaf.key"), "-out", str(work / "leaf.csr"),
+       "-subj", "/CN=RP Verifier sandbox,O=Wallet Sandbox,C=CZ")
+    (work / "leaf.ext").write_text(
+        "subjectAltName=DNS:rp-verifier.sandbox.walletmap.eu,"
+        "URI:https://rp-verifier.sandbox.walletmap.eu/\n")
+    sh("openssl", "x509", "-req", "-in", str(work / "leaf.csr"),
+       "-CA", str(work / "ca.crt"), "-CAkey", str(work / "ca.key"),
+       "-CAcreateserial", "-out", str(work / "leaf.crt"), "-days", "2",
+       "-extfile", str(work / "leaf.ext"))
+    sh("openssl", "pkcs12", "-export", "-inkey", str(work / "leaf.key"),
+       "-in", str(work / "leaf.crt"), "-certfile", str(work / "ca.crt"),
+       "-name", "rp-verifier-access", "-out", str(work / "access.p12"),
+       "-passout", "pass:test-access-password")
+    leaf, key = mod.extract_leaf_and_key(
+        (work / "access.p12").read_bytes(), "test-access-password", work)
+    assert leaf.read_text().count("BEGIN CERTIFICATE") == 1, "řetěz CA nesmí zůstat"
+    mod.check_verifier_san(leaf)
+    try:
+        mod.check_verifier_san(work / "ca.crt")
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("SAN kontrola musí odmítnout certifikát bez DNS SAN")
+    if subprocess.run(["which", "keytool"], capture_output=True).returncode == 0:
+        jks = mod.build_keystore(leaf, key, "test-access-password", work)
+        listing = subprocess.check_output(
+            ["keytool", "-list", "-v", "-keystore", str(jks),
+             "-storepass", "test-access-password",
+             "-alias", "rp-verifier-access"], text=True)
+        assert "Certificate chain length: 1" in listing, listing
+print("Registrovaná cesta verifieru: jen listový certifikát a SAN kontrola prošly.")
 PY
 cleanup_pki
 trap - EXIT

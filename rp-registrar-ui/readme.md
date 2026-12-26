@@ -4,11 +4,11 @@ Pravidla práce: [AGENTS.md](../AGENTS.md). Instalace na cíl jde jen přes GitH
 
 UI registrátoru RP s backendem podle zadání v [docs/sandbox/registrator-ui.md](../docs/sandbox/registrator-ui.md) (issue #93). Veřejný host je `registrator.sandbox.walletmap.eu` s vlastním TLS secretem `registrator-sandbox-tls`.
 
-Backend drží `hash_pid` v paměti session a výstupy registrace zapisuje do Secretu `eudiplo-rp-registration`. ServiceAccount má RBAC jen na tento Secret. Vypnutí zápisu: `secretWrite.enabled=false`.
+Backend drží `hash_pid` v paměti session a výstupy registrace zapisuje do Secretu `eudiplo-rp-registration`, u šablony verifieru do `rp-verifier-registration`. ServiceAccount má RBAC jen na tyto dva Secrety. Vypnutí zápisu: `secretWrite.enabled=false`.
 
 Pod cestou `/hub` běží hub-kompatibilní shim pro EUDIPLO (issue #101): EUDIPLO s `EUDI_HUB_API_URL=https://registrator.sandbox.walletmap.eu/hub` registruje přímo proti registrátoru, tokenem je `hash_pid` operátora z UI. CSR přístupového certifikátu shim podepisuje přes EJBCA REST; chart volitelně mountuje Secrety `rp-registrar-ejbca` a `rp-registrar-env` (`hubShim.*` ve values), bez nich CSR endpoint vrací 501. Podrobnosti a omezení: [docs/sandbox/registrator-ui.md](../docs/sandbox/registrator-ui.md).
 
-Image se sestaví z `images/rp-registrar-ui/` jako `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.2.0` pro `linux/amd64` a `linux/arm64`. Před instalací musí image existovat v GHCR po ručním `ghcr-publish.yaml` s volbou `rp-registrar-ui`. Instalace na cíl je `helm-install.yaml` s chartem `rp-registrar-ui`, release `rp-registrar-ui` a namespace `edw-sbx`.
+Image se sestaví z `images/rp-registrar-ui/` jako `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.0` pro `linux/amd64` a `linux/arm64`. Před instalací musí image existovat v GHCR po ručním `ghcr-publish.yaml` s volbou `rp-registrar-ui`. Instalace na cíl je `helm-install.yaml` s chartem `rp-registrar-ui`, release `rp-registrar-ui` a namespace `edw-sbx`.
 
 Lokální kontrola bez clusteru:
 

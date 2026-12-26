@@ -15,6 +15,8 @@ import time
 from pathlib import Path
 
 NAMESPACE = "edw-sbx"
+VERIFIER_INTENDED_USE_ID = "rp-verifier-1"
+VERIFIER_DNS = "rp-verifier.sandbox.walletmap.eu"
 ALPHABET = string.ascii_letters + string.digits
 
 
@@ -177,57 +179,126 @@ def ensure_verifier_intended_use(pki_dir: Path) -> None:
     if not secret_exists("rp-verifier-env"):
         fail("Chybí Kubernetes Secret rp-verifier-env.")
     data = secret_data("rp-verifier-env")
-    data["VERIFIER_INTENDEDUSES_0_ID"] = "1"
+    data["VERIFIER_INTENDEDUSES_0_ID"] = VERIFIER_INTENDED_USE_ID
     data["VERIFIER_INTENDEDUSES_0_DESCRIPTION"] = "Person identification"
     data["VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"] = sign_verifier_wrprc(pki_dir)
     apply_secret("rp-verifier-env", literals=data)
     print("Bootstrap WRPRC verifieru je v Secretu rp-verifier-env. Hodnota se nevypisuje.")
 
 
-def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
-    existing = secret_data("rp-verifier-env") if secret_exists("rp-verifier-env") else {}
-    password = existing.get("VERIFIER_ACCESS_CERTIFICATE_PASSWORD") or rand(32)
+def build_keystore(leaf: Path, key: Path, password: str, work: Path) -> Path:
+    """JKS jen s listovým certifikátem pod aliasem rp-verifier-access."""
     jks = work / "verifier.jks"
-    p12 = work / "verifier.p12"
+    p12 = work / "verifier-leaf.p12"
+    for path in (jks, p12):
+        path.unlink(missing_ok=True)
     # Jen listový certifikát bez CA v řetězu, stejně jako u PID metadat a
     # Wallet Provider attestation; CA je trust anchor v LoTE WRPACProviders.
     run(
         [
-            "openssl",
-            "pkcs12",
-            "-export",
-            "-inkey",
-            str(pki_dir / "private" / "rp-verifier-access.key"),
-            "-in",
-            str(pki_dir / "public" / "rp-verifier-access.crt"),
-            "-name",
-            "rp-verifier-access",
-            "-out",
-            str(p12),
-            "-passout",
-            f"pass:{password}",
+            "openssl", "pkcs12", "-export",
+            "-inkey", str(key), "-in", str(leaf),
+            "-name", "rp-verifier-access",
+            "-out", str(p12), "-passout", f"pass:{password}",
         ]
     )
     run(
         [
-            "keytool",
-            "-importkeystore",
-            "-srckeystore",
-            str(p12),
-            "-srcstoretype",
-            "PKCS12",
-            "-srcstorepass",
-            password,
-            "-destkeystore",
-            str(jks),
-            "-deststoretype",
-            "JKS",
-            "-deststorepass",
-            password,
-            "-alias",
-            "rp-verifier-access",
-            "-noprompt",
+            "keytool", "-importkeystore",
+            "-srckeystore", str(p12), "-srcstoretype", "PKCS12",
+            "-srcstorepass", password,
+            "-destkeystore", str(jks), "-deststoretype", "JKS",
+            "-deststorepass", password,
+            "-alias", "rp-verifier-access", "-noprompt",
         ]
+    )
+    return jks
+
+
+def extract_leaf_and_key(p12_bytes: bytes, password: str, work: Path) -> tuple[Path, Path]:
+    """Z P12 od registrátoru vytáhne jen listový certifikát a klíč.
+
+    P12 může nést i řetěz CA; -clcerts bere jen listový certifikát.
+    """
+    source = work / "registered-access.p12"
+    leaf = work / "registered-leaf.pem"
+    key = work / "registered-key.pem"
+    source.write_bytes(p12_bytes)
+    os.chmod(source, 0o600)
+    for extra in ([], ["-legacy"]):
+        leaf_result = subprocess.run(
+            ["openssl", "pkcs12", "-in", str(source), "-clcerts", "-nokeys",
+             "-out", str(leaf), "-passin", f"pass:{password}", *extra],
+            capture_output=True, text=True,
+        )
+        key_result = subprocess.run(
+            ["openssl", "pkcs12", "-in", str(source), "-nocerts", "-nodes",
+             "-out", str(key), "-passin", f"pass:{password}", *extra],
+            capture_output=True, text=True,
+        )
+        if leaf_result.returncode == 0 and key_result.returncode == 0 \
+                and "BEGIN CERTIFICATE" in leaf.read_text(errors="replace") \
+                and "PRIVATE KEY" in key.read_text(errors="replace"):
+            os.chmod(key, 0o600)
+            return leaf, key
+    fail("Z Secretu rp-verifier-registration nejde přečíst přístupový certifikát. Hodnoty se nevypisují.")
+
+
+def check_verifier_san(leaf: Path) -> None:
+    """client_id verifieru je x509_san_dns:<host>; bez DNS SAN by peněženka
+    request odmítla, takže se na takový certifikát nepřepíná."""
+    result = subprocess.run(
+        ["openssl", "x509", "-in", str(leaf), "-noout",
+         "-ext", "subjectAltName"],
+        capture_output=True, text=True,
+    )
+    if f"DNS:{VERIFIER_DNS}" not in result.stdout:
+        fail(
+            "Registrovaný přístupový certifikát verifieru nemá SAN DNS "
+            f"{VERIFIER_DNS}; verifier se nepřepíná a zůstává na bootstrap "
+            "certifikátech. Zkontrolujte supportURI registrace a profil EJBCA."
+        )
+
+
+def registered_verifier_material() -> dict[str, bytes] | None:
+    if not secret_exists("rp-verifier-registration"):
+        return None
+    data = secret_bytes("rp-verifier-registration")
+    if not data.get("access.p12") or not data.get("registration.jwt"):
+        print("Secret rp-verifier-registration není úplný; použijí se bootstrap certifikáty verifieru.")
+        return None
+    return data
+
+
+def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
+    existing = secret_data("rp-verifier-env") if secret_exists("rp-verifier-env") else {}
+    registered = registered_verifier_material()
+    if registered is not None:
+        password = registered.get("access.p12.password", b"").decode(
+            "utf-8", "surrogateescape")
+        if not password:
+            fail("V Secretu rp-verifier-registration chybí access.p12.password.")
+        leaf, key = extract_leaf_and_key(registered["access.p12"], password, work)
+        check_verifier_san(leaf)
+        jks = build_keystore(leaf, key, password, work)
+        apply_secret("rp-verifier-keys", files={"verifier.jks": jks})
+        data = dict(existing)
+        data["VERIFIER_ACCESS_CERTIFICATE_KEYSTORE_PASSWORD"] = password
+        data["VERIFIER_ACCESS_CERTIFICATE_PASSWORD"] = password
+        data["VERIFIER_INTENDEDUSES_0_ID"] = registered.get(
+            "intended-use-id", b"").decode(
+                "utf-8", "surrogateescape").strip() or VERIFIER_INTENDED_USE_ID
+        data["VERIFIER_INTENDEDUSES_0_DESCRIPTION"] = "Person identification"
+        data["VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"] = registered[
+            "registration.jwt"].decode("utf-8", "surrogateescape").strip()
+        apply_secret("rp-verifier-env", literals=data)
+        print("Verifier používá registrované certifikáty ze Secretu rp-verifier-registration. Hodnoty se nevypisují.")
+        return
+    password = existing.get("VERIFIER_ACCESS_CERTIFICATE_PASSWORD") or rand(32)
+    jks = build_keystore(
+        pki_dir / "public" / "rp-verifier-access.crt",
+        pki_dir / "private" / "rp-verifier-access.key",
+        password, work,
     )
     apply_secret("rp-verifier-keys", files={"verifier.jks": jks})
     data = dict(existing)
@@ -235,7 +306,7 @@ def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
     data["VERIFIER_ACCESS_CERTIFICATE_PASSWORD"] = password
     apply_secret("rp-verifier-env", literals=data)
     ensure_verifier_intended_use(pki_dir)
-    print("Keystore verifieru je připravený jen s listovým certifikátem. Hodnoty se nevypisují.")
+    print("Verifier používá bootstrap certifikáty; keystore je jen s listovým certifikátem. Hodnoty se nevypisují.")
 
 
 def ensure_tsa_material(pki_dir: Path, work: Path) -> None:

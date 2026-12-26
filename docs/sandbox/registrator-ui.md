@@ -15,7 +15,7 @@ přenos PKCS#12, hesla a registračního JWT do Secretu
 
 Nová služba `rp-registrar-ui` v namespace `edw-sbx`, veřejný host
 `registrator.sandbox.walletmap.eu`, Helm chart podle vzoru `rozcestnik`,
-image `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.2.0` z
+image `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.0` z
 `images/rp-registrar-ui/` (základ `python:3.15.3-alpine3.25`, jediná
 závislost `segno==1.6.6` pro QR kód, stejně jako upstream registrátor,
 plus `openssl` pro klientské P12 a parsování certifikátů hub shimu).
@@ -39,8 +39,11 @@ Tok:
    seznamy jednotlivých entit přes allowlist proxy; `hash_pid` doplňuje
    backend, klient ho poslat nemůže).
 5. Průvodce registrací se šablonami EUDIPLO (RP, PID mdoc jen `given_name`
-   a `family_name`, intended use `1`) a PID Issuer (entitlement
-   PID_Provider, poskytovaná atestace PID) vytvoří chybějící entity
+   a `family_name`, intended use `1`), PID Issuer (entitlement
+   PID_Provider, poskytovaná atestace PID) a RP Verifier (verifier
+   registrátoru, PID mdoc pět atributů přihlášení, intended use
+   `rp-verifier-1`, supportURI verifieru; postup
+   [registrace-verifieru.md](registrace-verifieru.md)) vytvoří chybějící entity
    (law, legal person, identifier, legal entity, policy, provider,
    credential, intended use, supervisory authority, wallet RP) a existující
    znovu použije, takže pokračování po chybě nevytváří duplicity.
@@ -50,7 +53,11 @@ Tok:
    PKCS#12) a `/intended_use/certificate` (WRPRC; registrátor vrací
    base64url kompaktního JWT, backend dekóduje) a zapíše klíče
    `access.p12`, `access.p12.password` a zvolený `registration*.jwt` do
-   Secretu `eudiplo-rp-registration`. Heslo PKCS#12 buď zadá operátor
+   zvoleného Secretu z allowlistu `eudiplo-rp-registration` a
+   `rp-verifier-registration` (RBAC ServiceAccountu je omezené na tyto
+   dva Secrety); u verifieru navíc klíč `intended-use-id` s
+   identifikátorem intended use pro konfiguraci verifieru v etapě 05.
+   Heslo PKCS#12 buď zadá operátor
    (aspoň 12 znaků), nebo ho backend vygeneruje a uloží jen do Secretu.
    UI vidí jen názvy zapsaných klíčů a veřejné údaje certifikátu.
 

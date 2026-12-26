@@ -22,16 +22,34 @@ matches = sorted(pathlib.Path("/tmp").glob("eudi-srv-web-relyingparty-registrati
 if len(matches) != 1:
     raise SystemExit("Archiv registrátoru RP nemá očekávaný kořenový adresář.")
 shutil.move(str(matches[0]), "/app")
-# Upstream v0.2.2 žádá intended_use_id TEST-01. Sandboxový verifier a bootstrap WRPRC používají 1.
+# Upstream v0.2.2 žádá intended_use_id TEST-01. Sandboxový verifier a bootstrap WRPRC používají rp-verifier-1.
 routes = pathlib.Path("/app/app/RPR_routes.py")
 text = routes.read_text()
 old = '"intended_use_id": "TEST-01"'
-new = '"intended_use_id": "1"'
+new = '"intended_use_id": "rp-verifier-1"'
 if text.count(old) != 1:
     raise SystemExit("Registrátor v0.2.2 nemá právě jeden intended_use_id TEST-01.")
 routes.write_text(text.replace(old, new, 1))
 if '"intended_use_id": "TEST-01"' in routes.read_text():
     raise SystemExit("Patch intended_use_id registrátoru se nepodařil.")
+# Upstream do CSR přístupového certifikátu dává jen URI SAN ze supportURI.
+# Verifier používá client_id x509_san_dns, proto CSR musí nést i DNS SAN
+# z hostu supportURI, jinak peněženka request odmítne.
+ejbca_func = pathlib.Path("/app/app/EJBCA_and_DB_func.py")
+text = ejbca_func.read_text()
+old = "    final_SubjectAlternativename.append(x509.UniformResourceIdentifier(uniformResourceIdentifier))"
+new = (
+    "    final_SubjectAlternativename.append(x509.UniformResourceIdentifier(uniformResourceIdentifier))\n"
+    "    from urllib.parse import urlparse as _urlparse\n"
+    "    _host = _urlparse(uniformResourceIdentifier).hostname\n"
+    "    if _host:\n"
+    "        final_SubjectAlternativename.append(x509.DNSName(_host))"
+)
+if text.count(old) != 1:
+    raise SystemExit("Registrátor v0.2.2 nemá právě jeden URI SAN v CSR.")
+ejbca_func.write_text(text.replace(old, new, 1))
+if "x509.DNSName(_host)" not in ejbca_func.read_text():
+    raise SystemExit("Patch DNS SAN registrátoru se nepodařil.")
 PY
 WORKDIR /app
 RUN python -m pip install --upgrade pip \

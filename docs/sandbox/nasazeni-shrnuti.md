@@ -17,9 +17,9 @@ Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy dob�
 | Wallet Provider | `v0.2.2` | `https://wallet-provider.sandbox.walletmap.eu` | `/` vrací 302 na `/swagger`, `/swagger` vrátilo 200 | — |
 | Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Host odpovídá přes HTTPS. `/` vrací 404. `/token_status_list` a `/identifier_list` bez existujícího seznamu vracejí 404 | Zápis stavu po vydání dokladu |
 | LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Načtení důvěry v EUDIPLO při prezentaci |
-| Registrátor RP | `v0.2.2`, intended use `1` po publikaci image a `stage-05.yaml` [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634) | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 200 s výzvou `eudi-openid4vp://` | Přihlášení PID, registrace PID Issueru a EUDIPLO |
-| Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
-| UI registrátoru RP | Release `rp-registrar-ui`, image `0.1.0` nasazena, `0.2.0` s hub shimem připravena v PR | `https://registrator.sandbox.walletmap.eu` | `/health` i `/` 200 po publikaci image a helm installu 25. 12. 2026; veřejný seznam registrací prázdný | Živý test registrace s operátorským PID |
+| Registrátor RP | `v0.2.2`, intended use přihlášení `rp-verifier-1` (připraveno v Gitu, nasazení po merge) po publikaci image a `stage-05.yaml` [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634) | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 200 s výzvou `eudi-openid4vp://` | Přihlášení PID, registrace PID Issueru a EUDIPLO |
+| Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `rp-verifier-1`; po registraci operátorem přepne etapa 05 na registrované certifikáty ze Secretu `rp-verifier-registration` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
+| UI registrátoru RP | Release `rp-registrar-ui`, image `0.2.0` s hub shimem nasazena, `0.3.0` se šablonou verifieru připravena v PR | `https://registrator.sandbox.walletmap.eu` | `/health` i `/` 200 po publikaci image a helm installu 25. 12. 2026; veřejný seznam registrací prázdný | Živý test registrace s operátorským PID |
 | Rozcestník | Release `rozcestnik`, image `0.4.0` (připraveno v Gitu, nasazení po merge) | `https://rozcestnik.sandbox.walletmap.eu` | `/` vrátilo 200 (ověřeno 25. 12. 2026 po PR #91 a Helm install běhu 51753078804) | — |
 
 ## Interní služby
@@ -39,7 +39,7 @@ Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workf
 
 Přihlášení do registrátoru vyžaduje mdoc PID z peněženky. Jiná autentizace registrátor `v0.2.2` nemá. Keycloak heslo `sandbox-operator` k registrátoru nestačí.
 
-Sandboxový intended use je `1`. Chart verifieru, bootstrap WRPRC i živý `POST /ui/presentations` tuto hodnotu používají. Image registrátoru při sestavení nastaví `intended_use_id` na `1`. Živý `GET https://rp-registry.sandbox.walletmap.eu/authentication` vrací 200 a výzvu peněženky `eudi-openid4vp://`.
+Sandboxový intended use přihlášení je `rp-verifier-1`. Secret verifieru, bootstrap WRPRC i registrátor tuto hodnotu používají; image registrátoru při sestavení nastaví `intended_use_id` na `rp-verifier-1`. Živý `GET https://rp-registry.sandbox.walletmap.eu/authentication` vrací 200 a výzvu peněženky `eudi-openid4vp://`.
 
 `GET /wrp` vrací podepsaný prázdný seznam. `GET /wrp/urn:wallet-sandbox:pid-issuer` hlásí, že Wallet Relying Party neexistuje.
 

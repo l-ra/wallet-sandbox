@@ -8,7 +8,7 @@ Bezpečnostní model:
 - Prohlížeč má jen HttpOnly session cookie a CSRF token.
 - Výstupy certifikátů (PKCS#12, heslo, registrační JWT) jdou z backendu
   rovnou do Kubernetes Secretu; UI vidí jen názvy klíčů.
-- RBAC ServiceAccountu je omezené na jediný Secret (viz chart).
+- RBAC ServiceAccountu je omezené na dva Secrety (viz chart).
 """
 import base64
 import hashlib
@@ -40,6 +40,12 @@ REGISTRAR_URL = os.environ.get(
 ).rstrip("/")
 NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 SECRET_NAME = os.environ.get("SECRET_NAME", "eudiplo-rp-registration")
+ALLOWED_SECRETS = {"eudiplo-rp-registration", "rp-verifier-registration"}
+TEMPLATE_SECRETS = {
+    "eudiplo": "eudiplo-rp-registration",
+    "pid-issuer": "eudiplo-rp-registration",
+    "rp-verifier": "rp-verifier-registration",
+}
 SECRET_WRITE_ENABLED = os.environ.get("SECRET_WRITE_ENABLED", "true") == "true"
 K8S_API_URL = os.environ.get("K8S_API_URL", "https://kubernetes.default.svc").rstrip("/")
 K8S_TOKEN_FILE = os.environ.get(
@@ -191,20 +197,20 @@ def k8s(method, path, body=None):
             return exc.code, {}
 
 
-def secret_path():
-    return f"/api/v1/namespaces/{NAMESPACE}/secrets/{SECRET_NAME}"
+def secret_path(name=SECRET_NAME):
+    return f"/api/v1/namespaces/{NAMESPACE}/secrets/{name}"
 
 
-def write_secret(values):
+def write_secret(values, name=SECRET_NAME):
     """values: {klíč: bytes}. Vrací seznam zapsaných klíčů. Hodnoty neloguje."""
     if not SECRET_WRITE_ENABLED:
         raise RegistrarError(403, "Zápis do Secretu je v této instalaci vypnutý.")
     encoded = {k: base64.b64encode(v).decode() for k, v in values.items()}
-    status, existing = k8s("GET", secret_path())
+    status, existing = k8s("GET", secret_path(name))
     if status == 404:
         body = {
             "apiVersion": "v1", "kind": "Secret",
-            "metadata": {"name": SECRET_NAME, "namespace": NAMESPACE},
+            "metadata": {"name": name, "namespace": NAMESPACE},
             "type": "Opaque", "data": encoded,
         }
         status, _ = k8s(
@@ -217,12 +223,12 @@ def write_secret(values):
         body = {
             "apiVersion": "v1", "kind": "Secret",
             "metadata": {
-                "name": SECRET_NAME, "namespace": NAMESPACE,
+                "name": name, "namespace": NAMESPACE,
                 "resourceVersion": existing.get("metadata", {}).get("resourceVersion"),
             },
             "type": existing.get("type", "Opaque"), "data": data,
         }
-        status, _ = k8s("PUT", secret_path(), body)
+        status, _ = k8s("PUT", secret_path(name), body)
         if status != 200:
             raise RegistrarError(502, f"Kubernetes API odmítlo zápis Secretu (HTTP {status}).")
     else:
@@ -311,24 +317,35 @@ def ensure_credential(hash_pid, cred, steps):
 def run_wizard(hash_pid, template, fields, hub_credentials=None,
                purpose_texts=None, privacy_policy_uri=None,
                intended_identifier=None):
-    if template not in ("eudiplo", "pid-issuer"):
+    if template not in ("eudiplo", "pid-issuer", "rp-verifier"):
         raise RegistrarError(400, "Neznámá šablona registrace.")
     f = {
         "legalName": "Wallet Sandbox",
-        "tradeName": "EUDIPLO sandbox" if template == "eudiplo" else "PID Issuer sandbox",
+        "tradeName": {
+            "eudiplo": "EUDIPLO sandbox",
+            "pid-issuer": "PID Issuer sandbox",
+            "rp-verifier": "RP Verifier sandbox",
+        }[template],
         "country": "CZ",
         "email": "operator@sandbox.walletmap.eu",
         "phone": "+420000000000",
         "postalAddress": "Sandbox, Praha",
         "identifier": "CZ-SANDBOX-001",
         "identifierType": "http://data.europa.eu/eudi/id/EORI-No",
-        "supportURI": "https://rozcestnik.sandbox.walletmap.eu/",
-        "registryURI": "https://rp-registry.sandbox.walletmap.eu/",
-        "intendedUseIdentifier": "1",
-        "purpose": (
-            "Ověření jména a příjmení z PID v sandboxu"
-            if template == "eudiplo" else "Vydávání PID v sandboxu"
+        "supportURI": (
+            "https://rp-verifier.sandbox.walletmap.eu/"
+            if template == "rp-verifier"
+            else "https://rozcestnik.sandbox.walletmap.eu/"
         ),
+        "registryURI": "https://rp-registry.sandbox.walletmap.eu/",
+        "intendedUseIdentifier": (
+            "rp-verifier-1" if template == "rp-verifier" else "1"
+        ),
+        "purpose": {
+            "eudiplo": "Ověření jména a příjmení z PID v sandboxu",
+            "pid-issuer": "Vydávání PID v sandboxu",
+            "rp-verifier": "Přihlášení operátora do registrátoru RP",
+        }[template],
     }
     for key, value in (fields or {}).items():
         if key in f and isinstance(value, str) and value.strip():
@@ -375,7 +392,7 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "type": "http://data.europa.eu/eudi/policy/privacy-statement",
         }]},
         steps, "Politika soukromí")
-    provider_type = "Service_Provider" if template == "eudiplo" else "PID_Provider"
+    provider_type = "PID_Provider" if template == "pid-issuer" else "Service_Provider"
     provider_id = ensure_entity(
         hash_pid, "provider", provider_type,
         {"provider": [{
@@ -396,6 +413,16 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
                         "format": cred["format"], "meta": cred["type"],
                     }]},
                     steps, f"Poskytovaná atestace ({cred['type']})"))
+    elif template == "rp-verifier":
+        # Přesně atributy, které registrátor při přihlášení v DCQL žádá.
+        credential_id = ensure_credential(hash_pid, {
+            "format": "mso_mdoc", "type": "eu.europa.ec.eudi.pid.1",
+            "claims": [{"path": ["eu.europa.ec.eudi.pid.1", attr]} for attr in (
+                "family_name", "given_name", "birth_date",
+                "issuing_authority", "issuing_country")],
+        }, steps)
+        credential_ids = [credential_id]
+        provided_ids = []
     elif template == "eudiplo":
         credential_id = ensure_entity(
             hash_pid, "credential", "eu.europa.ec.eudi.pid.1",
@@ -427,7 +454,13 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         provided_ids = [provided_id]
     now_dt = datetime.now(timezone.utc)
     iu_identifier = intended_identifier or f["intendedUseIdentifier"]
-    purpose = purpose_texts or [{"content": f["purpose"], "lang": "cs"}]
+    if purpose_texts:
+        purpose = purpose_texts
+    elif template == "rp-verifier":
+        purpose = [{"content": f["purpose"], "lang": "cs"},
+                   {"content": "Person identification", "lang": "en"}]
+    else:
+        purpose = [{"content": f["purpose"], "lang": "cs"}]
     intended_use_id = ensure_entity(
         hash_pid, "intended_use", iu_identifier,
         {"intended_uses": [{
@@ -448,9 +481,9 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         }]},
         steps, "Dozorový orgán")
     entitlement = (
-        "https://uri.etsi.org/19475/Entitlement/Service_Provider"
-        if template == "eudiplo"
-        else "https://uri.etsi.org/19475/Entitlement/PID_Provider"
+        "https://uri.etsi.org/19475/Entitlement/PID_Provider"
+        if template == "pid-issuer"
+        else "https://uri.etsi.org/19475/Entitlement/Service_Provider"
     )
     wrp_id = ensure_entity(
         hash_pid, "wallet_rp", f["tradeName"],
@@ -467,7 +500,9 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         }]},
         steps, "Wallet Relying Party")
     return {"template": template, "steps": steps,
-            "wrp_id": wrp_id, "intended_use_id": intended_use_id}
+            "wrp_id": wrp_id, "intended_use_id": intended_use_id,
+            "intended_use_identifier": iu_identifier,
+            "secret_name": TEMPLATE_SECRETS[template]}
 
 
 def decode_jws_payload(signed):
@@ -637,7 +672,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.2.0"
+    server_version = "rp-registrar-ui/0.3.0"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -741,6 +776,7 @@ class Handler(BaseHTTPRequestHandler):
                     "last_registration": sess.get("last_registration"),
                     "secret_write_enabled": SECRET_WRITE_ENABLED,
                     "secret_name": SECRET_NAME, "namespace": NAMESPACE,
+                    "secret_names": sorted(ALLOWED_SECRETS),
                 }, headers)
             if path == "/api/public/wrp":
                 return self.send_json(
@@ -749,13 +785,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.auth_status()
             if path == "/api/secret/status":
                 self.require_auth()
-                status, existing = k8s("GET", secret_path())
+                query = urllib.parse.parse_qs(
+                    urllib.parse.urlparse(self.path).query)
+                name = (query.get("name") or [SECRET_NAME])[0]
+                if name not in ALLOWED_SECRETS:
+                    raise RegistrarError(400, "Nepovolený Secret.")
+                status, existing = k8s("GET", secret_path(name))
                 if status == 404:
-                    return self.send_json(200, {"exists": False, "keys": []})
+                    return self.send_json(
+                        200, {"exists": False, "keys": [], "name": name})
                 if status != 200:
                     raise RegistrarError(502, f"Kubernetes API vrátilo HTTP {status}.")
                 return self.send_json(200, {
-                    "exists": True,
+                    "exists": True, "name": name,
                     "keys": sorted((existing.get("data") or {}).keys()),
                 })
             return self.send_json(404, {"error": "Nenalezeno."})
@@ -804,6 +846,8 @@ class Handler(BaseHTTPRequestHandler):
                 auth["last_registration"] = {
                     "template": result["template"], "wrp_id": result["wrp_id"],
                     "intended_use_id": result["intended_use_id"],
+                    "intended_use_identifier": result["intended_use_identifier"],
+                    "secret_name": result["secret_name"],
                 }
                 return self.send_json(200, result)
             if path == "/api/certificates":
@@ -1082,6 +1126,14 @@ class Handler(BaseHTTPRequestHandler):
         wrp_id = body.get("wrp_id")
         intended_use_id = body.get("intended_use_id")
         jwt_key = body.get("jwt_key") or "registration.jwt"
+        secret_name = body.get("secret_name") or SECRET_NAME
+        if secret_name not in ALLOWED_SECRETS:
+            raise RegistrarError(400, "Nepovolený cílový Secret.")
+        iu_identifier = body.get("intended_use_identifier")
+        if iu_identifier is not None and (
+                not isinstance(iu_identifier, str)
+                or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", iu_identifier)):
+            raise RegistrarError(400, "Nepovolený identifikátor intended use.")
         if not isinstance(wrp_id, int) or not isinstance(intended_use_id, int):
             raise RegistrarError(400, "Chybí wrp_id nebo intended_use_id.")
         if jwt_key not in ALLOWED_JWT_KEYS:
@@ -1106,16 +1158,22 @@ class Handler(BaseHTTPRequestHandler):
                 502, "Registrátor nevrátil očekávaný tvar certifikátů.")
         if jwt.count(".") != 2:
             raise RegistrarError(502, "Registrační certifikát nemá tvar kompaktního JWT.")
-        keys = write_secret({
+        values = {
             "access.p12": p12,
             "access.p12.password": password.encode(),
             jwt_key: jwt.encode(),
-        })
+        }
+        if secret_name == "rp-verifier-registration":
+            # Identifikátor intended use pro konfiguraci verifieru
+            # (VERIFIER_INTENDEDUSES_0_ID v etapě 05).
+            values["intended-use-id"] = (
+                iu_identifier or "rp-verifier-1").encode()
+        keys = write_secret(values, secret_name)
         presentation = {}
         if isinstance(access.get("data"), dict):
             presentation = access["data"].get("certificate_presentation") or {}
         return self.send_json(200, {
-            "written_keys": keys, "secret_name": SECRET_NAME,
+            "written_keys": keys, "secret_name": secret_name,
             "namespace": NAMESPACE, "certificate": presentation,
         })
 

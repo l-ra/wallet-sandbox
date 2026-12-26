@@ -67,6 +67,7 @@
       <select name="template">
         <option value="eudiplo">EUDIPLO jako RP (PID mdoc: jméno a příjmení, intended use 1)</option>
         <option value="pid-issuer">PID Issuer jako poskytovatel PID</option>
+        <option value="rp-verifier">RP Verifier registrátoru (PID mdoc: 5 atributů přihlášení, intended use rp-verifier-1)</option>
       </select>
     </label>
     <label>Právní název <input name="legalName" value="Wallet Sandbox"></label>
@@ -101,6 +102,13 @@
   <p id="secret-state" class="state"></p>
   <form id="cert-form">
     <label>wrp_id <input name="wrp_id" type="number" required></label>
+    <input name="intended_use_identifier" type="hidden">
+    <label>Cílový Secret
+      <select name="secret_name">
+        <option>eudiplo-rp-registration</option>
+        <option>rp-verifier-registration</option>
+      </select>
+    </label>
     <label>intended_use_id <input name="intended_use_id" type="number" required></label>
     <label>Klíč pro registrační JWT
       <select name="jwt_key">

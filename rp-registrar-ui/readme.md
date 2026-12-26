@@ -8,7 +8,7 @@ Backend drží `hash_pid` v paměti session a výstupy registrace zapisuje do Se
 
 Pod cestou `/hub` běží hub-kompatibilní shim pro EUDIPLO (issue #101): EUDIPLO s `EUDI_HUB_API_URL=https://registrator.sandbox.walletmap.eu/hub` registruje přímo proti registrátoru, tokenem je `hash_pid` operátora z UI. CSR přístupového certifikátu shim podepisuje přes EJBCA REST; chart volitelně mountuje Secrety `rp-registrar-ejbca` a `rp-registrar-env` (`hubShim.*` ve values), bez nich CSR endpoint vrací 501. Podrobnosti a omezení: [docs/sandbox/registrator-ui.md](../docs/sandbox/registrator-ui.md).
 
-Image se sestaví z `images/rp-registrar-ui/` jako `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.0` pro `linux/amd64` a `linux/arm64`. Před instalací musí image existovat v GHCR po ručním `ghcr-publish.yaml` s volbou `rp-registrar-ui`. Instalace na cíl je `helm-install.yaml` s chartem `rp-registrar-ui`, release `rp-registrar-ui` a namespace `edw-sbx`.
+Image se sestaví z `images/rp-registrar-ui/` jako `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.1` pro `linux/amd64` a `linux/arm64`. Před instalací musí image existovat v GHCR po ručním `ghcr-publish.yaml` s volbou `rp-registrar-ui`. Instalace na cíl je `helm-install.yaml` s chartem `rp-registrar-ui`, release `rp-registrar-ui` a namespace `edw-sbx`.
 
 Lokální kontrola bez clusteru:
 

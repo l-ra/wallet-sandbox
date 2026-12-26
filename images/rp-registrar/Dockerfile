@@ -50,6 +50,20 @@ if text.count(old) != 1:
 ejbca_func.write_text(text.replace(old, new, 1))
 if "x509.DNSName(_host)" not in ejbca_func.read_text():
     raise SystemExit("Patch DNS SAN registrátoru se nepodařil.")
+
+# Upstream načítá důvěryhodné CA ze souborů .pem a klíčuje je podle issueru
+# certifikátu CA. Sandboxová PID CA je intermediate pod kořenovou CA, takže
+# issuer je kořen a ověření PID listu (issuer = PID CA) nikdy neprojde.
+# Klíč musí být subject CA.
+init = pathlib.Path("/app/app/__init__.py")
+text = init.read_text()
+old = "                    issuer=certificate.issuer"
+new = "                    issuer=certificate.subject"
+if text.count(old) != 1:
+    raise SystemExit("Registrátor v0.2.2 nemá právě jeden issuer trusted CA.")
+init.write_text(text.replace(old, new, 1))
+if "issuer=certificate.subject" not in init.read_text():
+    raise SystemExit("Patch trusted CA registrátoru se nepodařil.")
 PY
 WORKDIR /app
 RUN python -m pip install --upgrade pip \

@@ -123,3 +123,9 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- pole cert profilu WRPAC ---"
   /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC -listFields 2>&1 | grep -iE "override|dn|extension" | head -20
 '
+
+kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
+  echo "--- edit allowDNOverride ---"
+  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC allowDNOverride true 2>&1 | tail -5
+  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC -getValue allowDNOverride 2>&1 | tail -3
+'

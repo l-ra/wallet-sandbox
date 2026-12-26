@@ -60,6 +60,12 @@ for component in "${components[@]}"; do
 done
 
 grep -q 'registrator.sandbox.walletmap.eu' "$html" || fail 'Rozcestník neuvádí UI registrátoru.'
+grep -q 'data-tab="certifikaty"' "$html" || fail 'Chybí záložka Certifikáty.'
+grep -q 'data-tab="lote"' "$html" || fail 'Chybí záložka LoTE.'
+[[ -f images/rozcestnik/html/pki.json ]] || fail 'Chybí snímek PKI pki.json.'
+python3 -c "import json; d=json.load(open('images/rozcestnik/html/pki.json')); assert len(d['certificates'])>=20; assert len(d['lists'])==5; assert all(c['description'] for c in d['certificates'])" || fail 'Snímek PKI nemá očekávaný obsah.'
+grep -q 'location /trust-lists/' images/rozcestnik/nginx.conf || fail 'NGINX rozcestníku neproxuje LoTE seznamy.'
+grep -q 'trust-lists/' images/rozcestnik/html/app.js || fail 'Záložka LoTE nenačítá živé seznamy.'
 grep -q 'Etapa 09' "$html" || fail 'Architektura neuvádí přeskočenou etapu 09.'
 
 for needle in "BEGIN PRIVATE" "BEGIN RSA PRIVATE" "password="; do
@@ -69,7 +75,7 @@ done
 grep -q 'FROM nginxinc/nginx-unprivileged:1.30.6-alpine' images/rozcestnik/Dockerfile || fail 'Dockerfile rozcestníku nemá připnutý NGINX unprivileged.'
 grep -q 'location = /health' images/rozcestnik/nginx.conf || fail 'NGINX rozcestníku nemá /health.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rozcestnik' rozcestnik/values.yaml || fail 'Chart rozcestnik neukazuje na sandboxový image.'
-grep -q 'tag: "0.2.0"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
+grep -q 'tag: "0.3.0"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
 grep -q 'host: rozcestnik.sandbox.walletmap.eu' rozcestnik/values.yaml || fail 'Chart rozcestnik nemá veřejný host.'
 grep -q "inputs.chart != 'rozcestnik'" .github/workflows/helm-install.yaml || fail 'helm-install.yaml při instalaci rozcestníku stále zakládá databáze.'
 grep -q 'ci-rozcestnik-verify.sh' .github/workflows/helm-install.yaml || fail 'helm-install.yaml po instalaci rozcestníku neověřuje veřejné HTTPS.'
@@ -82,7 +88,7 @@ bash scripts/helm-lint.sh rozcestnik rozcestnik edw-sbx
 rendered=$(helm template rozcestnik rozcestnik --namespace edw-sbx)
 grep -q 'kind: Ingress' <<<"$rendered" || fail 'Render rozcestníku nemá Ingress.'
 grep -q 'rozcestnik.sandbox.walletmap.eu' <<<"$rendered" || fail 'Render rozcestníku nemá veřejný host.'
-grep -q 'ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.2.0' <<<"$rendered" || fail 'Render rozcestníku nemá připnutý image.'
+grep -q 'ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.3.0' <<<"$rendered" || fail 'Render rozcestníku nemá připnutý image.'
 restore_render=$(helm template rozcestnik rozcestnik --namespace edw-sbx-restore --set ingress.enabled=false)
 if grep -q 'kind: Ingress' <<<"$restore_render"; then
   fail 'Restore render rozcestníku nesmí obsahovat Ingress.'

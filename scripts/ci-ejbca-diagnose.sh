@@ -42,4 +42,32 @@ with tempfile.TemporaryDirectory() as td:
         ctx = ssl._create_unverified_context()
         ctx.load_cert_chain(str(pem))
         probe("s-klientskym-certem", ctx)
+
+# Replika volání registrátoru s neplatným CSR: ukáže chybu EJBCA bez vydání certifikátu.
+import json, urllib.request
+ctx = ssl._create_unverified_context()
+try:
+    ctx.load_cert_chain(str(pem))
+except Exception:
+    pass
+body = json.dumps({
+    "certificate_request": "-----BEGIN CERTIFICATE REQUEST-----\ninvalid\n-----END CERTIFICATE REQUEST-----",
+    "certificate_profile_name": "WRPAC",
+    "end_entity_profile_name": "WRPAC",
+    "certificate_authority_name": "PID Issuer CA - CZ 02",
+    "username": os.environ.get("EJBCA_USERNAME", ""),
+    "password": os.environ.get("EJBCA_PASSWORD", ""),
+    "include_chain": True,
+}).encode()
+for path in ("/ejbca/ejbca-rest-api/v1/certificate/pkcs10enroll/certificate/pkcs10enroll",
+             "/ejbca/ejbca-rest-api/v1/certificate/pkcs10enroll"):
+    req = urllib.request.Request("https://ejbca:8443" + path, data=body,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, context=ctx, timeout=15) as r:
+            print("enroll", path.rsplit("/",1)[-1], r.status, r.read()[:300])
+    except urllib.error.HTTPError as e:
+        print("enroll", path, e.code, e.read()[:500].decode(errors="replace"))
+    except Exception as e:
+        print("enroll", path, "CHYBA:", type(e).__name__, str(e)[:200])
 PY

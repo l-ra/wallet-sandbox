@@ -4,7 +4,8 @@
     rozcestnik: document.getElementById("panel-rozcestnik"),
     architektura: document.getElementById("panel-architektura"),
     certifikaty: document.getElementById("panel-certifikaty"),
-    lote: document.getElementById("panel-lote")
+    lote: document.getElementById("panel-lote"),
+    strom: document.getElementById("panel-strom")
   };
 
   function currentTab() {
@@ -38,10 +39,54 @@
       "</h2><p>" + esc(c.description) + "</p>" + rows + "</article>";
   }
 
+  function renderTree() {
+    if (!pkiData) return;
+    var byCn = {};
+    pkiData.certificates.forEach(function (c) { byCn[c.cn] = c; c.children = []; });
+    var roots = [];
+    pkiData.certificates.forEach(function (c) {
+      var parent = c.parentCn && byCn[c.parentCn];
+      if (parent && parent !== c) parent.children.push(c); else roots.push(c);
+    });
+    function nodeHtml(c) {
+      var kind = c.cn === "Wallet Sandbox Root CA" ? "kořenová autorita"
+        : c.isCa ? "mezilehlá autorita" : "listový certifikát";
+      var html = '<li><button type="button" class="node' + (c.isCa ? " ca" : "") +
+        '" data-cert="' + esc(c.id) + '"><span class="kind">' + kind + "</span>" + esc(c.cn) + "</button>";
+      if (c.children.length) {
+        html += "<ul>" + c.children.map(nodeHtml).join("") + "</ul>";
+      }
+      return html + "</li>";
+    }
+    roots.sort(function (a, b) {
+      return (a.cn === "Wallet Sandbox Root CA" ? -1 : 0) - (b.cn === "Wallet Sandbox Root CA" ? -1 : 0);
+    });
+    document.getElementById("pki-tree").innerHTML = "<ul>" + roots.map(nodeHtml).join("") + "</ul>";
+    var detail = document.getElementById("pki-tree-detail");
+    function select(id) {
+      var c = null;
+      pkiData.certificates.forEach(function (x) { if (x.id === id) c = x; });
+      if (!c) return;
+      Array.prototype.forEach.call(document.querySelectorAll("#pki-tree button.node"), function (b) {
+        b.classList.toggle("selected", b.getAttribute("data-cert") === id);
+      });
+      detail.innerHTML = certCard(c) +
+        '<p><a href="#cert-' + esc(c.id) + '">otevřít v záložce Certifikáty</a></p>';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#pki-tree button.node"), function (b) {
+      b.addEventListener("click", function () {
+        select(b.getAttribute("data-cert"));
+        if (window.innerWidth <= 760) detail.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+    select("wallet-sandbox-root-ca");
+  }
+
   function renderCerts() {
     if (!pkiData) return;
     document.getElementById("pki-generated").textContent = pkiData.generatedAt;
     document.getElementById("cert-list").innerHTML = pkiData.certificates.map(certCard).join("");
+    renderTree();
     var hash = (location.hash || "").replace("#", "");
     if (hash.indexOf("cert-") === 0) {
       var el = document.getElementById(hash);

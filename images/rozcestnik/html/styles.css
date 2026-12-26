@@ -144,3 +144,21 @@ article.card p, .panel p, .panel li {
   article.card, .panel { padding: 0.85rem 0.7rem; }
   .links a, article.card a { font-size: 0.8rem; }
 }
+
+.tree-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.tree ul { list-style: none; margin: 0; padding-left: 1.4rem; position: relative; }
+.tree > ul { padding-left: 0; }
+.tree li { position: relative; padding: 0.18rem 0 0.18rem 0.9rem; }
+.tree li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--chip); }
+.tree li:last-child::before { bottom: auto; height: 1.15rem; }
+.tree li::after { content: ""; position: absolute; left: 0; top: 1.15rem; width: 0.8rem; border-top: 2px solid var(--chip); }
+.tree > ul > li { padding-left: 0; }
+.tree > ul > li::before, .tree > ul > li::after { display: none; }
+.tree button.node { font: inherit; text-align: left; background: var(--card); color: inherit; border: 1px solid var(--chip); border-radius: 0.6rem; padding: 0.35rem 0.6rem; cursor: pointer; max-width: 100%; }
+.tree button.node:hover, .tree button.node.selected { border-color: #0f5c6b; outline: 2px solid #0f5c6b33; }
+.tree .node .kind { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+.tree .node.ca { font-weight: 600; }
+@media (max-width: 760px) {
+  .tree-layout { grid-template-columns: 1fr; }
+  .tree ul { padding-left: 0.9rem; }
+}

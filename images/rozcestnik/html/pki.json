@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26T06:59:36Z",
+ "generatedAt": "2026-12-26T07:10:49Z",
  "certificates": [
   {
    "id": "pid-issuer-ca-cz-02",
@@ -16,7 +16,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ.",
-   "published": false
+   "published": false,
+   "parentCn": ""
   },
   {
    "id": "pid-issuer-ca-eu-02",
@@ -33,7 +34,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Záložní CA v EJBCA pro vydávání přístupových certifikátů registrátorem.",
-   "published": false
+   "published": false,
+   "parentCn": ""
   },
   {
    "cn": "Wallet Sandbox PID Issuer CA",
@@ -52,6 +54,7 @@
    ],
    "id": "wallet-sandbox-pid-issuer-ca",
    "description": "Mezilehlá CA vydavatele PID. Její certifikát je v LoTE PIDProviders jako kotva důvěry pro PID doklady.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -71,6 +74,7 @@
    ],
    "id": "wallet-sandbox-pid-status-ca",
    "description": "Mezilehlá CA pro podepisování stavových seznamů PID (revokace). V LoTE PIDProviders je revokační službou.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -90,6 +94,7 @@
    ],
    "id": "wallet-sandbox-pub-eaa-ca",
    "description": "Mezilehlá CA pro veřejné EAA (Pub-EAA). Kotva důvěry v LoTE PubEAAProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -109,6 +114,7 @@
    ],
    "id": "wallet-sandbox-pub-eaa-status-ca",
    "description": "Mezilehlá CA pro stavové seznamy Pub-EAA. Revokační služba v LoTE PubEAAProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -126,7 +132,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Kořenová certifikační autorita sandboxové PKI. Vydává mezilehlé CA jednotlivých oblastí důvěry.",
-   "published": false
+   "published": false,
+   "parentCn": ""
   },
   {
    "cn": "Wallet Sandbox WRPAC CA",
@@ -145,6 +152,7 @@
    ],
    "id": "wallet-sandbox-wrpac-ca",
    "description": "Mezilehlá CA pro přístupové certifikáty relying parties (WRPAC). Kotva důvěry v LoTE WRPACProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -164,6 +172,7 @@
    ],
    "id": "wallet-sandbox-wrpac-status-ca",
    "description": "Mezilehlá CA pro stavové seznamy přístupových certifikátů. Revokační služba v LoTE WRPACProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -183,6 +192,7 @@
    ],
    "id": "wallet-sandbox-wrprc-ca",
    "description": "Mezilehlá CA pro registrační certifikáty (WRPRC). Kotva důvěry v LoTE WRPRCProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -202,6 +212,7 @@
    ],
    "id": "wallet-sandbox-wrprc-status-ca",
    "description": "Mezilehlá CA pro stavové seznamy registračních certifikátů. Revokační služba v LoTE WRPRCProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -221,6 +232,7 @@
    ],
    "id": "wallet-sandbox-wallet-provider-ca",
    "description": "Mezilehlá CA Wallet Provideru. Kotva důvěry v LoTE WalletProviders pro atestace instance peněženky.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -240,6 +252,7 @@
    ],
    "id": "wallet-sandbox-wallet-status-ca",
    "description": "Mezilehlá CA pro stavové seznamy peněženky. Revokační služba v LoTE WalletProviders.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -263,6 +276,7 @@
    ],
    "id": "wallet-sandbox-lote-signer",
    "description": "Podepisuje všechny LoTE seznamy důvěry. Jeho veřejný certifikát je vložený v sandboxovém APK peněženky.",
+   "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
   {
@@ -280,7 +294,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Listový certifikát PID Issueru. Podepisuje vydané PID doklady a metadata issueru.",
-   "published": false
+   "published": false,
+   "parentCn": "Wallet Sandbox PID Issuer CA"
   },
   {
    "cn": "Wallet Sandbox PID Issuer Access",
@@ -299,6 +314,7 @@
    ],
    "id": "wallet-sandbox-pid-issuer-access",
    "description": "Bootstrap přístupový certifikát PID Issueru jako relying party (WRPAC z vlastní CA před registrací).",
+   "parentCn": "Wallet Sandbox WRPAC CA",
    "published": true
   },
   {
@@ -316,7 +332,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Listový certifikát pro podepisování stavových seznamů PID.",
-   "published": false
+   "published": false,
+   "parentCn": "Wallet Sandbox PID Status CA"
   },
   {
    "cn": "Wallet Sandbox RP Verifier Access",
@@ -335,6 +352,7 @@
    ],
    "id": "wallet-sandbox-rp-verifier-access",
    "description": "Přístupový certifikát verifieru registrátoru. Podepisuje OpenID4VP requesty při přihlášení PID.",
+   "parentCn": "Wallet Sandbox WRPAC CA",
    "published": true
   },
   {
@@ -352,7 +370,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Certifikát interní časové autority (EKU timeStamping) pro RC signer registrátoru.",
-   "published": false
+   "published": false,
+   "parentCn": "Wallet Sandbox Root CA"
   },
   {
    "cn": "Wallet Sandbox WRPRC Signer",
@@ -371,6 +390,7 @@
    ],
    "id": "wallet-sandbox-wrprc-signer",
    "description": "Listový certifikát podepisovatele registračních certifikátů (bootstrap WRPRC verifieru).",
+   "parentCn": "Wallet Sandbox WRPRC CA",
    "published": true
   },
   {
@@ -388,7 +408,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Listový certifikát Wallet Provideru. Podepisuje atestace instance peněženky (WIA/KA).",
-   "published": false
+   "published": false,
+   "parentCn": "Wallet Sandbox Wallet Provider CA"
   },
   {
    "id": "wallet-sandbox-wallet-status",
@@ -405,7 +426,8 @@
    "fingerprint": "",
    "sources": [],
    "description": "Listový certifikát pro podepisování stavových seznamů peněženky.",
-   "published": false
+   "published": false,
+   "parentCn": "Wallet Sandbox Wallet Status CA"
   }
  ],
  "lists": [

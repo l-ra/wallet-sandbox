@@ -2,3 +2,4 @@ Připraven Helm chart rozcestnik pro namespace edw-sbx podle vzoru eudiplo. Veř
 Veřejné URL na stránce se zalamují jen za lomítkem. Hostname ani úsek cesty se nelámou uprostřed slova. Cíl se neměnil. Tajné hodnoty se nevypsaly.
 Do rozcestníku přidána karta UI registrátoru RP s odkazem na registrator.sandbox.walletmap.eu a popis v záložce Architektura. Verze rozcestníku zvýšena na 0.2.0. Cíl se z této revize ještě neměnil.
 Do rozcestníku přidány záložky Certifikáty a LoTE. Certifikáty ukazují kompletní PKI kromě TLS certifikátů Let's Encrypt ze snímku veřejných zdrojů, LoTE záložka načítá živé seznamy přes proxy rozcestníku a odkazuje na detail certifikátů. Verze rozcestníku zvýšena na 0.3.0. Cíl se z této revize ještě neměnil.
+Do rozcestníku přidána záložka Strom PKI s grafickým stromem vydávání certifikátů a kartou detailu po kliknutí na položku. Verze rozcestníku zvýšena na 0.4.0. Cíl se z této revize ještě neměnil.

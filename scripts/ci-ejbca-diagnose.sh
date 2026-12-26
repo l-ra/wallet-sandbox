@@ -87,6 +87,7 @@ with tempfile.TemporaryDirectory() as td:
                 "username": os.environ.get("EJBCA_USERNAME", ""),
                 "password": os.environ.get("EJBCA_PASSWORD", ""),
                 "include_chain": True,
+                "subject_dn": "CN=Diagnostika WRPAC,O=Wallet Sandbox,C=CZ",
             }).encode()
             req = urllib.request.Request(
                 "https://ejbca:8443/ejbca/ejbca-rest-api/v1/certificate/pkcs10enroll",
@@ -109,5 +110,5 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- entityprofile WRPAC ---"
   cat /tmp/diag-profiles/entityprofile_WRPAC-*.xml
   echo "--- certprofile WRPAC (SAN/DN řádky) ---"
-  grep -iE "subject|altname|san|dns|uri|override|extension" /tmp/diag-profiles/certprofile_WRPAC-*.xml | head -40
+  grep -A3 -E "allowdnoverride|allowextensionoverride|usesubjectalternativename" /tmp/diag-profiles/certprofile_WRPAC-*.xml | head -40
 '

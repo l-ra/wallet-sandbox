@@ -8,3 +8,4 @@ Z main 26dccfb workflow ejbca-registrar-p12.yaml v běhu 51410467311 zapnulo RES
 Workflow ejbca-registrar-p12 exportuje veřejné certifikáty CA PID Issuer CA - CZ 02 a PID Issuer CA - EU 02 do ConfigMapu ejbca-ca-certs pro LoTE WRPACProviders. Privátní klíče se neexportují a nasazení na cíl se v této revizi neprovedlo.
 Etapa 05 restartuje EJBCA, aby její TLS truststore znal ManagementCA a přijímal klientský certifikát registrátoru; bez restartu spojení resetovala.
 V certifikátovém profilu WRPAC zapnut DN a extension override z CSR, aby EJBCA CE přijala organizationIdentifier a SAN z CSR registrátoru. Cíl se z této revize ještě neměnil.
+Přidán EE profil WRPAC2 s dostupným cert profilem WRPAC pro enroll se subject_dn; registrátor i hub shim ho používají. Cíl se z této revize ještě neměnil.

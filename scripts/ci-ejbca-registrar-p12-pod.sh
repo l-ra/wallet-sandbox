@@ -154,6 +154,31 @@ ensure_wrpac_overrides() {
   printf 'Certifikátový profil WRPAC má povolený DN a extension override z CSR.\n'
 }
 
+ensure_wrpac2_profile() {
+  # EE profil WRPAC nemá cert profil WRPAC mezi dostupnými, takže enroll
+  # se subject_dn padá. WRPAC2 je jeho kopie s dostupným i výchozím
+  # cert profilem WRPAC.
+  if profile_exists entityprofile WRPAC2; then
+    printf 'End entity profil WRPAC2 už v EJBCA existuje.\n'
+    return
+  fi
+  rm -rf "$profiles_dir"
+  mkdir -p "$profiles_dir"
+  run_cli ca exportprofiles -d "$profiles_dir"
+  local src
+  src=$(compgen -G "$profiles_dir/entityprofile_WRPAC-"*.xml | head -n 1 || true)
+  [[ -n $src && -f $src ]] || fail 'Chybí exportovaný EE profil WRPAC pro klonování WRPAC2.'
+  local import_dir=$workdir/import-wrpac2
+  rm -rf "$import_dir"
+  mkdir -p "$import_dir"
+  sed -e 's/1;4;9;2038737715/1;4;9;2038737715;21001/' \
+      -e 's|<string>2038737715</string>|<string>21001</string>|' \
+      "$src" > "$import_dir/entityprofile_WRPAC2-21003.xml"
+  run_cli ca importprofiles -d "$import_dir"
+  profile_exists entityprofile WRPAC2 || fail 'End entity profil WRPAC2 po importu chybí.'
+  printf 'End entity profil WRPAC2 je v EJBCA připravený.\n'
+}
+
 ensure_role_member() {
   if run_cli_allow_fail roles addrolemember --role "Super Administrator Role" \
     --caname "$mgmt_ca" --with WITH_COMMONNAME --value "$client_user"; then
@@ -207,6 +232,7 @@ enable_rest
 ensure_ca "$cz_ca" "CN=PID Issuer CA - CZ 02,O=Wallet Sandbox,C=CZ"
 ensure_ca "$eu_ca" "CN=PID Issuer CA - EU 02,O=Wallet Sandbox,C=EU"
 ensure_wrpac_profiles
+ensure_wrpac2_profile
 if [[ $ISSUE_P12 == 1 ]]; then
   issue_p12
   ensure_role_member

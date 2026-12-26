@@ -1,0 +1,573 @@
+{
+ "generatedAt": "2026-12-26T06:59:36Z",
+ "certificates": [
+  {
+   "id": "pid-issuer-ca-cz-02",
+   "cn": "PID Issuer CA - CZ 02",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ.",
+   "published": false
+  },
+  {
+   "id": "pid-issuer-ca-eu-02",
+   "cn": "PID Issuer CA - EU 02",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Záložní CA v EJBCA pro vydávání přístupových certifikátů registrátorem.",
+   "published": false
+  },
+  {
+   "cn": "Wallet Sandbox PID Issuer CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox PID Issuer CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C877F",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Dec 21 21:02:51 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "c4db4c446354c2d7d9b98850b3ce815d1b3068bf3c99505c83176dec394576cb",
+   "sources": [
+    "LoTE PIDProviders"
+   ],
+   "id": "wallet-sandbox-pid-issuer-ca",
+   "description": "Mezilehlá CA vydavatele PID. Její certifikát je v LoTE PIDProviders jako kotva důvěry pro PID doklady.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox PID Status CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox PID Status CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8780",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Dec 21 21:02:51 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "898deb94af6200a6a081344cb71e088f894d3d93a2bed0d6eeb6208c659574b3",
+   "sources": [
+    "LoTE PIDProviders"
+   ],
+   "id": "wallet-sandbox-pid-status-ca",
+   "description": "Mezilehlá CA pro podepisování stavových seznamů PID (revokace). V LoTE PIDProviders je revokační službou.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox Pub-EAA CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Pub-EAA CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8787",
+   "notBefore": "Dec 22 21:02:52 2026 GMT",
+   "notAfter": "Dec 21 21:02:52 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "11c1f2a127dbeb0ec7167efe1ecb474acaac4ab5240ea4655975245dab87cb13",
+   "sources": [
+    "LoTE PubEAAProviders"
+   ],
+   "id": "wallet-sandbox-pub-eaa-ca",
+   "description": "Mezilehlá CA pro veřejné EAA (Pub-EAA). Kotva důvěry v LoTE PubEAAProviders.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox Pub-EAA Status CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Pub-EAA Status CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8788",
+   "notBefore": "Dec 22 21:02:52 2026 GMT",
+   "notAfter": "Dec 21 21:02:52 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "39a5cb9e39d27af9c8e3a6e69c64f8367abd231dc6cc8101388b06c0ec1dd47c",
+   "sources": [
+    "LoTE PubEAAProviders"
+   ],
+   "id": "wallet-sandbox-pub-eaa-status-ca",
+   "description": "Mezilehlá CA pro stavové seznamy Pub-EAA. Revokační služba v LoTE PubEAAProviders.",
+   "published": true
+  },
+  {
+   "id": "wallet-sandbox-root-ca",
+   "cn": "Wallet Sandbox Root CA",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Kořenová certifikační autorita sandboxové PKI. Vydává mezilehlé CA jednotlivých oblastí důvěry.",
+   "published": false
+  },
+  {
+   "cn": "Wallet Sandbox WRPAC CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPAC CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8781",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Dec 21 21:02:51 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "cc608326fb99d3bc6e3b633aa651073b1cd88e82e54d4090b0068464bcbed7d2",
+   "sources": [
+    "LoTE WRPACProviders"
+   ],
+   "id": "wallet-sandbox-wrpac-ca",
+   "description": "Mezilehlá CA pro přístupové certifikáty relying parties (WRPAC). Kotva důvěry v LoTE WRPACProviders.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox WRPAC Status CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPAC Status CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8782",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Dec 21 21:02:51 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "4d497f482398dd1b994fe46322c5c65f88e50184baf5a1acbcd8be64f4c9b26a",
+   "sources": [
+    "LoTE WRPACProviders"
+   ],
+   "id": "wallet-sandbox-wrpac-status-ca",
+   "description": "Mezilehlá CA pro stavové seznamy přístupových certifikátů. Revokační služba v LoTE WRPACProviders.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox WRPRC CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPRC CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8783",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Dec 21 21:02:51 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "bc55a65d3bf303a8a452e709608e8c90e3c66bfd682db91801882cefa12ce4a8",
+   "sources": [
+    "LoTE WRPRCProviders"
+   ],
+   "id": "wallet-sandbox-wrprc-ca",
+   "description": "Mezilehlá CA pro registrační certifikáty (WRPRC). Kotva důvěry v LoTE WRPRCProviders.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox WRPRC Status CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPRC Status CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8784",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Dec 21 21:02:51 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "d71f45b32fedcb1e31fb8087ceaa27f5ed3ea1b451eb92286a4e5182124c88a9",
+   "sources": [
+    "LoTE WRPRCProviders"
+   ],
+   "id": "wallet-sandbox-wrprc-status-ca",
+   "description": "Mezilehlá CA pro stavové seznamy registračních certifikátů. Revokační služba v LoTE WRPRCProviders.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox Wallet Provider CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Wallet Provider CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8785",
+   "notBefore": "Dec 22 21:02:52 2026 GMT",
+   "notAfter": "Dec 21 21:02:52 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "45c699df966b8a05a5eb77fc27da36b5ea433e40611cc99ff6f4a77469f9827e",
+   "sources": [
+    "LoTE WalletProviders"
+   ],
+   "id": "wallet-sandbox-wallet-provider-ca",
+   "description": "Mezilehlá CA Wallet Provideru. Kotva důvěry v LoTE WalletProviders pro atestace instance peněženky.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox Wallet Status CA",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Wallet Status CA",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8786",
+   "notBefore": "Dec 22 21:02:52 2026 GMT",
+   "notAfter": "Dec 21 21:02:52 2031 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "a780d659a04b24d80d2d99c093a94ceeaa5239ca2b1d572918013ae62c50cddd",
+   "sources": [
+    "LoTE WalletProviders"
+   ],
+   "id": "wallet-sandbox-wallet-status-ca",
+   "description": "Mezilehlá CA pro stavové seznamy peněženky. Revokační služba v LoTE WalletProviders.",
+   "published": true
+  },
+  {
+   "cn": "Wallet Sandbox LoTE Signer",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox LoTE Signer",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
+   "issuerCn": "Wallet Sandbox Root CA",
+   "serial": "66BA88A92FB6E8986080A2640130E113605C8789",
+   "notBefore": "Dec 22 21:02:52 2026 GMT",
+   "notAfter": "Mar 26 21:02:52 2029 GMT",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "303296412c5ea99daed9405db9d98c52bb30c1a314be09f2ceed19e27ddf9ef6",
+   "sources": [
+    "podpis LoTE PIDProviders",
+    "podpis LoTE WRPACProviders",
+    "podpis LoTE WRPRCProviders",
+    "podpis LoTE WalletProviders",
+    "podpis LoTE PubEAAProviders"
+   ],
+   "id": "wallet-sandbox-lote-signer",
+   "description": "Podepisuje všechny LoTE seznamy důvěry. Jeho veřejný certifikát je vložený v sandboxovém APK peněženky.",
+   "published": true
+  },
+  {
+   "id": "wallet-sandbox-pid-issuer",
+   "cn": "Wallet Sandbox PID Issuer",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Listový certifikát PID Issueru. Podepisuje vydané PID doklady a metadata issueru.",
+   "published": false
+  },
+  {
+   "cn": "Wallet Sandbox PID Issuer Access",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox PID Issuer Access",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPAC CA",
+   "issuerCn": "Wallet Sandbox WRPAC CA",
+   "serial": "5920E35330EC53685C47EEF4ADACC78AA56B5930",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Mar 26 21:02:51 2029 GMT",
+   "isCa": false,
+   "san": "DNS:pid.sandbox.walletmap.eu, URI:urn:wallet-sandbox:pid-issuer",
+   "eku": "TLS Web Client Authentication",
+   "fingerprint": "0316a7d7801a410884cd6904db3c370d7f9fd57518a6295546993d9e96af4aef",
+   "sources": [
+    "metadata PID Issueru"
+   ],
+   "id": "wallet-sandbox-pid-issuer-access",
+   "description": "Bootstrap přístupový certifikát PID Issueru jako relying party (WRPAC z vlastní CA před registrací).",
+   "published": true
+  },
+  {
+   "id": "wallet-sandbox-pid-status",
+   "cn": "Wallet Sandbox PID Status",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Listový certifikát pro podepisování stavových seznamů PID.",
+   "published": false
+  },
+  {
+   "cn": "Wallet Sandbox RP Verifier Access",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox RP Verifier Access",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPAC CA",
+   "issuerCn": "Wallet Sandbox WRPAC CA",
+   "serial": "5920E35330EC53685C47EEF4ADACC78AA56B5931",
+   "notBefore": "Dec 22 21:02:51 2026 GMT",
+   "notAfter": "Mar 26 21:02:51 2029 GMT",
+   "isCa": false,
+   "san": "DNS:rp-verifier.sandbox.walletmap.eu, URI:urn:wallet-sandbox:rp-verifier",
+   "eku": "TLS Web Client Authentication",
+   "fingerprint": "bfe6be32056dbff9f1ff2f8bab9679a3462e66c985ea1a8676993849c7618535",
+   "sources": [
+    "request verifieru registrátoru"
+   ],
+   "id": "wallet-sandbox-rp-verifier-access",
+   "description": "Přístupový certifikát verifieru registrátoru. Podepisuje OpenID4VP requesty při přihlášení PID.",
+   "published": true
+  },
+  {
+   "id": "wallet-sandbox-tsa",
+   "cn": "Wallet Sandbox TSA",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Certifikát interní časové autority (EKU timeStamping) pro RC signer registrátoru.",
+   "published": false
+  },
+  {
+   "cn": "Wallet Sandbox WRPRC Signer",
+   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPRC Signer",
+   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPRC CA",
+   "issuerCn": "Wallet Sandbox WRPRC CA",
+   "serial": "3CA3FE061DAC920E26775259BCF28BE5381D4BF7",
+   "notBefore": "Dec 22 21:02:52 2026 GMT",
+   "notAfter": "Mar 26 21:02:52 2029 GMT",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "2e31474a81f63c4d9715ba2c5a1876bef9c928fa8016bb49b875c0ebd1789bb0",
+   "sources": [
+    "bootstrap WRPRC verifieru"
+   ],
+   "id": "wallet-sandbox-wrprc-signer",
+   "description": "Listový certifikát podepisovatele registračních certifikátů (bootstrap WRPRC verifieru).",
+   "published": true
+  },
+  {
+   "id": "wallet-sandbox-wallet-provider",
+   "cn": "Wallet Sandbox Wallet Provider",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Listový certifikát Wallet Provideru. Podepisuje atestace instance peněženky (WIA/KA).",
+   "published": false
+  },
+  {
+   "id": "wallet-sandbox-wallet-status",
+   "cn": "Wallet Sandbox Wallet Status",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Listový certifikát pro podepisování stavových seznamů peněženky.",
+   "published": false
+  }
+ ],
+ "lists": [
+  {
+   "name": "PIDProviders",
+   "url": "https://trust.sandbox.walletmap.eu/PIDProviders.jwt",
+   "type": "http://uri.etsi.org/19602/LoTEType/EUPIDProvidersList",
+   "sequence": 6,
+   "issued": "2026-12-23T09:43:32Z",
+   "nextUpdate": "2027-05-22T09:43:32Z",
+   "schemeName": "Wallet Sandbox PID Providers",
+   "entities": [
+    {
+     "name": "Wallet Sandbox PID Issuer",
+     "services": [
+      {
+       "name": "PID Issuance",
+       "type": "http://uri.etsi.org/19602/SvcType/PID/Issuance",
+       "status": "",
+       "certificates": [
+        "c4db4c446354c2d7d9b98850b3ce815d1b3068bf3c99505c83176dec394576cb"
+       ]
+      },
+      {
+       "name": "PID Revocation",
+       "type": "http://uri.etsi.org/19602/SvcType/PID/Revocation",
+       "status": "",
+       "certificates": [
+        "898deb94af6200a6a081344cb71e088f894d3d93a2bed0d6eeb6208c659574b3"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "WRPACProviders",
+   "url": "https://trust.sandbox.walletmap.eu/WRPACProviders.jwt",
+   "type": "http://uri.etsi.org/19602/LoTEType/EUWRPACProvidersList",
+   "sequence": 6,
+   "issued": "2026-12-23T09:43:32Z",
+   "nextUpdate": "2027-05-22T09:43:32Z",
+   "schemeName": "Wallet Sandbox WRPAC Providers",
+   "entities": [
+    {
+     "name": "Wallet Sandbox WRPAC CA",
+     "services": [
+      {
+       "name": "WRPAC Issuance",
+       "type": "http://uri.etsi.org/19602/SvcType/WRPAC/Issuance",
+       "status": "",
+       "certificates": [
+        "cc608326fb99d3bc6e3b633aa651073b1cd88e82e54d4090b0068464bcbed7d2"
+       ]
+      },
+      {
+       "name": "WRPAC Revocation",
+       "type": "http://uri.etsi.org/19602/SvcType/WRPAC/Revocation",
+       "status": "",
+       "certificates": [
+        "4d497f482398dd1b994fe46322c5c65f88e50184baf5a1acbcd8be64f4c9b26a"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "WRPRCProviders",
+   "url": "https://trust.sandbox.walletmap.eu/WRPRCProviders.jwt",
+   "type": "http://uri.etsi.org/19602/LoTEType/EUWRPRCProvidersList",
+   "sequence": 6,
+   "issued": "2026-12-23T09:43:32Z",
+   "nextUpdate": "2027-05-22T09:43:32Z",
+   "schemeName": "Wallet Sandbox WRPRC Providers",
+   "entities": [
+    {
+     "name": "Wallet Sandbox WRPRC CA",
+     "services": [
+      {
+       "name": "WRPRC Issuance",
+       "type": "http://uri.etsi.org/19602/SvcType/WRPRC/Issuance",
+       "status": "",
+       "certificates": [
+        "bc55a65d3bf303a8a452e709608e8c90e3c66bfd682db91801882cefa12ce4a8"
+       ]
+      },
+      {
+       "name": "WRPRC Revocation",
+       "type": "http://uri.etsi.org/19602/SvcType/WRPRC/Revocation",
+       "status": "",
+       "certificates": [
+        "d71f45b32fedcb1e31fb8087ceaa27f5ed3ea1b451eb92286a4e5182124c88a9"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "WalletProviders",
+   "url": "https://trust.sandbox.walletmap.eu/WalletProviders.jwt",
+   "type": "http://uri.etsi.org/19602/LoTEType/EUWalletProvidersList",
+   "sequence": 6,
+   "issued": "2026-12-23T09:43:32Z",
+   "nextUpdate": "2027-05-22T09:43:32Z",
+   "schemeName": "Wallet Sandbox Wallet Providers",
+   "entities": [
+    {
+     "name": "Wallet Sandbox Wallet Provider",
+     "services": [
+      {
+       "name": "Wallet Solution Issuance",
+       "type": "http://uri.etsi.org/19602/SvcType/WalletSolution/Issuance",
+       "status": "",
+       "certificates": [
+        "45c699df966b8a05a5eb77fc27da36b5ea433e40611cc99ff6f4a77469f9827e"
+       ]
+      },
+      {
+       "name": "Wallet Solution Revocation",
+       "type": "http://uri.etsi.org/19602/SvcType/WalletSolution/Revocation",
+       "status": "",
+       "certificates": [
+        "a780d659a04b24d80d2d99c093a94ceeaa5239ca2b1d572918013ae62c50cddd"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PubEAAProviders",
+   "url": "https://trust.sandbox.walletmap.eu/PubEAAProviders.jwt",
+   "type": "http://uri.etsi.org/19602/LoTEType/EUPubEAAProvidersList",
+   "sequence": 6,
+   "issued": "2026-12-23T09:43:32Z",
+   "nextUpdate": "2027-05-22T09:43:32Z",
+   "schemeName": "Wallet Sandbox Pub-EAA Providers",
+   "entities": [
+    {
+     "name": "Wallet Sandbox Pub-EAA Provider",
+     "services": [
+      {
+       "name": "Pub-EAA Issuance",
+       "type": "http://uri.etsi.org/19602/SvcType/PubEAA/Issuance",
+       "status": "http://uri.etsi.org/19602/PubEAAProvidersList/SvcStatus/notified",
+       "certificates": [
+        "11c1f2a127dbeb0ec7167efe1ecb474acaac4ab5240ea4655975245dab87cb13"
+       ]
+      },
+      {
+       "name": "Pub-EAA Revocation",
+       "type": "http://uri.etsi.org/19602/SvcType/PubEAA/Revocation",
+       "status": "http://uri.etsi.org/19602/PubEAAProvidersList/SvcStatus/notified",
+       "certificates": [
+        "39a5cb9e39d27af9c8e3a6e69c64f8367abd231dc6cc8101388b06c0ec1dd47c"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

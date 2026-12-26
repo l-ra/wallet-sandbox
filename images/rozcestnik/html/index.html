@@ -17,6 +17,8 @@
     <nav class="tabs" role="tablist" aria-label="Záložky sandboxu">
       <button type="button" role="tab" data-tab="rozcestnik" aria-controls="panel-rozcestnik" aria-selected="true">Rozcestník</button>
       <button type="button" role="tab" data-tab="architektura" aria-controls="panel-architektura" aria-selected="false">Architektura</button>
+      <button type="button" role="tab" data-tab="certifikaty" aria-controls="panel-certifikaty" aria-selected="false">Certifikáty</button>
+      <button type="button" role="tab" data-tab="lote" aria-controls="panel-lote" aria-selected="false">LoTE</button>
     </nav>
 
     <section id="panel-rozcestnik" role="tabpanel">
@@ -247,6 +249,16 @@
         <h3>Co sandbox nenasazuje</h3>
         <p>Trusted List Manager, XML TL a LoTL patří k přeskočené etapě 09. Jádro zůstává na podepsaných LoTE. Izolovaný namespace <code>edw-sbx-restore</code> slouží jen ke zkoušce obnovy a veřejný Ingress nedostává.</p>
       </div>
+    </section>
+
+    <section id="panel-certifikaty" role="tabpanel" hidden>
+      <p class="meta">Kompletní PKI sandboxu kromě TLS certifikátů Let's Encrypt pro HTTPS. Údaje veřejných certifikátů pocházejí ze snímků veřejných zdrojů (LoTE seznamy, metadata PID Issueru, request verifieru); certifikáty bez veřejného zdroje jsou uvedené jen s popisem. Snímek: <span id="pki-generated">…</span></p>
+      <div id="cert-list" class="grid"></div>
+    </section>
+
+    <section id="panel-lote" role="tabpanel" hidden>
+      <p class="meta">List of Trusted Entities (LoTE) podle ETSI TS 119 602. Obsah se načítá živě z <code>trust.sandbox.walletmap.eu</code>; podpis seznamu se v prohlížeči neověřuje. U každé služby je základní údaj certifikátu a odkaz na jeho detail v záložce Certifikáty.</p>
+      <div id="lote-list"></div>
     </section>
   </div>
   <script src="/app.js"></script>

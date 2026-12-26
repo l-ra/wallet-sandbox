@@ -2,20 +2,26 @@
 """Backend UI registrátoru RP pro wallet-sandbox.
 
 Bezpečnostní model:
-- hash_pid z registrátoru drží jen tento backend v paměti session.
-  Do prohlížeče, URL ani logů se nikdy nedostane.
+- hash_pid z registrátoru drží backend v paměti session. Do URL ani logů
+  se nikdy nedostane; prohlížeči ho vydá jen vědomá akce operátora
+  (token pro EUDIPLO hub shim, /api/hub/token).
 - Prohlížeč má jen HttpOnly session cookie a CSRF token.
 - Výstupy certifikátů (PKCS#12, heslo, registrační JWT) jdou z backendu
   rovnou do Kubernetes Secretu; UI vidí jen názvy klíčů.
 - RBAC ServiceAccountu je omezené na jediný Secret (viz chart).
 """
 import base64
+import hashlib
 import json
 import os
+import re
 import secrets
 import ssl
+import subprocess
+import tempfile
 import threading
 import time
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -42,6 +48,35 @@ K8S_TOKEN_FILE = os.environ.get(
 K8S_CA_FILE = os.environ.get(
     "K8S_CA_FILE", "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
 )
+# Hub-kompatibilní shim (issue #101, varianta A): EUDIPLO volá Organization
+# API německého EUDI Hubu, shim ho překládá na registrátor a EJBCA.
+EJBCA_URL = os.environ.get(
+    "EJBCA_URL", "https://ejbca:8443/ejbca/ejbca-rest-api/v1").rstrip("/")
+EJBCA_P12_FILE = os.environ.get(
+    "EJBCA_P12_FILE", "/etc/registrator-ui/ejbca/client.p12")
+EJBCA_CA_FILE = os.environ.get(
+    "EJBCA_CA_FILE", "/etc/registrator-ui/ejbca/management-ca.pem")
+EJBCA_CERT_PROFILE = os.environ.get("EJBCA_CERT_PROFILE", "WRPAC")
+EJBCA_EE_PROFILE = os.environ.get("EJBCA_EE_PROFILE", "WRPAC")
+EJBCA_CA_NAME = os.environ.get("EJBCA_CA_NAME", "PID Issuer CA - CZ 02")
+HUB_ORG_ID = "3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b"  # EUDIPLO vyžaduje UUID
+HUB_ORG = {
+    "id": HUB_ORG_ID,
+    "name": "Wallet Sandbox",
+    "tradeName": "EUDIPLO sandbox",
+    "identifier": {
+        "type": "http://data.europa.eu/eudi/id/EORI-No",
+        "value": "CZ-SANDBOX-001",
+    },
+    "supportUri": "https://rozcestnik.sandbox.walletmap.eu/",
+    "infoUri": "https://rozcestnik.sandbox.walletmap.eu/",
+    "privacyPolicyUri": "https://rozcestnik.sandbox.walletmap.eu/policy/eudiplo#privacy",
+    "serviceDescription": [
+        {"lang": "de", "content": "EUDIPLO Sandbox des Wallet-Sandbox-Projekts"},
+        {"lang": "en", "content": "EUDIPLO sandbox of the wallet-sandbox project"},
+        {"lang": "cs", "content": "EUDIPLO sandbox projektu wallet-sandbox"},
+    ],
+}
 SESSION_TTL = 30 * 60
 AUTH_TTL = 10 * 60
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -59,6 +94,12 @@ ALLOWED_JWT_KEYS = {
 _sessions = {}
 _lock = threading.Lock()
 _auth_starts = {}
+# Stav shimu jen v paměti procesu: restart ztrácí mapování a seznamy.
+# Stažení certifikátů v EUDIPLO probíhá hned po vytvoření, takže to stačí.
+_hub = {"credential_requests": {}, "credential_issuances": {},
+        "access_certificates": {}, "registration_certificates": {}}
+_hub_token_cache = {}  # sha256(token) -> čas ověření; token sám se nedrží
+_ejbca_pem = None
 
 
 def now():
@@ -239,7 +280,37 @@ def ensure_entity(hash_pid, entity, marker, payload, steps, label):
     return created
 
 
-def run_wizard(hash_pid, template, fields):
+def ensure_credential(hash_pid, cred, steps):
+    """Credential entita se hledá přesnou shodou formátu, meta a cest claims."""
+    claims = [{"path": ".".join(claim.get("path") or [])}
+              for claim in cred.get("claims") or []]
+    wanted = sorted(c["path"] for c in claims)
+    for item in list_items(hash_pid, "credential"):
+        if not isinstance(item, dict):
+            continue
+        have = sorted(
+            c.get("path", "") for c in item.get("claims") or []
+            if isinstance(c, dict))
+        if item.get("format") == cred["format"] \
+                and item.get("meta") == cred["type"] and have == wanted:
+            found = item_id(item)
+            if found is not None:
+                steps.append({"step": f"Požadovaný doklad ({cred['type']})",
+                              "id": found, "reused": True})
+                return found
+    created = first_id(registrar("POST", "/credential/create", {
+        "hash_pid": hash_pid,
+        "credentials": [{"format": cred["format"], "meta": cred["type"],
+                         "claims": claims}],
+    }))
+    steps.append({"step": f"Požadovaný doklad ({cred['type']})",
+                  "id": created, "reused": False})
+    return created
+
+
+def run_wizard(hash_pid, template, fields, hub_credentials=None,
+               purpose_texts=None, privacy_policy_uri=None,
+               intended_identifier=None):
     if template not in ("eudiplo", "pid-issuer"):
         raise RegistrarError(400, "Neznámá šablona registrace.")
     f = {
@@ -289,6 +360,7 @@ def run_wizard(hash_pid, template, fields):
         }]},
         steps, "Právní entita")
     policy_uri = f"https://rozcestnik.sandbox.walletmap.eu/policy/{template}"
+    privacy_uri = privacy_policy_uri or (policy_uri + "#privacy")
     wrp_policy_id = ensure_entity(
         hash_pid, "policy", policy_uri + "#wrp",
         {"policy": [{
@@ -297,9 +369,9 @@ def run_wizard(hash_pid, template, fields):
         }]},
         steps, "Politika WRP")
     privacy_policy_id = ensure_entity(
-        hash_pid, "policy", policy_uri + "#privacy",
+        hash_pid, "policy", privacy_uri,
         {"policy": [{
-            "intention": "intended_use", "policyURI": policy_uri + "#privacy",
+            "intention": "intended_use", "policyURI": privacy_uri,
             "type": "http://data.europa.eu/eudi/policy/privacy-statement",
         }]},
         steps, "Politika soukromí")
@@ -311,7 +383,20 @@ def run_wizard(hash_pid, template, fields):
             "providerType": provider_type, "x5c": [],
         }]},
         steps, "Poskytovatel (provider)")
-    if template == "eudiplo":
+    credential_ids = []
+    if hub_credentials:
+        for cred in hub_credentials:
+            credential_ids.append(ensure_credential(hash_pid, cred, steps))
+        provided_ids = []
+        if template == "pid-issuer":
+            for cred in hub_credentials:
+                provided_ids.append(ensure_entity(
+                    hash_pid, "provided_attestation", cred["type"],
+                    {"providesAttestations": [{
+                        "format": cred["format"], "meta": cred["type"],
+                    }]},
+                    steps, f"Poskytovaná atestace ({cred['type']})"))
+    elif template == "eudiplo":
         credential_id = ensure_entity(
             hash_pid, "credential", "eu.europa.ec.eudi.pid.1",
             {"credentials": [{
@@ -322,6 +407,7 @@ def run_wizard(hash_pid, template, fields):
                 ],
             }]},
             steps, "Požadovaný doklad (PID mdoc, jméno a příjmení)")
+        credential_ids = [credential_id]
         provided_ids = []
     else:
         credential_id = ensure_entity(
@@ -337,17 +423,20 @@ def run_wizard(hash_pid, template, fields):
                 "format": "mso_mdoc", "meta": "eu.europa.ec.eudi.pid.1",
             }]},
             steps, "Poskytovaná atestace (PID)")
+        credential_ids = [credential_id]
         provided_ids = [provided_id]
     now_dt = datetime.now(timezone.utc)
+    iu_identifier = intended_identifier or f["intendedUseIdentifier"]
+    purpose = purpose_texts or [{"content": f["purpose"], "lang": "cs"}]
     intended_use_id = ensure_entity(
-        hash_pid, "intended_use", f["intendedUseIdentifier"],
+        hash_pid, "intended_use", iu_identifier,
         {"intended_uses": [{
-            "intendedUseIdentifier": f["intendedUseIdentifier"],
+            "intendedUseIdentifier": iu_identifier,
             "createdAt": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "revokedAt": (now_dt + timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "purpose": [{"content": f["purpose"], "lang": "cs"}],
+            "purpose": purpose,
             "privacyPolicy_id": [privacy_policy_id],
-            "credential_ids": [credential_id],
+            "credential_ids": credential_ids,
         }]},
         steps, "Zamýšlené použití (intended use)")
     supervisory_id = ensure_entity(
@@ -392,8 +481,163 @@ def decode_jws_payload(signed):
         return signed
 
 
+class HubError(Exception):
+    """Chyba shimu ve tvaru problem JSON, jak ho čeká klient EUDIPLO."""
+
+    def __init__(self, status, detail):
+        self.status = status
+        self.detail = detail
+
+
+def hub_verify_token(token):
+    """Token je hash_pid operátora; ověří se voláním registrátoru."""
+    if not token:
+        raise HubError(401, "Missing bearer token.")
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    with _lock:
+        if now() - _hub_token_cache.get(digest, 0) < 300:
+            return
+    try:
+        registrar("POST", "/legal_entity/list", {"hash_pid": token})
+    except RegistrarError:
+        raise HubError(401, "Token was not accepted by the registrar.")
+    with _lock:
+        _hub_token_cache[digest] = now()
+
+
+def hub_texts(value):
+    return [{"lang": t["lang"], "content": t["content"]}
+            for t in value or []
+            if isinstance(t, dict) and isinstance(t.get("lang"), str)
+            and isinstance(t.get("content"), str)]
+
+
+def hub_credentials(value):
+    creds = []
+    for cred in value or []:
+        if not isinstance(cred, dict) \
+                or cred.get("format") not in ("mso_mdoc", "dc+sd-jwt") \
+                or not isinstance(cred.get("type"), str):
+            raise HubError(400, "Unsupported credential in request.")
+        claims = [{"path": [str(seg) for seg in claim.get("path") or []]}
+                  for claim in cred.get("claims") or []
+                  if isinstance(claim, dict)]
+        creds.append({"format": cred["format"], "type": cred["type"],
+                      "claims": claims})
+    if not creds:
+        raise HubError(400, "Request names no credentials.")
+    return creds
+
+
+def ejbca_configured():
+    return bool(os.environ.get("EJBCA_USERNAME")
+                and os.environ.get("EJBCA_PASSWORD")
+                and Path(EJBCA_P12_FILE).exists())
+
+
+def ejbca_client_pem():
+    """P12 klientský certifikát převede openssl do tmpfs; heslo jen přes env."""
+    global _ejbca_pem
+    if _ejbca_pem:
+        return _ejbca_pem
+    tmp = Path(tempfile.mkdtemp(prefix="ejbca-client-"))
+    cert_pem, key_pem = tmp / "client.pem", tmp / "client-key.pem"
+    env = dict(os.environ)
+    for args, out in (
+            (["-clcerts", "-nokeys"], cert_pem),
+            (["-nocerts", "-nodes"], key_pem)):
+        result = subprocess.run(
+            ["openssl", "pkcs12", "-in", EJBCA_P12_FILE, "-out", str(out),
+             "-passin", "env:CLIENTP12_ARCHIVE_PASSWORD"] + args,
+            env=env, capture_output=True, timeout=30)
+        if result.returncode != 0:
+            raise HubError(502, "Client P12 for EJBCA could not be read.")
+    _ejbca_pem = (str(cert_pem), str(key_pem))
+    return _ejbca_pem
+
+
+def ejbca_enroll(csr_pem):
+    """Podepíše CSR přes EJBCA REST stejně jako registrátor; vrací DER."""
+    if not ejbca_configured():
+        raise HubError(
+            501, "EJBCA is not configured for the registrar shim "
+                 "(missing client P12 or EJBCA credentials).")
+    cert_pem, key_pem = ejbca_client_pem()
+    if Path(EJBCA_CA_FILE).exists():
+        ctx = ssl.create_default_context(cafile=EJBCA_CA_FILE)
+        # EJBCA běží pod interním jménem služby, certifikát nemusí sedět.
+        ctx.check_hostname = False
+    else:
+        # Stejně jako registrátor (verify=False); jen uvnitř clusteru.
+        ctx = ssl._create_unverified_context()
+    ctx.load_cert_chain(cert_pem, key_pem)
+    body = {
+        "certificate_request": csr_pem,
+        "certificate_profile_name": EJBCA_CERT_PROFILE,
+        "end_entity_profile_name": EJBCA_EE_PROFILE,
+        "certificate_authority_name": EJBCA_CA_NAME,
+        "username": os.environ["EJBCA_USERNAME"],
+        "password": os.environ["EJBCA_PASSWORD"],
+        "include_chain": True,
+        # CSR z EUDIPLO má jen CN=<keyId>; subject přepisujeme na registrovanou
+        # identitu, aby organizationIdentifier seděl s WRPRC (sub).
+        "subject_dn": (
+            "CN=EUDIPLO sandbox,O=Wallet Sandbox,C=CZ,"
+            "organizationIdentifier=EORCZ-CZ-SANDBOX-001"),
+    }
+    req = urllib.request.Request(
+        EJBCA_URL + "/certificate/pkcs10enroll",
+        data=json.dumps(body).encode(), method="POST",
+        headers={"Content-Type": "application/json",
+                 "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
+            result = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        raise HubError(502, f"EJBCA refused CSR enrollment (HTTP {exc.code}).")
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        raise HubError(502, "EJBCA is not reachable for CSR enrollment.")
+    try:
+        return base64.b64decode(result["certificate"], validate=True)
+    except (KeyError, TypeError, ValueError):
+        raise HubError(502, "EJBCA answered without a certificate.")
+
+
+def cert_info(der):
+    """createdAt/expirationDate/clientId z DER certifikátu přes openssl."""
+    info = {"createdAt": None, "expirationDate": None,
+            "clientId": "x509_san_dns:eudiplo.sandbox.walletmap.eu"}
+    try:
+        result = subprocess.run(
+            ["openssl", "x509", "-inform", "DER", "-noout",
+             "-startdate", "-enddate", "-ext", "subjectAltName"],
+            input=der, capture_output=True, timeout=15)
+        text = result.stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return info
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() in ("notBefore", "notAfter"):
+            try:
+                parsed = datetime.strptime(
+                    " ".join(value.split()), "%b %d %H:%M:%S %Y %Z")
+                stamp = parsed.replace(tzinfo=timezone.utc).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ")
+            except ValueError:
+                continue
+            info["createdAt" if key.strip() == "notBefore"
+                 else "expirationDate"] = stamp
+    dns = re.search(r"DNS:([A-Za-z0-9.-]+)", text)
+    uri = re.search(r"URI:([^,\s]+)", text)
+    if dns:
+        info["clientId"] = f"x509_san_dns:{dns.group(1)}"
+    elif uri:
+        info["clientId"] = uri.group(1)
+    return info
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.1.0"
+    server_version = "rp-registrar-ui/0.2.0"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -410,6 +654,27 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def send_problem(self, status, detail):
+        body = json.dumps(
+            {"type": "about:blank", "title": detail, "detail": detail,
+             "status": status}).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/problem+json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.security_headers()
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_bytes(self, status, data, content_type):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.security_headers()
+        self.end_headers()
+        self.wfile.write(data)
 
     def security_headers(self):
         self.send_header(
@@ -461,6 +726,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/hub/"):
+            return self.hub("GET", path)
         try:
             if path == "/health":
                 return self.send_json(200, {"status": "ok"})
@@ -497,6 +764,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/hub/"):
+            return self.hub("POST", path)
         try:
             if path == "/api/auth/start":
                 return self.auth_start()
@@ -511,6 +780,10 @@ class Handler(BaseHTTPRequestHandler):
                 sess["last_registration"] = None
                 return self.send_json(200, {"authenticated": False})
             auth = self.require_auth()
+            if path == "/api/hub/token":
+                # Jediné místo, kde hash_pid opouští backend: operátor ho
+                # vědomě kopíruje do EUDIPLO jako hub token.
+                return self.send_json(200, {"token": auth["hash_pid"]})
             if path == "/api/registrar/full-info":
                 result = registrar(
                     "POST", "/list_full_info", {"hash_pid": auth["hash_pid"]})
@@ -538,6 +811,204 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "Nenalezeno."})
         except RegistrarError as exc:
             return self.send_json(exc.status, {"error": exc.message})
+
+    def hub(self, method, path):
+        """Organization API EUDI Hubu nad registrátorem (issue #101)."""
+        try:
+            auth = self.headers.get("Authorization") or ""
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            hub_verify_token(token)
+            parts = [urllib.parse.unquote(x) for x in path.split("/") if x]
+            # parts: hub, v1, ...
+            if parts == ["hub", "v1", "me"] and method == "GET":
+                return self.send_json(200, {"organizations": [
+                    {"id": HUB_ORG_ID, "name": HUB_ORG["name"]}]})
+            if len(parts) < 4 or parts[1] != "v1" or parts[2] != "organizations":
+                raise HubError(404, "Unknown hub endpoint.")
+            if parts[3] != HUB_ORG_ID:
+                raise HubError(404, "Unknown organization.")
+            rest = parts[4:]
+            if not rest and method == "GET":
+                return self.send_json(200, {
+                    "id": HUB_ORG_ID, "name": HUB_ORG["name"],
+                    "tradeName": HUB_ORG["tradeName"],
+                    "legalInformation": {
+                        "identifier": [HUB_ORG["identifier"]],
+                        "privacyPolicyUris": [HUB_ORG["privacyPolicyUri"]],
+                    },
+                    "serviceDescription": [{
+                        "name": HUB_ORG["tradeName"],
+                        "descriptions": HUB_ORG["serviceDescription"],
+                    }],
+                    "contactInformation": {
+                        "supportUris": [HUB_ORG["supportUri"]],
+                        "infoUris": [HUB_ORG["infoUri"]],
+                    },
+                })
+            if not rest:
+                raise HubError(404, "Unknown hub endpoint.")
+            collection, tail = rest[0], rest[1:]
+            body = self.read_json() if method == "POST" else {}
+            if collection == "access-certificates":
+                return self.hub_access(method, tail, body)
+            if collection == "credential-requests":
+                return self.hub_credential_requests(method, tail, body, token)
+            if collection == "credential-issuances":
+                return self.hub_credential_issuances(method, tail, body, token)
+            if collection == "registration-certificates":
+                return self.hub_registration(method, tail, body, token)
+            raise HubError(404, "Unknown hub endpoint.")
+        except HubError as exc:
+            return self.send_problem(exc.status, exc.detail)
+        except RegistrarError as exc:
+            return self.send_problem(502, "Registrar request failed.")
+
+    def hub_access(self, method, tail, body):
+        store = _hub["access_certificates"]
+        if not tail and method == "GET":
+            return self.send_json(
+                200, {"items": [entry["obj"] for entry in store.values()]})
+        if not tail and method == "POST":
+            csr = body.get("csr")
+            if not isinstance(csr, str) or "CERTIFICATE REQUEST" not in csr:
+                raise HubError(400, "Request carries no PEM CSR.")
+            der = ejbca_enroll(csr)
+            cert_id = str(uuid.uuid4())
+            obj = {
+                "id": cert_id,
+                "name": body.get("name") or "EUDIPLO access certificate",
+                "status": "valid",
+                "environment": body.get("environment") or "sandbox",
+                **cert_info(der),
+            }
+            with _lock:
+                store[cert_id] = {"obj": obj, "der": der}
+            return self.send_json(201, obj)
+        if len(tail) == 2 and tail[1] == "download" and method == "GET":
+            entry = store.get(tail[0])
+            if not entry:
+                raise HubError(404, "Unknown access certificate.")
+            return self.send_bytes(200, entry["der"], "application/pkix-cert")
+        if len(tail) == 2 and tail[1] == "revoke" and method == "POST":
+            raise HubError(
+                501, "Revocation is not supported by the sandbox registrar.")
+        raise HubError(404, "Unknown hub endpoint.")
+
+    def hub_credential_requests(self, method, tail, body, token):
+        store = _hub["credential_requests"]
+        if not tail and method == "GET":
+            return self.send_json(
+                200, {"items": [entry["obj"] for entry in store.values()]})
+        if not tail and method == "POST":
+            creds = hub_credentials(body.get("credentials"))
+            purpose = hub_texts(body.get("purpose"))
+            privacy = body.get("privacyPolicy")
+            if not purpose or not isinstance(privacy, str):
+                raise HubError(400, "Purpose and privacyPolicy are required.")
+            request_id = str(uuid.uuid4())
+            result = run_wizard(
+                token, "eudiplo", {"tradeName": HUB_ORG["tradeName"]},
+                hub_credentials=creds, purpose_texts=purpose,
+                privacy_policy_uri=privacy,
+                intended_identifier=f"hub-{request_id[:8]}")
+            obj = {
+                "id": request_id,
+                "name": body.get("name") or "Credential request",
+                "purpose": purpose, "credentials": creds,
+                "privacyPolicy": privacy,
+                "environments": body.get("environments") or ["sandbox"],
+            }
+            with _lock:
+                store[request_id] = {
+                    "obj": obj, "intended_use_id": result["intended_use_id"],
+                    "wrp_id": result["wrp_id"]}
+            return self.send_json(201, obj)
+        raise HubError(404, "Unknown hub endpoint.")
+
+    def hub_credential_issuances(self, method, tail, body, token):
+        store = _hub["credential_issuances"]
+        if not tail and method == "GET":
+            return self.send_json(
+                200, {"items": [entry["obj"] for entry in store.values()]})
+        if not tail and method == "POST":
+            cred = hub_credentials([body.get("credential")])[0]
+            issuance_id = str(uuid.uuid4())
+            result = run_wizard(
+                token, "pid-issuer", {"tradeName": "PID Issuer sandbox"},
+                hub_credentials=[cred],
+                intended_identifier=f"hub-iss-{issuance_id[:8]}")
+            obj = {
+                "id": issuance_id,
+                "name": body.get("name") or "Credential issuance",
+                "credential": cred,
+                "environments": body.get("environments") or ["sandbox"],
+            }
+            with _lock:
+                store[issuance_id] = {
+                    "obj": obj, "intended_use_id": result["intended_use_id"],
+                    "wrp_id": result["wrp_id"]}
+            return self.send_json(201, obj)
+        raise HubError(404, "Unknown hub endpoint.")
+
+    def hub_registration(self, method, tail, body, token):
+        store = _hub["registration_certificates"]
+        if not tail and method == "POST":
+            if body.get("type") == "credentialRequest":
+                entry = _hub["credential_requests"].get(
+                    body.get("credentialRequestId") or "")
+            elif body.get("type") == "credentialIssuance":
+                ids = body.get("credentialIssuanceIds") or []
+                entry = _hub["credential_issuances"].get(ids[0]) if ids else None
+            else:
+                raise HubError(400, "Unknown registration certificate type.")
+            if not entry:
+                raise HubError(
+                    404, "Credential request is unknown to the shim "
+                         "(state is in memory; register it again).")
+            result = registrar("POST", "/intended_use/certificate", {
+                "hash_pid": token,
+                "intended_use_id": entry["intended_use_id"],
+            })
+            try:
+                jwt_b64 = result["data"]["file_base64"]
+                jwt = base64.urlsafe_b64decode(
+                    jwt_b64 + "=" * (-len(jwt_b64) % 4)).decode().strip()
+            except (KeyError, TypeError, ValueError, UnicodeDecodeError):
+                raise HubError(502, "Registrar returned no registration JWT.")
+            if jwt.count(".") != 2:
+                raise HubError(502, "Registration certificate is not a JWT.")
+            cert_id = str(uuid.uuid4())
+            expiration = None
+            try:
+                payload = json.loads(base64.urlsafe_b64decode(
+                    jwt.split(".")[1] + "=" * (-len(jwt.split(".")[1]) % 4)))
+                if isinstance(payload.get("exp"), (int, float)):
+                    expiration = datetime.fromtimestamp(
+                        payload["exp"], timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%M:%SZ")
+            except (ValueError, UnicodeDecodeError):
+                pass
+            obj = {
+                "id": cert_id,
+                "name": body.get("name") or "Registration certificate",
+                "status": "valid",
+                "environment": body.get("environment") or "sandbox",
+                "expirationDate": expiration,
+            }
+            with _lock:
+                store[cert_id] = {"obj": obj, "jwt": jwt}
+            return self.send_json(201, obj)
+        if len(tail) == 2 and tail[1] == "download" and method == "GET":
+            entry = store.get(tail[0])
+            if not entry:
+                raise HubError(404, "Unknown registration certificate.")
+            return self.send_bytes(
+                200, entry["jwt"].encode(), "application/jwt")
+        if len(tail) == 2 and tail[1] == "revoke" and method == "POST":
+            raise HubError(
+                501, "Revocation is not supported by the sandbox registrar.")
+        raise HubError(404, "Unknown hub endpoint.")
+
 
     def serve_static(self, path):
         name = "index.html" if path in ("/", "/index.html") else path.lstrip("/")

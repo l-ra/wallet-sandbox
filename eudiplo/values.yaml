@@ -2,6 +2,10 @@ apiHost: eudiplo-api.sandbox.walletmap.eu
 webHost: eudiplo.sandbox.walletmap.eu
 existingSecret: eudiplo-env
 
+# Přímá registrace proti sandboxovému registrátoru přes hub shim (issue #101)
+registrar:
+  hubApiUrl: https://registrator.sandbox.walletmap.eu/hub
+
 ingress:
   enabled: true
   className: nginx

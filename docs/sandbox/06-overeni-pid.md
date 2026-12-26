@@ -28,6 +28,8 @@ Očekávaný Kubernetes Secret `eudiplo-rp-registration` v `edw-sbx`:
 
 Secret vznikne až po registraci EUDIPLO v registrátoru. Workflow etapy 06 ho samo nezakládá.
 
+Alternativně umí EUDIPLO registrovat přímo přes hub shim backendu UI registrátoru (issue #101, varianta A): chart nastavuje `EUDI_HUB_API_URL=https://registrator.sandbox.walletmap.eu/hub`, operátor do EUDIPLO vloží token z UI registrátoru a přístupový i registrační certifikát si EUDIPLO vyžádá samo, bez Secretu. Podrobnosti a omezení v [registrator-ui.md](registrator-ui.md).
+
 ## Akceptace
 
 Prezentace projde a vrátí pouze požadované a odsouhlasené atributy. Zrušení uživatelem nevrátí údaje. V oddělené testovací konfiguraci EUDIPLO odmítne žádost nebo konfiguraci mimo rozsah certifikátu. Tok z čisté instalace splní podmínku dokončení jádra z [plánu](../plan.md). EUDIPLO 11.3.0 i LoTE na cíli jsou. Akceptace na telefonu čeká na registraci z etapy 05, Secret `eudiplo-rp-registration` a PID v peněžence.

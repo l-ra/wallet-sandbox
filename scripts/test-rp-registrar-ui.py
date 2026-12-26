@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HASH_PID = "test-hash-pid-never-leak"
-state = {"entities": {}, "next_id": 1, "secret": None, "cert_calls": 0,
+state = {"entities": {}, "next_id": 1, "secret": None, "secrets": {}, "cert_calls": 0,
          "ejbca_bodies": [], "access_der": None}
 
 
@@ -113,20 +113,26 @@ class MockK8s(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if state["secret"] is None:
+        name = self.path.rstrip("/").split("/")[-1]
+        secret = state["secrets"].get(name)
+        if secret is None:
             return self.reply(404, {"kind": "Status", "code": 404})
-        return self.reply(200, state["secret"])
+        return self.reply(200, secret)
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        state["secret"] = json.loads(self.rfile.read(length))
-        state["secret"]["metadata"]["resourceVersion"] = "1"
-        return self.reply(201, state["secret"])
+        secret = json.loads(self.rfile.read(length))
+        secret["metadata"]["resourceVersion"] = "1"
+        state["secrets"][secret["metadata"]["name"]] = secret
+        state["secret"] = secret
+        return self.reply(201, secret)
 
     def do_PUT(self):
         length = int(self.headers.get("Content-Length") or 0)
-        state["secret"] = json.loads(self.rfile.read(length))
-        return self.reply(200, state["secret"])
+        secret = json.loads(self.rfile.read(length))
+        state["secrets"][secret["metadata"]["name"]] = secret
+        state["secret"] = secret
+        return self.reply(200, secret)
 
 
 class MockEjbca(BaseHTTPRequestHandler):
@@ -333,6 +339,64 @@ def main():
         seen.append(text)
         assert json.loads(text)["keys"] == [
             "access.p12", "access.p12.password", "registration.jwt"]
+
+        # Šablona verifieru a zápis do druhého Secretu.
+        status, _, text = call(
+            base, "POST", "/api/wizard/run",
+            {"template": "rp-verifier", "fields": {}},
+            cookie=cookie, csrf=csrf)
+        seen.append(text)
+        result = json.loads(text)
+        assert status == 200, text
+        assert result["secret_name"] == "rp-verifier-registration"
+        assert result["intended_use_identifier"] == "rp-verifier-1"
+        wrps = [w for w in entity_list("wallet_rp")
+                if w.get("tradeName") == "RP Verifier sandbox"]
+        assert len(wrps) == 1, wrps
+        assert wrps[0]["supportURI"] == [
+            "https://rp-verifier.sandbox.walletmap.eu/"]
+        assert wrps[0]["entitlements"] == [
+            "https://uri.etsi.org/19475/Entitlement/Service_Provider"]
+        creds = [c for c in entity_list("credential")
+                 if len(c.get("claims") or []) == 5]
+        assert len(creds) == 1, entity_list("credential")
+        claim_paths = sorted(c["path"] for c in creds[0]["claims"])
+        assert claim_paths == sorted(
+            f"eu.europa.ec.eudi.pid.1.{attr}" for attr in (
+                "family_name", "given_name", "birth_date",
+                "issuing_authority", "issuing_country")), claim_paths
+        status, _, text = call(
+            base, "POST", "/api/certificates",
+            {"wrp_id": result["wrp_id"],
+             "intended_use_id": result["intended_use_id"],
+             "intended_use_identifier": "rp-verifier-1",
+             "secret_name": "rp-verifier-registration",
+             "jwt_key": "registration.jwt", "password": ""},
+            cookie=cookie, csrf=csrf)
+        seen.append(text)
+        cert_result = json.loads(text)
+        assert status == 200, text
+        assert cert_result["secret_name"] == "rp-verifier-registration"
+        assert cert_result["written_keys"] == [
+            "access.p12", "access.p12.password", "intended-use-id",
+            "registration.jwt"]
+        verifier_secret = state["secrets"]["rp-verifier-registration"]["data"]
+        assert base64.b64decode(
+            verifier_secret["intended-use-id"]) == b"rp-verifier-1"
+        # Nepovolený cílový Secret se odmítne.
+        status, _, _ = call(
+            base, "POST", "/api/certificates",
+            {"wrp_id": result["wrp_id"],
+             "intended_use_id": result["intended_use_id"],
+             "secret_name": "evil-secret",
+             "jwt_key": "registration.jwt", "password": "dlouhe-heslo-123"},
+            cookie=cookie, csrf=csrf)
+        assert status == 400, status
+        status, _, text = call(
+            base, "GET", "/api/secret/status?name=rp-verifier-registration",
+            cookie=cookie)
+        seen.append(text)
+        assert "intended-use-id" in json.loads(text)["keys"]
 
 
         # --- Hub shim (issue #101) ---

@@ -27,6 +27,11 @@ function setAuthenticated(authenticated, lastRegistration) {
     document.querySelector('[name="wrp_id"]').value = lastRegistration.wrp_id;
     document.querySelector('[name="intended_use_id"]').value =
       lastRegistration.intended_use_id;
+    document.querySelector('[name="intended_use_identifier"]').value =
+      lastRegistration.intended_use_identifier || "";
+    if (lastRegistration.secret_name)
+      document.querySelector('[name="secret_name"]').value =
+        lastRegistration.secret_name;
   }
   if (authenticated) loadSecretState();
 }
@@ -42,7 +47,8 @@ async function loadSession() {
 
 async function loadSecretState() {
   try {
-    const data = await api("/api/secret/status");
+    const name = document.querySelector('[name="secret_name"]').value;
+    const data = await api(`/api/secret/status?name=${encodeURIComponent(name)}`);
     $("secret-state").textContent += data.exists
       ? ` Secret existuje, klíče: ${data.keys.join(", ") || "žádné"}.`
       : " Secret zatím neexistuje.";
@@ -127,19 +133,39 @@ $("wizard-form").addEventListener("submit", async (event) => {
     show("wizard-out", data);
     document.querySelector('[name="wrp_id"]').value = data.wrp_id;
     document.querySelector('[name="intended_use_id"]').value = data.intended_use_id;
+    document.querySelector('[name="intended_use_identifier"]').value =
+      data.intended_use_identifier || "";
+    if (data.secret_name)
+      document.querySelector('[name="secret_name"]').value = data.secret_name;
+    loadSecretState();
   } catch (error) { show("wizard-out", `Chyba: ${error.message}`); }
 });
 
+const templateDefaults = {
+  "eudiplo": ["EUDIPLO sandbox", "Ověření jména a příjmení z PID v sandboxu",
+    "registration.jwt", "https://rozcestnik.sandbox.walletmap.eu/", "1",
+    "eudiplo-rp-registration"],
+  "pid-issuer": ["PID Issuer sandbox", "Vydávání PID v sandboxu",
+    "registration-issuer.jwt", "https://rozcestnik.sandbox.walletmap.eu/", "1",
+    "eudiplo-rp-registration"],
+  "rp-verifier": ["RP Verifier sandbox",
+    "Přihlášení operátora do registrátoru RP", "registration.jwt",
+    "https://rp-verifier.sandbox.walletmap.eu/", "rp-verifier-1",
+    "rp-verifier-registration"],
+};
 document.querySelector('[name="template"]').addEventListener("change", (event) => {
-  const pid = event.target.value === "pid-issuer";
-  document.querySelector('[name="tradeName"]').value =
-    pid ? "PID Issuer sandbox" : "EUDIPLO sandbox";
-  document.querySelector('[name="purpose"]').value = pid
-    ? "Vydávání PID v sandboxu"
-    : "Ověření jména a příjmení z PID v sandboxu";
-  document.querySelector('[name="jwt_key"]').value =
-    pid ? "registration-issuer.jwt" : "registration.jwt";
+  const d = templateDefaults[event.target.value];
+  if (!d) return;
+  document.querySelector('[name="tradeName"]').value = d[0];
+  document.querySelector('[name="purpose"]').value = d[1];
+  document.querySelector('[name="jwt_key"]').value = d[2];
+  document.querySelector('[name="supportURI"]').value = d[3];
+  document.querySelector('[name="intendedUseIdentifier"]').value = d[4];
+  document.querySelector('[name="secret_name"]').value = d[5];
+  loadSecretState();
 });
+document.querySelector('[name="secret_name"]').addEventListener(
+  "change", () => loadSecretState());
 
 $("cert-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -148,6 +174,8 @@ $("cert-form").addEventListener("submit", async (event) => {
     wrp_id: Number(form.get("wrp_id")),
     intended_use_id: Number(form.get("intended_use_id")),
     jwt_key: form.get("jwt_key"),
+    secret_name: form.get("secret_name"),
+    intended_use_identifier: form.get("intended_use_identifier") || undefined,
     password: form.get("password") || "",
   };
   if (!confirm("Vygenerovat certifikáty a přepsat klíče v Secretu?")) return;

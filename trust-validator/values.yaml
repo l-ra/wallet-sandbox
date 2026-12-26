@@ -33,5 +33,22 @@ lote:
     issuanceService: http://uri.etsi.org/19602/SvcType/WalletSolution/Issuance
     revocationService: http://uri.etsi.org/19602/SvcType/WalletSolution/Revocation
 
+  pidProviders:
+    location: https://trust.sandbox.walletmap.eu/PIDProviders.jwt
+    issuanceService: http://uri.etsi.org/19602/SvcType/PID/Issuance
+    revocationService: http://uri.etsi.org/19602/SvcType/PID/Revocation
+  wrpacProviders:
+    location: https://trust.sandbox.walletmap.eu/WRPACProviders.jwt
+    issuanceService: http://uri.etsi.org/19602/SvcType/WRPAC/Issuance
+    revocationService: http://uri.etsi.org/19602/SvcType/WRPAC/Revocation
+  wrprcProviders:
+    location: https://trust.sandbox.walletmap.eu/WRPRCProviders.jwt
+    issuanceService: http://uri.etsi.org/19602/SvcType/WRPRC/Issuance
+    revocationService: http://uri.etsi.org/19602/SvcType/WRPRC/Revocation
+  pubEaaProviders:
+    location: https://trust.sandbox.walletmap.eu/PubEAAProviders.jwt
+    issuanceService: http://uri.etsi.org/19602/SvcType/PubEAA/Issuance
+    revocationService: http://uri.etsi.org/19602/SvcType/PubEAA/Revocation
+
 persistence:
   enabled: false

@@ -672,7 +672,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.0"
+    server_version = "rp-registrar-ui/0.3.1"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1116,8 +1116,13 @@ class Handler(BaseHTTPRequestHandler):
         hash_pid = registrar(
             "POST", "/getpidoid4vp",
             params={"presentation_id": sess["presentation_id"]})
-        if not isinstance(hash_pid, str) or not hash_pid.strip():
-            raise RegistrarError(502, "Registrátor nevrátil hash_pid.")
+        if not isinstance(hash_pid, str) or not re.fullmatch(
+                r"[A-Za-z0-9+/]{43}=", hash_pid.strip()):
+            # Registrátor vrací chybu ověření PID jako prostý text s HTTP 200.
+            detail = hash_pid.strip()[:200] if isinstance(hash_pid, str) else ""
+            sess["presentation_id"] = None
+            raise RegistrarError(
+                502, f"Registrátor odmítl přihlášení: {detail or 'neplatná odpověď'}")
         sess["hash_pid"] = hash_pid.strip()
         sess["presentation_id"] = None
         return self.send_json(200, {"authenticated": True})

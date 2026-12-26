@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui
-  tag: "0.3.0"
+  tag: "0.3.1"
 
 service:
   port: 8080

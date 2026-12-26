@@ -66,7 +66,7 @@ grep -q 'tag: "v0.2.2"' rp-registrar/values.yaml || fail 'Chart rp-registrar zm�
 grep -q 'replace(old, new, 1)' images/rp-registrar/Dockerfile || fail 'Dockerfile registrátoru nesrovnává intended_use_id na sandboxovou hodnotu rp-verifier-1.'
 
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui' rp-registrar-ui/values.yaml || fail 'Chart rp-registrar-ui neukazuje na sandboxový image.'
-grep -q 'rp-registrar-ui) tag="0.3.0"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná UI registrátoru na 0.3.0.'
+grep -q 'rp-registrar-ui) tag="0.3.1"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná UI registrátoru na 0.3.1.'
 grep -q 'FROM python:3.15.3-alpine3.25' images/rp-registrar-ui/Dockerfile || fail 'Dockerfile rp-registrar-ui nemá připnutý Python image.'
 
 printf 'Kontrola multiplatformní publikace GHCR prošla.\n'

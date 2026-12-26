@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HASH_PID = "test-hash-pid-never-leak"
+HASH_PID = "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
 state = {"entities": {}, "next_id": 1, "secret": None, "secrets": {}, "cert_calls": 0,
          "ejbca_bodies": [], "access_der": None}
 

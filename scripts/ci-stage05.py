@@ -376,11 +376,12 @@ def ensure_tsa_material(pki_dir: Path, work: Path) -> None:
 
 
 def ensure_registrar_material(pki_dir: Path) -> None:
-    if not secret_exists("rp-registrar-trusted-cas"):
-        apply_secret(
-            "rp-registrar-trusted-cas",
-            files={"pid-ca.crt": pki_dir / "public" / "pid-ca.crt"},
-        )
+    # Registrátor načítá jen soubory .pem; přípona .crt by důvěryhodné CA
+    # nechala prázdné a přihlášení PID by selhalo na ověření certifikátu.
+    apply_secret(
+        "rp-registrar-trusted-cas",
+        files={"pid-ca.pem": pki_dir / "public" / "pid-ca.crt"},
+    )
     if not secret_exists("rp-registrar-wrprc"):
         apply_secret(
             "rp-registrar-wrprc",

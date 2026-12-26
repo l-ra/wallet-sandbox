@@ -15,7 +15,7 @@ přenos PKCS#12, hesla a registračního JWT do Secretu
 
 Nová služba `rp-registrar-ui` v namespace `edw-sbx`, veřejný host
 `registrator.sandbox.walletmap.eu`, Helm chart podle vzoru `rozcestnik`,
-image `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.1` z
+image `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.2` z
 `images/rp-registrar-ui/` (základ `python:3.15.3-alpine3.25`, jediná
 závislost `segno==1.6.6` pro QR kód, stejně jako upstream registrátor,
 plus `openssl` pro klientské P12 a parsování certifikátů hub shimu).

@@ -362,9 +362,10 @@ def main():
         assert len(creds) == 1, entity_list("credential")
         claim_paths = sorted(c["path"] for c in creds[0]["claims"])
         assert claim_paths == sorted(
-            f"eu.europa.ec.eudi.pid.1.{attr}" for attr in (
+            ["eu.europa.ec.eudi.pid.1", attr] for attr in (
                 "family_name", "given_name", "birth_date",
                 "issuing_authority", "issuing_country")), claim_paths
+        assert creds[0]["meta"] == {"doctype_value": "eu.europa.ec.eudi.pid.1"}
         status, _, text = call(
             base, "POST", "/api/certificates",
             {"wrp_id": result["wrp_id"],

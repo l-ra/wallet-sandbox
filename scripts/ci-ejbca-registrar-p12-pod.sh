@@ -111,6 +111,7 @@ ensure_wrpac_profiles() {
   fi
   if [[ $have_cert -eq 1 && $have_ee -eq 1 ]]; then
     printf 'Profily WRPAC už v EJBCA existují.\n'
+    ensure_wrpac_overrides
     return
   fi
 
@@ -142,6 +143,15 @@ ensure_wrpac_profiles() {
   profile_exists certprofile WRPAC || fail 'Certifikátový profil WRPAC po importu chybí.'
   profile_exists entityprofile WRPAC || fail 'End entity profil WRPAC po importu chybí.'
   printf 'Profily WRPAC jsou v EJBCA připravené.\n'
+  ensure_wrpac_overrides
+}
+
+ensure_wrpac_overrides() {
+  # organizationIdentifier není v EJBCA CE podporované DN pole EE profilu.
+  # DN i SAN proto musí přijít z CSR důvěryhodného registrátoru.
+  run_cli ca editcertificateprofile WRPAC allowDNOverride true
+  run_cli ca editcertificateprofile WRPAC allowExtensionOverride true
+  printf 'Certifikátový profil WRPAC má povolený DN a extension override z CSR.\n'
 }
 
 ensure_role_member() {

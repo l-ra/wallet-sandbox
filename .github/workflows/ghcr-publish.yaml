@@ -40,7 +40,7 @@ jobs:
             wallet-provider) tag="v0.2.2" ;;
             rp-verifier) tag="v0.12.3" ;;
             sandbox-tsa) tag="0.1.0" ;;
-            rozcestnik) tag="0.4.0" ;;
+            rozcestnik) tag="0.4.1" ;;
             rp-registrar-ui) tag="0.3.3" ;;
             *) printf 'Neznámý image.\n' >&2; exit 1 ;;
           esac

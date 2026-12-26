@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory() as td:
                 "-subj","/CN=Diagnostika WRPAC/organizationIdentifier=EORCZ-CZ-SANDBOX-001/O=Wallet Sandbox/C=CZ",
                 "-addext","subjectAltName=DNS:rp-verifier.sandbox.walletmap.eu,URI:https://rp-verifier.sandbox.walletmap.eu/"],
                capture_output=True)
-        for ee in ("EMPTY", "WRPAC"):
+        for ee in ("WRPAC2",):
             body = json.dumps({
                 "certificate_request": csr.read_text(),
                 "certificate_profile_name": "WRPAC",
@@ -87,6 +87,7 @@ with tempfile.TemporaryDirectory() as td:
                 "username": os.environ.get("EJBCA_USERNAME", ""),
                 "password": os.environ.get("EJBCA_PASSWORD", ""),
                 "include_chain": True,
+                "subject_dn": "CN=Diagnostika WRPAC,O=Wallet Sandbox,C=CZ",
             }).encode()
             req = urllib.request.Request(
                 "https://ejbca:8443/ejbca/ejbca-rest-api/v1/certificate/pkcs10enroll",

@@ -75,6 +75,31 @@ if text.count(old) != 1:
 ejbca_cfg.write_text(text.replace(old, new, 1))
 if "pkcs10enroll/certificate" in ejbca_cfg.read_text():
     raise SystemExit("Patch EJBCA endpointu registrátoru se nepodařil.")
+# EJBCA CE nezná organizationIdentifier jako DN pole EE profilu a enroll
+# bez subject_dn validuje DN z CSR. Posíláme proto subject_dn bez
+# organizationIdentifier; plné DN včetně něj nese CSR a cert profil má
+# povolený DN override, takže se dostane do vydaného certifikátu.
+text = ejbca_func.read_text()
+old = "    return payload\n\ndef getTrustManagerOfCACertificate"
+new = (
+    "    try:\n"
+    "        _csr = x509.load_pem_x509_csr(certificateRequest.encode())\n"
+    "        _parts = []\n"
+    "        for _attr in _csr.subject:\n"
+    "            if _attr.oid.dotted_string == '2.5.4.97':\n"
+    "                continue\n"
+    "            _parts.append(f'{_attr.oid._name}={_attr.value}')\n"
+    "        if _parts:\n"
+    "            payload['subject_dn'] = ','.join(_parts)\n"
+    "    except Exception:\n"
+    "        pass\n"
+    "    return payload\n\ndef getTrustManagerOfCACertificate"
+)
+if text.count(old) != 1:
+    raise SystemExit("Registrátor v0.2.2 nemá právě jeden return payload v getJsonBody.")
+ejbca_func.write_text(text.replace(old, new, 1))
+if "payload['subject_dn']" not in ejbca_func.read_text():
+    raise SystemExit("Patch subject_dn registrátoru se nepodařil.")
 PY
 WORKDIR /app
 RUN python -m pip install --upgrade pip \

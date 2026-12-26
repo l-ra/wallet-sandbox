@@ -63,7 +63,7 @@ EJBCA_P12_FILE = os.environ.get(
 EJBCA_CA_FILE = os.environ.get(
     "EJBCA_CA_FILE", "/etc/registrator-ui/ejbca/management-ca.pem")
 EJBCA_CERT_PROFILE = os.environ.get("EJBCA_CERT_PROFILE", "WRPAC")
-EJBCA_EE_PROFILE = os.environ.get("EJBCA_EE_PROFILE", "WRPAC")
+EJBCA_EE_PROFILE = os.environ.get("EJBCA_EE_PROFILE", "WRPAC2")
 EJBCA_CA_NAME = os.environ.get("EJBCA_CA_NAME", "PID Issuer CA - CZ 02")
 HUB_ORG_ID = "3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b"  # EUDIPLO vyžaduje UUID
 HUB_ORG = {

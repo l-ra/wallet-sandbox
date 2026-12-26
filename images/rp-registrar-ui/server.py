@@ -467,8 +467,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         hash_pid, "intended_use", iu_identifier,
         {"intended_uses": [{
             "intendedUseIdentifier": iu_identifier,
-            "createdAt": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "revokedAt": (now_dt + timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "createdAt": now_dt.strftime("%Y-%m-%d"),
+            "revokedAt": (now_dt + timedelta(days=365)).strftime("%Y-%m-%d"),
             "purpose": purpose,
             "privacyPolicy_id": [privacy_policy_id],
             "credential_ids": credential_ids,
@@ -674,7 +674,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.2"
+    server_version = "rp-registrar-ui/0.3.3"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

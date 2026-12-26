@@ -99,13 +99,12 @@ def sign_verifier_wrprc(pki_dir: Path) -> str:
     stage04 = load_stage04()
     key = pki_dir / "private" / "wrprc-signer.key"
     leaf = pki_dir / "public" / "wrprc-signer.crt"
-    issuer = pki_dir / "public" / "wrprc-ca.crt"
-    if not key.is_file() or not leaf.is_file() or not issuer.is_file():
+    if not key.is_file() or not leaf.is_file():
         fail("V sandbox-pki chybí materiály pro bootstrap WRPRC verifieru.")
     header = {
         "alg": "ES256",
         "typ": "rc-wrp+jwt",
-        "x5c": [stage04.pem_cert_b64(leaf), stage04.pem_cert_b64(issuer)],
+        "x5c": [stage04.pem_cert_b64(leaf)],
     }
     now = int(time.time())
     payload = {
@@ -138,6 +137,9 @@ def sign_verifier_wrprc(pki_dir: Path) -> str:
                 "claim": [
                     {"path": ["eu.europa.ec.eudi.pid.1", "family_name"]},
                     {"path": ["eu.europa.ec.eudi.pid.1", "given_name"]},
+                    {"path": ["eu.europa.ec.eudi.pid.1", "birth_date"]},
+                    {"path": ["eu.europa.ec.eudi.pid.1", "issuing_authority"]},
+                    {"path": ["eu.europa.ec.eudi.pid.1", "issuing_country"]},
                 ],
             },
             {
@@ -146,6 +148,9 @@ def sign_verifier_wrprc(pki_dir: Path) -> str:
                 "claim": [
                     {"path": ["family_name"]},
                     {"path": ["given_name"]},
+                    {"path": ["birth_date"]},
+                    {"path": ["issuing_authority"]},
+                    {"path": ["issuing_country"]},
                 ],
             },
         ],
@@ -172,9 +177,6 @@ def ensure_verifier_intended_use(pki_dir: Path) -> None:
     if not secret_exists("rp-verifier-env"):
         fail("Chybí Kubernetes Secret rp-verifier-env.")
     data = secret_data("rp-verifier-env")
-    if data.get("VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"):
-        print("Bootstrap WRPRC verifieru už v clusteru je; registrační certifikát se znovu použije.")
-        return
     data["VERIFIER_INTENDEDUSES_0_ID"] = "1"
     data["VERIFIER_INTENDEDUSES_0_DESCRIPTION"] = "Person identification"
     data["VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"] = sign_verifier_wrprc(pki_dir)
@@ -183,13 +185,12 @@ def ensure_verifier_intended_use(pki_dir: Path) -> None:
 
 
 def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
-    if secret_exists("rp-verifier-keys") and secret_exists("rp-verifier-env"):
-        print("Keystore verifieru už existuje; klíče se znovu použijí.")
-        ensure_verifier_intended_use(pki_dir)
-        return
-    password = rand(32)
+    existing = secret_data("rp-verifier-env") if secret_exists("rp-verifier-env") else {}
+    password = existing.get("VERIFIER_ACCESS_CERTIFICATE_PASSWORD") or rand(32)
     jks = work / "verifier.jks"
     p12 = work / "verifier.p12"
+    # Jen listový certifikát bez CA v řetězu, stejně jako u PID metadat a
+    # Wallet Provider attestation; CA je trust anchor v LoTE WRPACProviders.
     run(
         [
             "openssl",
@@ -199,8 +200,6 @@ def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
             str(pki_dir / "private" / "rp-verifier-access.key"),
             "-in",
             str(pki_dir / "public" / "rp-verifier-access.crt"),
-            "-certfile",
-            str(pki_dir / "public" / "wrpac-ca.crt"),
             "-name",
             "rp-verifier-access",
             "-out",
@@ -230,17 +229,13 @@ def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
             "-noprompt",
         ]
     )
-    if not secret_exists("rp-verifier-keys"):
-        apply_secret("rp-verifier-keys", files={"verifier.jks": jks})
-    if not secret_exists("rp-verifier-env"):
-        apply_secret(
-            "rp-verifier-env",
-            literals={
-                "VERIFIER_ACCESS_CERTIFICATE_KEYSTORE_PASSWORD": password,
-                "VERIFIER_ACCESS_CERTIFICATE_PASSWORD": password,
-            },
-        )
+    apply_secret("rp-verifier-keys", files={"verifier.jks": jks})
+    data = dict(existing)
+    data["VERIFIER_ACCESS_CERTIFICATE_KEYSTORE_PASSWORD"] = password
+    data["VERIFIER_ACCESS_CERTIFICATE_PASSWORD"] = password
+    apply_secret("rp-verifier-env", literals=data)
     ensure_verifier_intended_use(pki_dir)
+    print("Keystore verifieru je připravený jen s listovým certifikátem. Hodnoty se nevypisují.")
 
 
 def ensure_tsa_material(pki_dir: Path, work: Path) -> None:

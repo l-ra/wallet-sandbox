@@ -50,6 +50,8 @@ helm upgrade --install ejbca ejbca --namespace "$namespace" \
   --set-string "database.port=${MARIADB_PORT}"
 helm upgrade --install rprc-signer rprc-signer --namespace "$namespace"
 helm upgrade --install rp-verifier rp-verifier --namespace "$namespace"
+# Secrets verifieru se při každém běhu znovu připravují; pod je musí načíst znovu.
+kubectl -n "$namespace" rollout restart deployment/rp-verifier
 
 failed=0
 if ! kubectl -n "$namespace" rollout status deployment/ejbca --timeout=10m; then

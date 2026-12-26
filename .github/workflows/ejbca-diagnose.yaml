@@ -1,0 +1,27 @@
+name: Diagnostika EJBCA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+      - name: Diagnostika spojení registrátor EJBCA
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          NAMESPACE: edw-sbx
+        run: bash scripts/ci-ejbca-diagnose.sh

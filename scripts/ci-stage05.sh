@@ -48,6 +48,9 @@ rollout_or_diagnose sandbox-tsa 5m
 helm upgrade --install ejbca ejbca --namespace "$namespace" \
   --set-string "database.host=${MARIADB_HOST}" \
   --set-string "database.port=${MARIADB_PORT}"
+# EJBCA přijímá klientské certifikáty jen od CA známých při startu podu;
+# ManagementCA vznikla až po prvním startu, proto restart při každé etapě 05.
+kubectl -n "$namespace" rollout restart deployment/ejbca
 helm upgrade --install rprc-signer rprc-signer --namespace "$namespace"
 helm upgrade --install rp-verifier rp-verifier --namespace "$namespace"
 # Secrets verifieru se při každém běhu znovu připravují; pod je musí načíst znovu.

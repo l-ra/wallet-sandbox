@@ -71,3 +71,15 @@ with tempfile.TemporaryDirectory() as td:
             except Exception as e:
                 print("enroll", path, "CHYBA:", type(e).__name__, str(e)[:200])
 PY
+
+ejbca_pod="$(kubectl -n "$namespace" get pod -l app.kubernetes.io/name=ejbca -o jsonpath='{.items[0].metadata.name}')"
+printf 'Pod EJBCA: %s\n' "$ejbca_pod"
+kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
+  rm -rf /tmp/diag-profiles && mkdir -p /tmp/diag-profiles
+  /opt/keyfactor/bin/ejbca.sh ca exportprofiles -d /tmp/diag-profiles >/dev/null 2>&1 || /opt/ejbca/bin/ejbca.sh ca exportprofiles -d /tmp/diag-profiles >/dev/null 2>&1
+  ls /tmp/diag-profiles
+  echo "--- entityprofile WRPAC ---"
+  cat /tmp/diag-profiles/entityprofile_WRPAC-*.xml
+  echo "--- certprofile WRPAC (SAN/DN řádky) ---"
+  grep -iE "subject|altname|san|dns|uri|override|extension" /tmp/diag-profiles/certprofile_WRPAC-*.xml | head -40
+'

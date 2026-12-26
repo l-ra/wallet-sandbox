@@ -19,6 +19,7 @@
       <button type="button" role="tab" data-tab="architektura" aria-controls="panel-architektura" aria-selected="false">Architektura</button>
       <button type="button" role="tab" data-tab="certifikaty" aria-controls="panel-certifikaty" aria-selected="false">Certifikáty</button>
       <button type="button" role="tab" data-tab="lote" aria-controls="panel-lote" aria-selected="false">LoTE</button>
+      <button type="button" role="tab" data-tab="strom" aria-controls="panel-strom" aria-selected="false">Strom PKI</button>
     </nav>
 
     <section id="panel-rozcestnik" role="tabpanel">
@@ -259,6 +260,13 @@
     <section id="panel-lote" role="tabpanel" hidden>
       <p class="meta">List of Trusted Entities (LoTE) podle ETSI TS 119 602. Obsah se načítá živě z <code>trust.sandbox.walletmap.eu</code>; podpis seznamu se v prohlížeči neověřuje. U každé služby je základní údaj certifikátu a odkaz na jeho detail v záložce Certifikáty.</p>
       <div id="lote-list"></div>
+    </section>
+    <section id="panel-strom" role="tabpanel" hidden>
+      <p class="meta">Strom vydávání certifikátů: kořenová autorita vydává mezilehlé autority a ty listové certifikáty služeb. Kliknutím na položku se zobrazí její karta s popisem. CA v EJBCA stojí samostatně, jejich nadřazená autorita není veřejně známá.</p>
+      <div class="tree-layout">
+        <div id="pki-tree" class="tree"></div>
+        <div id="pki-tree-detail"></div>
+      </div>
     </section>
   </div>
   <script src="/app.js"></script>

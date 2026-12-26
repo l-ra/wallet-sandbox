@@ -45,6 +45,17 @@ DESCRIPTIONS = {
 }
 
 # Certifikáty, které nejsou veřejně stažitelné; v přehledu jsou jen s popisem.
+PARENTS = {
+    "Wallet Sandbox PID Issuer": "Wallet Sandbox PID Issuer CA",
+    "Wallet Sandbox PID Status": "Wallet Sandbox PID Status CA",
+    "Wallet Sandbox Wallet Provider": "Wallet Sandbox Wallet Provider CA",
+    "Wallet Sandbox Wallet Status": "Wallet Sandbox Wallet Status CA",
+    "Wallet Sandbox TSA": "Wallet Sandbox Root CA",
+    # CA v EJBCA; jejich nadřazená autorita není veřejně známá.
+    "PID Issuer CA - CZ 02": "",
+    "PID Issuer CA - EU 02": "",
+}
+
 UNPUBLISHED = [
     "Wallet Sandbox Root CA",
     "Wallet Sandbox PID Issuer",
@@ -186,6 +197,7 @@ def main():
     for entry in certs.values():
         entry["id"] = slug(entry["cn"])
         entry["description"] = DESCRIPTIONS.get(entry["cn"], "")
+        entry["parentCn"] = entry["issuerCn"] or PARENTS.get(entry["cn"], "")
         entry["published"] = True
         result_certs.append(entry)
     known = {c["cn"] for c in result_certs}
@@ -196,6 +208,7 @@ def main():
                 "serial": "", "notBefore": "", "notAfter": "", "isCa": cn.endswith("CA") or " CA " in cn,
                 "san": "", "eku": "", "fingerprint": "", "sources": [],
                 "description": DESCRIPTIONS.get(cn, ""), "published": False,
+                "parentCn": PARENTS.get(cn, ""),
             })
     result_certs.sort(key=lambda c: (not c["isCa"], c["cn"]))
 

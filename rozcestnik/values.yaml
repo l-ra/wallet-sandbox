@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/rozcestnik
-  tag: "0.3.0"
+  tag: "0.4.0"
 
 service:
   port: 8080

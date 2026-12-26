@@ -118,3 +118,8 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- entityprofile WRPAC string hodnoty ---"
   grep -E "<string>[^<]*</string>" /tmp/diag-profiles/entityprofile_WRPAC-*.xml | sort -u
 '
+
+kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
+  echo "--- pole cert profilu WRPAC ---"
+  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC -listFields 2>&1 | grep -iE "override|dn|extension" | head -20
+'

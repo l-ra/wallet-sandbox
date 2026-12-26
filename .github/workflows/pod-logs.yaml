@@ -11,6 +11,14 @@ on:
         description: Konec okna UTC ve tvaru YYYY-MM-DDTHH:MM:SSZ. Prázdné nefiltruje konec.
         required: false
         default: ""
+      deployments:
+        description: Deploymenty oddělené mezerou.
+        required: false
+        default: "pid-issuer keycloak wallet-provider trust-validator"
+      log_filter:
+        description: Volitelný regulární výraz; vypíšou se jen odpovídající řádky logů.
+        required: false
+        default: ""
       tail_lines:
         description: Počet posledních řádků, když since_time chybí, a u předchozího kontejneru.
         required: false
@@ -43,7 +51,8 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         env:
           NAMESPACE: edw-sbx
-          DEPLOYMENTS: pid-issuer keycloak wallet-provider trust-validator
+          DEPLOYMENTS: ${{ inputs.deployments }}
+          LOG_FILTER: ${{ inputs.log_filter }}
           SINCE_TIME: ${{ inputs.since_time }}
           UNTIL_TIME: ${{ inputs.until_time }}
           TAIL_LINES: ${{ inputs.tail_lines }}

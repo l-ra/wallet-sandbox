@@ -44,6 +44,8 @@ redact_and_filter() {
 import os, re, sys
 
 until = os.environ.get("UNTIL_TIME", "").strip()
+log_filter = os.environ.get("LOG_FILTER", "").strip()
+pattern = re.compile(log_filter, re.I) if log_filter else None
 text = sys.stdin.read()
 
 def redact(value: str) -> str:
@@ -61,11 +63,19 @@ def redact(value: str) -> str:
         value,
     )
     value = re.sub(r"(?i)(generated security password:\s*)\S+", r"\1[redacted]", value)
+    value = re.sub(
+        r"(?i)((?:family_name|given_name|birth_date|issuing_authority|issuing_country|hash_pid)[\"=:\s]+)([^\s,\"}]+)",
+        r"\1[redacted]",
+        value,
+    )
+    value = re.sub(r"\b[A-Za-z0-9+/=_-]{120,}\b", "[redacted-long]", value)
     return value
 
 for line in text.splitlines():
     stamp = line[:20] if len(line) >= 20 and line[4] == "-" and line[10] == "T" else ""
     if until and stamp and stamp > until:
+        continue
+    if pattern and not pattern.search(line):
         continue
     sys.stdout.write(redact(line) + "\n")
 '

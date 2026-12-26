@@ -88,6 +88,16 @@
 
         <article class="card">
           <span class="chip">registrace</span>
+          <h2>UI registrátoru RP</h2>
+          <p>Prohlížení veřejných registrací bez přihlášení a po přihlášení operátorským PID provádění registrací průvodcem včetně zápisu certifikátů do Secretu.</p>
+          <div class="links">
+            <a href="https://registrator.sandbox.walletmap.eu/">https://registrator.sandbox.walletmap.eu/</a>
+            <a href="https://registrator.sandbox.walletmap.eu/health">https://registrator.sandbox.walletmap.eu/health</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">registrace</span>
           <h2>Registrátor RP</h2>
           <p>Registrace vydavatelů a relying parties. Přihlášení vyžaduje PID z peněženky.</p>
           <div class="links">
@@ -174,6 +184,10 @@
         <article class="card">
           <h3>Wallet Provider</h3>
           <p>Referenční poskytovatel peněženky na <a href="https://wallet-provider.sandbox.walletmap.eu/">wallet-provider.sandbox.walletmap.eu</a>. Inicializuje instanci a vydává WIA a KA. Stav instance zapisuje do Status Listu v zemi <code>WS</code>. Databáze je PostgreSQL.</p>
+        </article>
+        <article class="card">
+          <h3>UI registrátoru RP</h3>
+          <p>Sandboxové webové rozhraní registrátoru na <a href="https://registrator.sandbox.walletmap.eu/">registrator.sandbox.walletmap.eu</a>. Veřejně ukazuje podepsaný seznam registrací. Po přihlášení operátorským PID přes registrátor umožňuje registrace prohlížet a provádět průvodcem a výstupy zapisuje přímo do Kubernetes Secretu; přihlašovací údaj drží jen backend v paměti session.</p>
         </article>
         <article class="card">
           <h3>Registrátor RP</h3>

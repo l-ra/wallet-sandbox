@@ -43,5 +43,6 @@ grep -q 'data-tab="rozcestnik"' "${workdir}/index.html" || fail 'Živá stránka
 grep -q 'data-tab="architektura"' "${workdir}/index.html" || fail 'Živá stránka nemá záložku Architektura.'
 grep -q 'idp.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí Keycloak.'
 grep -q 'pid.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí PID Issuer.'
+grep -q 'registrator.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí UI registrátoru.'
 
 printf 'Veřejné HTTPS rozcestníku odpovídá.\n'

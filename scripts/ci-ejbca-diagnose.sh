@@ -87,7 +87,6 @@ with tempfile.TemporaryDirectory() as td:
                 "username": os.environ.get("EJBCA_USERNAME", ""),
                 "password": os.environ.get("EJBCA_PASSWORD", ""),
                 "include_chain": True,
-                "subject_dn": "CN=Diagnostika WRPAC,O=Wallet Sandbox,C=CZ",
             }).encode()
             req = urllib.request.Request(
                 "https://ejbca:8443/ejbca/ejbca-rest-api/v1/certificate/pkcs10enroll",

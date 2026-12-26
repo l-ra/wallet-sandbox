@@ -5,7 +5,7 @@ set -u
 namespace="${NAMESPACE:-edw-sbx}"
 pod="$(kubectl -n "$namespace" get pod -l app.kubernetes.io/name=rp-registrar -o jsonpath='{.items[0].metadata.name}')"
 printf 'Pod registrátoru: %s\n' "$pod"
-kubectl -n "$namespace" exec "$pod" -- python3 - <<'PY'
+kubectl -n "$namespace" exec -i "$pod" -- python3 - <<'PY'
 import os, ssl, socket, subprocess, tempfile
 from pathlib import Path
 

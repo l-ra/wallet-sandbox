@@ -157,7 +157,9 @@ def make_ejbca_fixtures(tmp):
     """CA, server cert, klientské P12, access cert a CSR pro mock EJBCA."""
     openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes",
             "-keyout", "ca.key", "-out", "ca.pem", "-days", "2",
-            "-subj", "/CN=Test Management CA", cwd=tmp)
+            "-subj", "/CN=Test Management CA",
+            "-addext", "basicConstraints=critical,CA:TRUE",
+            "-addext", "keyUsage=critical,keyCertSign,cRLSign", cwd=tmp)
     openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "srv.key",
             "-out", "srv.csr", "-subj", "/CN=127.0.0.1", cwd=tmp)
     Path(tmp, "srv.ext").write_text(

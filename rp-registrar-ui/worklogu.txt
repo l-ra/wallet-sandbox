@@ -4,3 +4,4 @@ Připraven hub-kompatibilní shim podle issue 101 varianta A: backend pod cestou
 Přidána šablona registrace verifieru registrátoru a zápis certifikátů do Secretu rp-verifier-registration včetně klíče intended-use-id, RBAC rozšířené na dva Secrety, verze 0.3.0; cíl se z této revize ještě neměnil.
 UI 0.3.1 ověřuje tvar hash_pid; chybový text registrátoru z přihlášení PID se zobrazí jako chyba místo uložení do session.
 UI 0.3.2 posílá meta dokladu jako objekt a cesty claims jako pole, jak registrátor vyžaduje; dřívější řetězcové meta končilo chybou Field meta must be an object.
+UI 0.3.3 posílá createdAt a revokedAt intended use jako datum YYYY-MM-DD, jak registrátor vyžaduje.

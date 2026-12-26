@@ -35,6 +35,45 @@ npm ci --prefix lote --silent
 node lote/generate.mjs >/dev/null
 node lote/verify.mjs
 
+# WRPACProviders bez EJBCA certifikátů má jen bootstrap entitu; s nimi druhou
+# entitu EJBCA CA s oběma certifikáty v Issuance i Revocation (issue #102).
+wrpac_entities() {
+  python3 - "$LOTE_OUT/WRPACProviders.jwt" <<'PY'
+import base64, json, pathlib, sys
+payload = pathlib.Path(sys.argv[1]).read_text().strip().split(".")[1]
+payload += "=" * (-len(payload) % 4)
+lote = json.loads(base64.urlsafe_b64decode(payload))["LoTE"]
+entities = lote["TrustedEntitiesList"]
+print(len(entities))
+for entity in entities:
+    names = [n["value"] for n in entity["TrustedEntityInformation"]["TEName"]]
+    counts = [len(s["ServiceInformation"]["ServiceDigitalIdentity"]["X509Certificates"])
+              for s in entity["TrustedEntityServices"]]
+    print(names[0], *counts)
+PY
+}
+if [[ $(wrpac_entities | head -n 1) != 1 ]]; then
+  printf 'WRPACProviders bez EJBCA certifikátů nemá právě jednu entitu.\n' >&2
+  exit 1
+fi
+for name in ejbca-cz-ca ejbca-eu-ca; do
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$workdir/$name.key" \
+    -out "$PKI_DIR/public/$name.crt" -days 2 \
+    -subj "/C=CZ/O=Wallet Sandbox/CN=Test $name" \
+    -addext 'basicConstraints=critical,CA:TRUE' >/dev/null 2>&1
+done
+node lote/generate.mjs >/dev/null
+node lote/verify.mjs
+entities=$(wrpac_entities)
+if [[ $(printf '%s\n' "$entities" | head -n 1) != 2 ]] \
+  || ! printf '%s\n' "$entities" | grep -qx 'Wallet Sandbox EJBCA WRPAC CA 2 2'; then
+  printf 'WRPACProviders s EJBCA certifikáty nemá druhou entitu s oběma certifikáty.\n' >&2
+  exit 1
+fi
+rm -f "$PKI_DIR/public/ejbca-cz-ca.crt" "$PKI_DIR/public/ejbca-eu-ca.crt"
+node lote/generate.mjs >/dev/null
+node lote/verify.mjs
+
 # Cizí podepisovatel nesmí ověřit sandboxový seznam.
 foreign="$workdir/foreign"
 mkdir -p "$foreign/public"

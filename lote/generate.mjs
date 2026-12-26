@@ -36,6 +36,10 @@ function derB64(name) {
   return Buffer.from(result.stdout).toString('base64');
 }
 
+function certExists(name) {
+  return existsSync(join(publicDir, `${name}.crt`));
+}
+
 function utcSeconds(date) {
   return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
@@ -53,8 +57,10 @@ function entity({ name, website, infoPrefix, issuanceCert, revocationCert, issua
     .website(website)
     .infoUri(`${infoPrefix}EU`);
 
-  const issuance = service().name(issuanceName).type(issuanceType).addCertificate(issuanceCert);
-  const revocation = service().name(revocationName).type(revocationType).addCertificate(revocationCert);
+  const issuance = service().name(issuanceName).type(issuanceType);
+  for (const cert of [].concat(issuanceCert)) issuance.addCertificate(cert);
+  const revocation = service().name(revocationName).type(revocationType);
+  for (const cert of [].concat(revocationCert)) revocation.addCertificate(cert);
   if (issuanceStatus) {
     issuance.status(issuanceStatus);
     revocation.status(issuanceStatus);
@@ -164,6 +170,24 @@ const lists = [
   },
 ];
 
+// EJBCA CA registrátoru (issue #102): veřejné certifikáty dodá etapa 05 přes
+// ConfigMap ejbca-ca-certs. Bez nich má WRPACProviders jen bootstrap entitu.
+// Self-signed EJBCA CA vydává i CRL, proto jsou stejné certifikáty v obou službách.
+const ejbcaCerts = ['ejbca-cz-ca', 'ejbca-eu-ca'].filter(certExists).map(derB64);
+const ejbcaEntity = ejbcaCerts.length
+  ? {
+      name: 'Wallet Sandbox EJBCA WRPAC CA',
+      website: 'https://rp-registry.sandbox.walletmap.eu',
+      infoPrefix: 'http://uri.etsi.org/19602/ListOfTrustedEntities/WRPACProvider/',
+      issuanceCert: ejbcaCerts,
+      revocationCert: ejbcaCerts,
+      issuanceType: 'http://uri.etsi.org/19602/SvcType/WRPAC/Issuance',
+      revocationType: 'http://uri.etsi.org/19602/SvcType/WRPAC/Revocation',
+      issuanceName: 'WRPAC Issuance (EJBCA)',
+      revocationName: 'WRPAC Revocation (EJBCA)',
+    }
+  : null;
+
 const keyPath = join(privateDir, 'lote-signer.key');
 if (!existsSync(keyPath)) fail('Chybí privátní klíč podepisovatele LoTE.');
 const jwk = createPrivateKey(readFileSync(keyPath)).export({ format: 'jwk' });
@@ -209,6 +233,9 @@ for (const list of lists) {
 
   let lote = createLote(scheme);
   lote = addTrustedEntity(lote, built);
+  if (list.file === 'WRPACProviders.jwt' && ejbcaEntity) {
+    lote = addTrustedEntity(lote, entity(ejbcaEntity));
+  }
 
   const schema = validateLote(lote);
   if (!schema.valid) fail(`Seznam ${list.file} neprošel schématem.`);

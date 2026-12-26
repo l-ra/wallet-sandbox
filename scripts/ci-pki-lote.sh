@@ -82,6 +82,29 @@ else
   printf 'Kubernetes Secret %s/%s je založený. Obsah se nevypisuje.\n' "$namespace" "$secret"
 fi
 
+# Veřejné certifikáty EJBCA CA z etapy 05 patří do LoTE WRPACProviders (issue #102).
+# Bez ConfigMapu ejbca-ca-certs se LoTE generuje jako dřív, jen s bootstrap CA.
+if kubectl -n "$namespace" get configmap ejbca-ca-certs >/dev/null 2>&1; then
+  mkdir -p "$pki_dir/public"
+  python3 - "$namespace" "$pki_dir" <<'PY'
+import json, pathlib, subprocess, sys
+namespace, pki_dir = sys.argv[1:]
+raw = subprocess.check_output(
+    ["kubectl", "-n", namespace, "get", "configmap", "ejbca-ca-certs", "-o", "json"])
+data = json.loads(raw).get("data") or {}
+public = pathlib.Path(pki_dir) / "public"
+for key, dest in (("ejbca-cz-ca.pem", "ejbca-cz-ca.crt"),
+                  ("ejbca-eu-ca.pem", "ejbca-eu-ca.crt")):
+    pem = data.get(key) or ""
+    if "BEGIN CERTIFICATE" not in pem:
+        raise SystemExit(f"ConfigMap ejbca-ca-certs nemá platný certifikát {key}.")
+    (public / dest).write_text(pem)
+print("Veřejné certifikáty EJBCA CA se přidají do LoTE WRPACProviders.")
+PY
+else
+  printf 'ConfigMap ejbca-ca-certs zatím není; LoTE WRPACProviders bude jen s bootstrap CA.\n'
+fi
+
 sequence=1
 if kubectl -n "$namespace" get configmap lote-publication >/dev/null 2>&1; then
   current=$(kubectl -n "$namespace" get configmap lote-publication -o jsonpath='{.data.sequence}')

@@ -4,3 +4,4 @@ Lokální test PKI a LoTE zakládá `$HOME/.cache`, pokud v Actions ještě neex
 Veřejné ověření LoTE bere veřejný klíč z certifikátu podepisovatele přes openssl x509 -pubkey; OpenSSL 3 podpis proti PEM certifikátu neověří. Cíl se z této revize neměnil.
 Veřejné LoTE na trust.sandbox.walletmap.eu po běhu pki-lote.yaml z aeaa958 vrátily 200. Podpisy ES256 sedí proti klíči z lote-signer.pem. Číslo vydání je 5 a NextUpdate 2027-05-22T08:40:35Z.
 Veřejné LoTE na trust.sandbox.walletmap.eu při kontrole dokumentace znovu vrátily 200. Tajné hodnoty se nevypsaly.
+WRPACProviders umí druhou entitu Wallet Sandbox EJBCA WRPAC CA s certifikáty EJBCA CA v Issuance i Revocation; lokální test ověřil seznam s jednou i dvěma entitami. Publikace na cíl se v této revizi neprovedla.

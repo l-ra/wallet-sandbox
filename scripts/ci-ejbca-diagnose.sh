@@ -114,7 +114,7 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
 
 kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- editcertificateprofile help ---"
-  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile --help 2>&1 | head -30
+  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile --help 2>&1 | tail -40
   echo "--- entityprofile WRPAC string hodnoty ---"
   grep -E "<string>[^<]*</string>" /tmp/diag-profiles/entityprofile_WRPAC-*.xml | sort -u
 '
@@ -126,6 +126,6 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
 
 kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- edit allowDNOverride ---"
-  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC allowDNOverride true 2>&1 | tail -5
+  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC --allowDNOverride true 2>&1 | tail -5
   /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC -getValue allowDNOverride 2>&1 | tail -3
 '

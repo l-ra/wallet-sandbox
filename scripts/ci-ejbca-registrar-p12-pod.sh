@@ -149,8 +149,8 @@ ensure_wrpac_profiles() {
 ensure_wrpac_overrides() {
   # organizationIdentifier není v EJBCA CE podporované DN pole EE profilu.
   # DN i SAN proto musí přijít z CSR důvěryhodného registrátoru.
-  run_cli ca editcertificateprofile WRPAC allowDNOverride true
-  run_cli ca editcertificateprofile WRPAC allowExtensionOverride true
+  run_cli ca editcertificateprofile WRPAC allowDNOverride --value true
+  run_cli ca editcertificateprofile WRPAC allowExtensionOverride --value true
   printf 'Certifikátový profil WRPAC má povolený DN a extension override z CSR.\n'
 }
 

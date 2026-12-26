@@ -74,6 +74,9 @@ if python3 scripts/ci-stage05.py registrar-ready; then
   helm upgrade --install rp-registrar rp-registrar --namespace "$namespace" \
     --set-string "database.host=${MARIADB_HOST}" \
     --set-string "database.port=${MARIADB_PORT}"
+  # Tag image registrátoru se nemění, patch je v image; pod se musí vytvořit znovu,
+  # aby imagePullPolicy Always stáhla nový image.
+  kubectl -n "$namespace" rollout restart deployment/rp-registrar
   rollout_or_diagnose rp-registrar 5m
 else
   printf 'Registrátor se nenasadil: chybí klientský P12 z EJBCA. P12 lze vydat workflow ejbca-registrar-p12.yaml a potom znovu spustit etapu 05.\n'

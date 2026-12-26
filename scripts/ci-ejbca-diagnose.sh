@@ -111,3 +111,12 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- certprofile WRPAC (SAN/DN řádky) ---"
   grep -iE "subject|altname|san|dns|uri|override|extension" /tmp/diag-profiles/certprofile_WRPAC-*.xml | head -40
 '
+
+kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
+  echo "--- conf soubory ---"
+  find /opt/keyfactor -maxdepth 4 -name "*.properties*" 2>/dev/null | head -30
+  echo "--- profilemappings ---"
+  find /opt/keyfactor -name "profilemappings*" -exec ls -l {} \; -exec tail -20 {} \; 2>/dev/null
+  echo "--- dncomponents ---"
+  find /opt/keyfactor -name "dncomponents*" 2>/dev/null
+'

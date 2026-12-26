@@ -178,12 +178,18 @@ issue_p12() {
   printf 'Klientský P12 registrátoru je vydaný. Obsah se nevypisuje.\n'
 }
 
+export_ca_cert() {
+  local name=$1
+  local file=$2
+  run_cli ca getcacert --caname "$name" -f "$outdir/$file"
+  grep -q 'BEGIN CERTIFICATE' "$outdir/$file" \
+    || fail "Veřejný certifikát CA $name se nepodařilo exportovat."
+  chmod 644 "$outdir/$file"
+  printf 'Veřejný certifikát CA %s je exportovaný.\n' "$name"
+}
+
 export_management_ca() {
-  run_cli ca getcacert --caname "$mgmt_ca" -f "$outdir/management-ca.pem"
-  grep -q 'BEGIN CERTIFICATE' "$outdir/management-ca.pem" \
-    || fail 'Management CA PEM se nepodařilo exportovat.'
-  chmod 644 "$outdir/management-ca.pem"
-  printf 'Management CA PEM je exportovaný.\n'
+  export_ca_cert "$mgmt_ca" management-ca.pem
 }
 
 ca_exists "$mgmt_ca" || fail 'V EJBCA chybí ManagementCA. TLS_SETUP_ENABLED se nemění.'
@@ -196,4 +202,7 @@ if [[ $ISSUE_P12 == 1 ]]; then
   ensure_role_member
 fi
 export_management_ca
+# Veřejné certifikáty EJBCA CA pro LoTE WRPACProviders (issue #102).
+export_ca_cert "$cz_ca" ejbca-cz-ca.pem
+export_ca_cert "$eu_ca" ejbca-eu-ca.pem
 printf 'Konfigurace EJBCA pro registrátor je hotová. Tajné hodnoty se nevypisují.\n'

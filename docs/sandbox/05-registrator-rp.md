@@ -18,6 +18,8 @@ Klientský P12 vzniká ručním workflow `.github/workflows/ejbca-registrar-p12.
 4. Na PID Issuer zapojit vydaný WRPAC a `ISSUER_WRPRC`. V peněžence zapnout *Check Registration Certificates* až po registraci vydavatele.
 5. Image registrátoru a signeru musí být v GHCR; publikaci spouští ruční `ghcr-publish.yaml`. Tato revize image nesestavuje.
 
+Přístupové certifikáty registrovaných relying parties vydává registrátor přes EJBCA CA `PID Issuer CA - CZ 02` (záložně `PID Issuer CA - EU 02`), ne přes bootstrap `Wallet Sandbox WRPAC CA`. Aby jim peněženka důvěřovala, exportuje workflow `ejbca-registrar-p12.yaml` veřejné certifikáty obou EJBCA CA do ConfigMapu `ejbca-ca-certs` a následný běh `pki-lote.yaml` je přidá jako druhou entitu do LoTE `WRPACProviders`. Pořadí je tedy `ejbca-registrar-p12.yaml`, pak `pki-lote.yaml`; peněženka si LoTE cachuje 24 hodin. Registrační certifikáty (WRPRC) podepisuje registrátor listovým certifikátem `Wallet Sandbox WRPRC Signer` vydaným bootstrap `Wallet Sandbox WRPRC CA`, která v LoTE `WRPRCProviders` je, takže u WRPRC obdobná mezera není.
+
 ## Akceptace
 
 Registrátor přijme náš operátorský PID a vydá WRPAC a WRPRC pro EUDIPLO. APK se zapnutou kontrolou registrací po restartu přijme nově vydaný PID. Přístupové certifikáty a registrační JWT patří stejné registrované identitě. Služby etapy 05 včetně registrátoru na cíli běží. Akceptace registrace zatím neproběhla: operátorský PID už je v telefonu v obou formátech, ale přihlášení do registrátoru zatím zkoušené nebylo a `GET /wrp` je prázdný. Intended use registrátoru i verifieru je `1`; `GET /authentication` vrací výzvu peněženky.

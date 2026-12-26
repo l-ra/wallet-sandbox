@@ -30,7 +30,8 @@ mkdir -p "$P12_WORKDIR"
 chmod 700 "$P12_WORKDIR"
 
 cleanup_local() {
-  rm -f "$P12_WORKDIR/job.env" "$P12_WORKDIR/client.p12" "$P12_WORKDIR/management-ca.pem"
+  rm -f "$P12_WORKDIR/job.env" "$P12_WORKDIR/client.p12" "$P12_WORKDIR/management-ca.pem" \
+    "$P12_WORKDIR/ejbca-cz-ca.pem" "$P12_WORKDIR/ejbca-eu-ca.pem"
 }
 trap cleanup_local EXIT
 
@@ -74,7 +75,20 @@ if [[ $issue == 1 ]]; then
   chmod 600 "$P12_WORKDIR/client.p12"
 fi
 kubectl -n "$namespace" exec "$pod" -c ejbca -- cat "$remote/out/management-ca.pem" >"$P12_WORKDIR/management-ca.pem"
+kubectl -n "$namespace" exec "$pod" -c ejbca -- cat "$remote/out/ejbca-cz-ca.pem" >"$P12_WORKDIR/ejbca-cz-ca.pem"
+kubectl -n "$namespace" exec "$pod" -c ejbca -- cat "$remote/out/ejbca-eu-ca.pem" >"$P12_WORKDIR/ejbca-eu-ca.pem"
 kubectl -n "$namespace" exec "$pod" -c ejbca -- sh -c "rm -rf '$remote'"
+
+# Jen veřejné certifikáty EJBCA CA; publikace LoTE je z ConfigMapu přečte (issue #102).
+grep -q 'BEGIN CERTIFICATE' "$P12_WORKDIR/ejbca-cz-ca.pem" \
+  || fail 'Exportovaný certifikát EJBCA CA CZ není PEM certifikát.'
+grep -q 'BEGIN CERTIFICATE' "$P12_WORKDIR/ejbca-eu-ca.pem" \
+  || fail 'Exportovaný certifikát EJBCA CA EU není PEM certifikát.'
+kubectl -n "$namespace" create configmap ejbca-ca-certs \
+  --from-file=ejbca-cz-ca.pem="$P12_WORKDIR/ejbca-cz-ca.pem" \
+  --from-file=ejbca-eu-ca.pem="$P12_WORKDIR/ejbca-eu-ca.pem" \
+  --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+printf 'Veřejné certifikáty EJBCA CA jsou v ConfigMapu ejbca-ca-certs.\n'
 
 python3 scripts/ci-ejbca-registrar-p12.py apply
 printf 'Klientský materiál EJBCA pro registrátor je v Secretech. Registrátor se v tomto workflow nenasazuje. Tajné hodnoty se nevypisují.\n'

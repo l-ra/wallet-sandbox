@@ -25,7 +25,7 @@ DESCRIPTIONS = {
     "Wallet Sandbox PID Status CA": "Mezilehlá CA pro podepisování stavových seznamů PID (revokace). V LoTE PIDProviders je revokační službou.",
     "Wallet Sandbox PID Issuer": "Listový certifikát PID Issueru. Podepisuje vydané PID doklady a metadata issueru.",
     "Wallet Sandbox PID Status": "Listový certifikát pro podepisování stavových seznamů PID.",
-    "Wallet Sandbox WRPAC CA": "Mezilehlá CA pro přístupové certifikáty relying parties (WRPAC). Kotva důvěry v LoTE WRPACProviders.",
+    "Wallet Sandbox WRPAC CA": "Bootstrap mezilehlá CA z OpenSSL PKI pro přístupové certifikáty před registrací (PID Issuer, verifier). Kotva důvěry v LoTE WRPACProviders; registrovaným relying parties vydává certifikáty EJBCA CA.",
     "Wallet Sandbox WRPAC Status CA": "Mezilehlá CA pro stavové seznamy přístupových certifikátů. Revokační služba v LoTE WRPACProviders.",
     "Wallet Sandbox PID Issuer Access": "Bootstrap přístupový certifikát PID Issueru jako relying party (WRPAC z vlastní CA před registrací).",
     "Wallet Sandbox RP Verifier Access": "Přístupový certifikát verifieru registrátoru. Podepisuje OpenID4VP requesty při přihlášení PID.",
@@ -39,8 +39,8 @@ DESCRIPTIONS = {
     "Wallet Sandbox Pub-EAA CA": "Mezilehlá CA pro veřejné EAA (Pub-EAA). Kotva důvěry v LoTE PubEAAProviders.",
     "Wallet Sandbox Pub-EAA Status CA": "Mezilehlá CA pro stavové seznamy Pub-EAA. Revokační služba v LoTE PubEAAProviders.",
     "Wallet Sandbox LoTE Signer": "Podepisuje všechny LoTE seznamy důvěry. Jeho veřejný certifikát je vložený v sandboxovém APK peněženky.",
-    "PID Issuer CA - CZ 02": "CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ.",
-    "PID Issuer CA - EU 02": "Záložní CA v EJBCA pro vydávání přístupových certifikátů registrátorem.",
+    "PID Issuer CA - CZ 02": "Samostatná self-signed CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ. Její veřejný certifikát je druhou entitou v LoTE WRPACProviders, jinak by peněženka vydané certifikáty odmítla.",
+    "PID Issuer CA - EU 02": "Záložní samostatná self-signed CA v EJBCA pro vydávání přístupových certifikátů registrátorem. Její veřejný certifikát je spolu s CZ CA druhou entitou v LoTE WRPACProviders.",
     "Wallet Sandbox TSA": "Certifikát interní časové autority (EKU timeStamping) pro RC signer registrátoru.",
 }
 

@@ -64,6 +64,17 @@ if text.count(old) != 1:
 init.write_text(text.replace(old, new, 1))
 if "issuer=certificate.subject" not in init.read_text():
     raise SystemExit("Patch trusted CA registrátoru se nepodařil.")
+# Upstream endpoint EJBCA je zdvojený (.../pkcs10enroll/certificate/pkcs10enroll)
+# a EJBCA na něj vrací 404. Správná cesta je jednoduchá.
+ejbca_cfg = pathlib.Path("/app/app/app_config/EJBCA_config.py")
+text = ejbca_cfg.read_text()
+old = 'endpoint= "/certificate/pkcs10enroll/certificate/pkcs10enroll"'
+new = 'endpoint= "/certificate/pkcs10enroll"'
+if text.count(old) != 1:
+    raise SystemExit("Registrátor v0.2.2 nemá právě jeden zdvojený EJBCA endpoint.")
+ejbca_cfg.write_text(text.replace(old, new, 1))
+if "pkcs10enroll/certificate" in ejbca_cfg.read_text():
+    raise SystemExit("Patch EJBCA endpointu registrátoru se nepodařil.")
 PY
 WORKDIR /app
 RUN python -m pip install --upgrade pip \

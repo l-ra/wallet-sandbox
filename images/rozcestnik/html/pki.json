@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-26T07:10:49Z",
+ "generatedAt": "2026-12-26T13:25:04Z",
  "certificates": [
   {
-   "id": "pid-issuer-ca-cz-02",
-   "cn": "PID Issuer CA - CZ 02",
+   "id": "managementca",
+   "cn": "ManagementCA",
    "subject": "",
    "issuer": "",
    "issuerCn": "",
@@ -15,27 +15,49 @@
    "eku": "",
    "fingerprint": "",
    "sources": [],
-   "description": "CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ.",
+   "description": "Interní CA EJBCA kontejneru (quickstart). Vydává klientské certifikáty pro mTLS přístup k EJBCA REST a správě; není součástí sandboxové PKI ani LoTE.",
    "published": false,
    "parentCn": ""
   },
   {
-   "id": "pid-issuer-ca-eu-02",
-   "cn": "PID Issuer CA - EU 02",
-   "subject": "",
-   "issuer": "",
-   "issuerCn": "",
-   "serial": "",
-   "notBefore": "",
-   "notAfter": "",
+   "cn": "PID Issuer CA - CZ 02",
+   "subject": "CN = PID Issuer CA - CZ 02, O = Wallet Sandbox, C = CZ",
+   "issuer": "CN = PID Issuer CA - CZ 02, O = Wallet Sandbox, C = CZ",
+   "issuerCn": "PID Issuer CA - CZ 02",
+   "serial": "6F73E5B8ADCE5171B007E75A097F5D5BC7D3103B",
+   "notBefore": "Dec 23 18:46:57 2026 GMT",
+   "notAfter": "Dec 20 18:46:56 2036 GMT",
    "isCa": true,
    "san": "",
    "eku": "",
-   "fingerprint": "",
-   "sources": [],
-   "description": "Záložní CA v EJBCA pro vydávání přístupových certifikátů registrátorem.",
-   "published": false,
-   "parentCn": ""
+   "fingerprint": "9811dd2334ca5b67044be0a27384fee393f3f2423d84b20f02189704da39a675",
+   "sources": [
+    "LoTE WRPACProviders"
+   ],
+   "id": "pid-issuer-ca-cz-02",
+   "description": "Samostatná self-signed CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ. Její veřejný certifikát je druhou entitou v LoTE WRPACProviders, jinak by peněženka vydané certifikáty odmítla.",
+   "parentCn": "PID Issuer CA - CZ 02",
+   "published": true
+  },
+  {
+   "cn": "PID Issuer CA - EU 02",
+   "subject": "CN = PID Issuer CA - EU 02, O = Wallet Sandbox, C = EU",
+   "issuer": "CN = PID Issuer CA - EU 02, O = Wallet Sandbox, C = EU",
+   "issuerCn": "PID Issuer CA - EU 02",
+   "serial": "7303048551C2AE01C79DF62F3CFA2DC89973F9E6",
+   "notBefore": "Dec 23 18:47:26 2026 GMT",
+   "notAfter": "Dec 20 18:47:25 2036 GMT",
+   "isCa": true,
+   "san": "",
+   "eku": "",
+   "fingerprint": "e0d50b2b4b3aaba50f3f27affb20811853122a82df97d0fe34704bf7769bb8fc",
+   "sources": [
+    "LoTE WRPACProviders"
+   ],
+   "id": "pid-issuer-ca-eu-02",
+   "description": "Záložní samostatná self-signed CA v EJBCA pro vydávání přístupových certifikátů registrátorem. Její veřejný certifikát je spolu s CZ CA druhou entitou v LoTE WRPACProviders.",
+   "parentCn": "PID Issuer CA - EU 02",
+   "published": true
   },
   {
    "cn": "Wallet Sandbox PID Issuer CA",
@@ -151,7 +173,7 @@
     "LoTE WRPACProviders"
    ],
    "id": "wallet-sandbox-wrpac-ca",
-   "description": "Mezilehlá CA pro přístupové certifikáty relying parties (WRPAC). Kotva důvěry v LoTE WRPACProviders.",
+   "description": "Bootstrap mezilehlá CA z OpenSSL PKI pro přístupové certifikáty před registrací (PID Issuer, verifier). Kotva důvěry v LoTE WRPACProviders; registrovaným relying parties vydává certifikáty EJBCA CA.",
    "parentCn": "Wallet Sandbox Root CA",
    "published": true
   },
@@ -428,6 +450,24 @@
    "description": "Listový certifikát pro podepisování stavových seznamů peněženky.",
    "published": false,
    "parentCn": "Wallet Sandbox Wallet Status CA"
+  },
+  {
+   "id": "rp-registrar",
+   "cn": "rp-registrar",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
+   "description": "Klientský certifikát registrátoru RP pro mTLS volání EJBCA REST při vydávání přístupových certifikátů. Vydala ManagementCA, privátní klíč je v Secretu rp-registrar-ejbca.",
+   "published": false,
+   "parentCn": "ManagementCA"
   }
  ],
  "lists": [
@@ -435,9 +475,9 @@
    "name": "PIDProviders",
    "url": "https://trust.sandbox.walletmap.eu/PIDProviders.jwt",
    "type": "http://uri.etsi.org/19602/LoTEType/EUPIDProvidersList",
-   "sequence": 6,
-   "issued": "2026-12-23T09:43:32Z",
-   "nextUpdate": "2027-05-22T09:43:32Z",
+   "sequence": 7,
+   "issued": "2026-12-26T08:13:03Z",
+   "nextUpdate": "2027-05-25T08:13:03Z",
    "schemeName": "Wallet Sandbox PID Providers",
    "entities": [
     {
@@ -467,9 +507,9 @@
    "name": "WRPACProviders",
    "url": "https://trust.sandbox.walletmap.eu/WRPACProviders.jwt",
    "type": "http://uri.etsi.org/19602/LoTEType/EUWRPACProvidersList",
-   "sequence": 6,
-   "issued": "2026-12-23T09:43:32Z",
-   "nextUpdate": "2027-05-22T09:43:32Z",
+   "sequence": 7,
+   "issued": "2026-12-26T08:13:03Z",
+   "nextUpdate": "2027-05-25T08:13:03Z",
    "schemeName": "Wallet Sandbox WRPAC Providers",
    "entities": [
     {
@@ -492,6 +532,29 @@
        ]
       }
      ]
+    },
+    {
+     "name": "Wallet Sandbox EJBCA WRPAC CA",
+     "services": [
+      {
+       "name": "WRPAC Issuance (EJBCA)",
+       "type": "http://uri.etsi.org/19602/SvcType/WRPAC/Issuance",
+       "status": "",
+       "certificates": [
+        "9811dd2334ca5b67044be0a27384fee393f3f2423d84b20f02189704da39a675",
+        "e0d50b2b4b3aaba50f3f27affb20811853122a82df97d0fe34704bf7769bb8fc"
+       ]
+      },
+      {
+       "name": "WRPAC Revocation (EJBCA)",
+       "type": "http://uri.etsi.org/19602/SvcType/WRPAC/Revocation",
+       "status": "",
+       "certificates": [
+        "9811dd2334ca5b67044be0a27384fee393f3f2423d84b20f02189704da39a675",
+        "e0d50b2b4b3aaba50f3f27affb20811853122a82df97d0fe34704bf7769bb8fc"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -499,9 +562,9 @@
    "name": "WRPRCProviders",
    "url": "https://trust.sandbox.walletmap.eu/WRPRCProviders.jwt",
    "type": "http://uri.etsi.org/19602/LoTEType/EUWRPRCProvidersList",
-   "sequence": 6,
-   "issued": "2026-12-23T09:43:32Z",
-   "nextUpdate": "2027-05-22T09:43:32Z",
+   "sequence": 7,
+   "issued": "2026-12-26T08:13:03Z",
+   "nextUpdate": "2027-05-25T08:13:03Z",
    "schemeName": "Wallet Sandbox WRPRC Providers",
    "entities": [
     {
@@ -531,9 +594,9 @@
    "name": "WalletProviders",
    "url": "https://trust.sandbox.walletmap.eu/WalletProviders.jwt",
    "type": "http://uri.etsi.org/19602/LoTEType/EUWalletProvidersList",
-   "sequence": 6,
-   "issued": "2026-12-23T09:43:32Z",
-   "nextUpdate": "2027-05-22T09:43:32Z",
+   "sequence": 7,
+   "issued": "2026-12-26T08:13:03Z",
+   "nextUpdate": "2027-05-25T08:13:03Z",
    "schemeName": "Wallet Sandbox Wallet Providers",
    "entities": [
     {
@@ -563,9 +626,9 @@
    "name": "PubEAAProviders",
    "url": "https://trust.sandbox.walletmap.eu/PubEAAProviders.jwt",
    "type": "http://uri.etsi.org/19602/LoTEType/EUPubEAAProvidersList",
-   "sequence": 6,
-   "issued": "2026-12-23T09:43:32Z",
-   "nextUpdate": "2027-05-22T09:43:32Z",
+   "sequence": 7,
+   "issued": "2026-12-26T08:13:03Z",
+   "nextUpdate": "2027-05-25T08:13:03Z",
    "schemeName": "Wallet Sandbox Pub-EAA Providers",
    "entities": [
     {

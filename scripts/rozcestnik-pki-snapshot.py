@@ -42,6 +42,8 @@ DESCRIPTIONS = {
     "PID Issuer CA - CZ 02": "Samostatná self-signed CA v EJBCA, kterou registrátor vydává přístupové certifikáty registrovaných relying parties pro zemi CZ. Její veřejný certifikát je druhou entitou v LoTE WRPACProviders, jinak by peněženka vydané certifikáty odmítla.",
     "PID Issuer CA - EU 02": "Záložní samostatná self-signed CA v EJBCA pro vydávání přístupových certifikátů registrátorem. Její veřejný certifikát je spolu s CZ CA druhou entitou v LoTE WRPACProviders.",
     "Wallet Sandbox TSA": "Certifikát interní časové autority (EKU timeStamping) pro RC signer registrátoru.",
+    "ManagementCA": "Interní CA EJBCA kontejneru (quickstart). Vydává klientské certifikáty pro mTLS přístup k EJBCA REST a správě; není součástí sandboxové PKI ani LoTE.",
+    "rp-registrar": "Klientský certifikát registrátoru RP pro mTLS volání EJBCA REST při vydávání přístupových certifikátů. Vydala ManagementCA, privátní klíč je v Secretu rp-registrar-ejbca.",
 }
 
 # Certifikáty, které nejsou veřejně stažitelné; v přehledu jsou jen s popisem.
@@ -54,6 +56,8 @@ PARENTS = {
     # CA v EJBCA; jejich nadřazená autorita není veřejně známá.
     "PID Issuer CA - CZ 02": "",
     "PID Issuer CA - EU 02": "",
+    "ManagementCA": "",
+    "rp-registrar": "ManagementCA",
 }
 
 UNPUBLISHED = [
@@ -66,6 +70,8 @@ UNPUBLISHED = [
     "PID Issuer CA - CZ 02",
     "PID Issuer CA - EU 02",
     "Wallet Sandbox TSA",
+    "ManagementCA",
+    "rp-registrar",
 ]
 
 

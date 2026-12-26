@@ -6,7 +6,7 @@ Veřejný host je `rozcestnik.sandbox.walletmap.eu` s vlastním TLS secretem `ro
 
 Stránka má dvě záložky. **Rozcestník** odkazuje na veřejná URL sandboxu. **Architektura** popisuje sandbox a každou komponentu. Text je česky. Služba nemá databázi ani Kubernetes Secret s tajnými hodnotami.
 
-Image se sestaví z `images/rozcestnik/` jako `ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.4.0` pro `linux/amd64` a `linux/arm64`. Základ je `nginxinc/nginx-unprivileged:1.30.6-alpine`. Před instalací musí image existovat v GHCR po ručním `ghcr-publish.yaml` s volbou `rozcestnik`. Instalace na cíl je `helm-install.yaml` s chartem `rozcestnik`, release `rozcestnik` a namespace `edw-sbx`. Tuto revizi na cíl nenasazujte, dokud není PR sloučené a CI zelené.
+Image se sestaví z `images/rozcestnik/` jako `ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.4.1` pro `linux/amd64` a `linux/arm64`. Základ je `nginxinc/nginx-unprivileged:1.30.6-alpine`. Před instalací musí image existovat v GHCR po ručním `ghcr-publish.yaml` s volbou `rozcestnik`. Instalace na cíl je `helm-install.yaml` s chartem `rozcestnik`, release `rozcestnik` a namespace `edw-sbx`. Tuto revizi na cíl nenasazujte, dokud není PR sloučené a CI zelené.
 
 Lokální kontrola bez clusteru:
 

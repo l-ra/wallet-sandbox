@@ -20,7 +20,7 @@ Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy dob�
 | Registrátor RP | `v0.2.2`, intended use `1` po publikaci image a `stage-05.yaml` [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634) | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 200 s výzvou `eudi-openid4vp://` | Přihlášení PID, registrace PID Issueru a EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `1` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
 | UI registrátoru RP | Release `rp-registrar-ui`, image `0.1.0` | `https://registrator.sandbox.walletmap.eu` | `/health` i `/` 200 po publikaci image a helm installu 25. 12. 2026; veřejný seznam registrací prázdný | Živý test registrace s operátorským PID |
-| Rozcestník | Release `rozcestnik`, image `0.1.0` | `https://rozcestnik.sandbox.walletmap.eu` | `/` vrátilo 200 (ověřeno 25. 12. 2026 po PR #91 a Helm install běhu 51753078804) | — |
+| Rozcestník | Release `rozcestnik`, image `0.2.0` (připraveno v Gitu, nasazení po merge) | `https://rozcestnik.sandbox.walletmap.eu` | `/` vrátilo 200 (ověřeno 25. 12. 2026 po PR #91 a Helm install běhu 51753078804) | — |
 
 ## Interní služby
 

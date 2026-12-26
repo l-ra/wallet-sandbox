@@ -46,6 +46,8 @@ spec:
               value: local
             - name: LOCAL_STORAGE_DIR
               value: /app/data/uploads
+            - name: EUDI_HUB_API_URL
+              value: {{ .Values.registrar.hubApiUrl | quote }}
             - name: OUTBOUND_URL_ALLOW_HTTP
               value: "true"
             - name: OUTBOUND_URL_ALLOW_PRIVATE_NETWORK

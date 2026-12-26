@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui
-  tag: "0.1.0"
+  tag: "0.2.0"
 
 service:
   port: 8080
@@ -26,3 +26,12 @@ registrar:
 secretWrite:
   enabled: true
   name: eudiplo-rp-registration
+
+# Hub-kompatibilní shim pro EUDIPLO (issue #101). Secrety jsou stejné jako
+# u registrátoru; mountují se volitelně, bez nich shim vrací 501 u CSR.
+hubShim:
+  enabled: true
+  ejbcaUrl: https://ejbca:8443/ejbca/ejbca-rest-api/v1
+  ejbcaClientSecret: rp-registrar-ejbca
+  ejbcaEnvSecret: rp-registrar-env
+  ejbcaCaName: PID Issuer CA - CZ 02

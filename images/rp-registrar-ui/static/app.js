@@ -22,7 +22,7 @@ function setAuthenticated(authenticated, lastRegistration) {
     ? "Přihlášeno PID. Session platí 30 minut."
     : "Nepřihlášeno.";
   $("auth-logout").hidden = !authenticated;
-  for (const id of ["mine", "wizard", "certs"]) $(id).hidden = !authenticated;
+  for (const id of ["mine", "hub-token", "wizard", "certs"]) $(id).hidden = !authenticated;
   if (authenticated && lastRegistration) {
     document.querySelector('[name="wrp_id"]').value = lastRegistration.wrp_id;
     document.querySelector('[name="intended_use_id"]').value =
@@ -164,3 +164,10 @@ loadSession().catch((error) => {
   $("session-state").textContent = `Chyba: ${error.message}`;
 });
 $("load-public").click();
+
+$("load-hub-token").addEventListener("click", async () => {
+  try {
+    const data = await api("/api/hub/token", { method: "POST", body: "{}" });
+    show("hub-token-out", data.token);
+  } catch (error) { show("hub-token-out", `Chyba: ${error.message}`); }
+});

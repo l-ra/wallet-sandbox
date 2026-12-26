@@ -66,6 +66,42 @@ spec:
               value: {{ .Values.secretWrite.name | quote }}
             - name: SECRET_WRITE_ENABLED
               value: {{ .Values.secretWrite.enabled | quote }}
+            {{- if .Values.hubShim.enabled }}
+            - name: EJBCA_URL
+              value: {{ .Values.hubShim.ejbcaUrl | quote }}
+            - name: EJBCA_CA_NAME
+              value: {{ .Values.hubShim.ejbcaCaName | quote }}
+            - name: EJBCA_P12_FILE
+              value: /etc/registrator-ui/ejbca/client.p12
+            - name: EJBCA_CA_FILE
+              value: /etc/registrator-ui/ejbca/management-ca.pem
+            - name: CLIENTP12_ARCHIVE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.hubShim.ejbcaEnvSecret | quote }}
+                  key: CLIENTP12_ARCHIVE_PASSWORD
+                  optional: true
+            - name: EJBCA_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.hubShim.ejbcaEnvSecret | quote }}
+                  key: EJBCA_USERNAME
+                  optional: true
+            - name: EJBCA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.hubShim.ejbcaEnvSecret | quote }}
+                  key: EJBCA_PASSWORD
+                  optional: true
+            {{- end }}
+          {{- if .Values.hubShim.enabled }}
+          volumeMounts:
+            - name: ejbca
+              mountPath: /etc/registrator-ui/ejbca
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -88,6 +124,17 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      {{- if .Values.hubShim.enabled }}
+      volumes:
+        - name: ejbca
+          secret:
+            secretName: {{ .Values.hubShim.ejbcaClientSecret | quote }}
+            optional: true
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

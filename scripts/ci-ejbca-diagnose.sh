@@ -115,7 +115,7 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
 
 kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- editcertificateprofile help ---"
-  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile 2>&1 | head -30
+  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile --help 2>&1 | head -30
   echo "--- entityprofile WRPAC string hodnoty ---"
   grep -E "<string>[^<]*</string>" /tmp/diag-profiles/entityprofile_WRPAC-*.xml | sort -u
 '

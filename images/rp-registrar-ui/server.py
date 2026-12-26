@@ -286,19 +286,27 @@ def ensure_entity(hash_pid, entity, marker, payload, steps, label):
     return created
 
 
+def credential_meta(fmt, type_value):
+    """Meta dokladu jako objekt podle formátu, jak registrátor vyžaduje."""
+    if fmt == "dc+sd-jwt":
+        return {"vct_values": [type_value]}
+    return {"doctype_value": type_value}
+
+
 def ensure_credential(hash_pid, cred, steps):
     """Credential entita se hledá přesnou shodou formátu, meta a cest claims."""
-    claims = [{"path": ".".join(claim.get("path") or [])}
+    claims = [{"path": [str(seg) for seg in claim.get("path") or []]}
               for claim in cred.get("claims") or []]
-    wanted = sorted(c["path"] for c in claims)
+    meta = credential_meta(cred["format"], cred["type"])
+    wanted = sorted(tuple(c["path"]) for c in claims)
     for item in list_items(hash_pid, "credential"):
         if not isinstance(item, dict):
             continue
         have = sorted(
-            c.get("path", "") for c in item.get("claims") or []
+            tuple(c.get("path") or []) for c in item.get("claims") or []
             if isinstance(c, dict))
         if item.get("format") == cred["format"] \
-                and item.get("meta") == cred["type"] and have == wanted:
+                and item.get("meta") == meta and have == wanted:
             found = item_id(item)
             if found is not None:
                 steps.append({"step": f"Požadovaný doklad ({cred['type']})",
@@ -306,7 +314,7 @@ def ensure_credential(hash_pid, cred, steps):
                 return found
     created = first_id(registrar("POST", "/credential/create", {
         "hash_pid": hash_pid,
-        "credentials": [{"format": cred["format"], "meta": cred["type"],
+        "credentials": [{"format": cred["format"], "meta": meta,
                          "claims": claims}],
     }))
     steps.append({"step": f"Požadovaný doklad ({cred['type']})",
@@ -410,7 +418,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
                 provided_ids.append(ensure_entity(
                     hash_pid, "provided_attestation", cred["type"],
                     {"providesAttestations": [{
-                        "format": cred["format"], "meta": cred["type"],
+                        "format": cred["format"],
+                        "meta": credential_meta(cred["format"], cred["type"]),
                     }]},
                     steps, f"Poskytovaná atestace ({cred['type']})"))
     elif template == "rp-verifier":
@@ -424,30 +433,23 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         credential_ids = [credential_id]
         provided_ids = []
     elif template == "eudiplo":
-        credential_id = ensure_entity(
-            hash_pid, "credential", "eu.europa.ec.eudi.pid.1",
-            {"credentials": [{
-                "format": "mso_mdoc", "meta": "eu.europa.ec.eudi.pid.1",
-                "claims": [
-                    {"path": "eu.europa.ec.eudi.pid.1.given_name"},
-                    {"path": "eu.europa.ec.eudi.pid.1.family_name"},
-                ],
-            }]},
-            steps, "Požadovaný doklad (PID mdoc, jméno a příjmení)")
+        credential_id = ensure_credential(hash_pid, {
+            "format": "mso_mdoc", "type": "eu.europa.ec.eudi.pid.1",
+            "claims": [{"path": ["eu.europa.ec.eudi.pid.1", attr]} for attr in (
+                "given_name", "family_name")],
+        }, steps)
         credential_ids = [credential_id]
         provided_ids = []
     else:
-        credential_id = ensure_entity(
-            hash_pid, "credential", "eu.europa.ec.eudi.pid.1",
-            {"credentials": [{
-                "format": "mso_mdoc", "meta": "eu.europa.ec.eudi.pid.1",
-                "claims": [{"path": "eu.europa.ec.eudi.pid.1.given_name"}],
-            }]},
-            steps, "Doklad PID")
+        credential_id = ensure_credential(hash_pid, {
+            "format": "mso_mdoc", "type": "eu.europa.ec.eudi.pid.1",
+            "claims": [{"path": ["eu.europa.ec.eudi.pid.1", "given_name"]}],
+        }, steps)
         provided_id = ensure_entity(
             hash_pid, "provided_attestation", "eu.europa.ec.eudi.pid.1",
             {"providesAttestations": [{
-                "format": "mso_mdoc", "meta": "eu.europa.ec.eudi.pid.1",
+                "format": "mso_mdoc",
+                "meta": credential_meta("mso_mdoc", "eu.europa.ec.eudi.pid.1"),
             }]},
             steps, "Poskytovaná atestace (PID)")
         credential_ids = [credential_id]
@@ -672,7 +674,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.1"
+    server_version = "rp-registrar-ui/0.3.2"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

@@ -102,6 +102,19 @@ ejbca_func.write_text(text.replace(old, new, 1))
 if "payload['subject_dn']" not in ejbca_func.read_text():
     raise SystemExit("Patch subject_dn registrátoru se nepodařil.")
 PY
+# Status List sandboxu zná země CZ a WS a vyžaduje skutečný API klíč;
+# upstream posílá zemi FC a klíč test.
+routes = Path("/app/app/RPR_routes.py")
+text = routes.read_text()
+for old, new in [
+    ('"X-API-Key": "test"', '"X-API-Key": os.getenv("STATUS_LIST_API_KEY", "test")'),
+    ('"country":"FC"', '"country":"CZ"'),
+]:
+    if text.count(old) != 1:
+        raise SystemExit(f"Registrátor v0.2.2 nemá právě jeden výskyt {old}.")
+    text = text.replace(old, new, 1)
+routes.write_text(text)
+
 WORKDIR /app
 RUN python -m pip install --upgrade pip \
     && pip install --no-cache-dir -r app/requirements.txt

@@ -13,3 +13,4 @@ Z main 86b3be6 se publikoval rp-registrar:v0.2.2 v běhu 51537967712; manifest m
 Etapa 05 po helm upgrade restartuje deployment registrátoru, aby se při stejném tagu image stáhl nový patchovaný image; bez restartu pod běžel se starým intended_use_id a přihlášení vracelo 500.
 Opraveno načítání důvěryhodných CA registrátoru: Secret nese pid-ca.pem (upstream čte jen .pem) a image klíčuje CA podle subjectu, protože PID CA je intermediate. Bez toho registrátor odmítal PID hláškou Certificate wasnt emitted by a Trusted CA a UI chybový text uložilo jako hash_pid.
 Opraven zdvojený endpoint EJBCA v image registrátoru; EJBCA na původní cestu vracela 404 a vydání přístupového certifikátu padalo. Cíl se z této revize ještě neměnil.
+Registrátor bere API klíč Status Listu ze Secretu a zemi CZ místo testovací FC. Cíl se z této revize ještě neměnil.

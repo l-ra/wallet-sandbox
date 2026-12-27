@@ -49,6 +49,12 @@ spec:
               value: "http://rprc-signer:8086"
             - name: URL_STATUSLIST
               value: "http://status-list:5000/token_status_list/take"
+            - name: STATUS_LIST_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rp-registrar-status-list
+                  key: api-key
+                  optional: true
             - name: WRPRC_PRIVATEkEY
               value: /etc/registrar/wrprc/wrprc-signer.key
             - name: WRPRC_CERTIFICATE

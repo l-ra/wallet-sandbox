@@ -382,6 +382,16 @@ def ensure_registrar_material(pki_dir: Path) -> None:
         "rp-registrar-trusted-cas",
         files={"pid-ca.pem": pki_dir / "public" / "pid-ca.crt"},
     )
+    # WRPRC potřebuje záznam ve stavovém seznamu; upstream posílá testovací
+    # API klíč a zemi FC, kterou sandbox Status List nezná.
+    if secret_exists("status-list-config"):
+        config = secret_data("status-list-config").get("config_statuslist.yaml", "")
+        api_key = ""
+        for line in config.splitlines():
+            if line.startswith("api_key:"):
+                api_key = line.split(":", 1)[1].strip()
+        if api_key:
+            apply_secret("rp-registrar-status-list", literals={"api-key": api_key})
     if not secret_exists("rp-registrar-wrprc"):
         apply_secret(
             "rp-registrar-wrprc",

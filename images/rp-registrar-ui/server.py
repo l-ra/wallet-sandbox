@@ -616,11 +616,15 @@ def ejbca_enroll(csr_pem):
         "username": os.environ["EJBCA_USERNAME"],
         "password": os.environ["EJBCA_PASSWORD"],
         "include_chain": True,
-        # CSR z EUDIPLO má jen CN=<keyId>; subject přepisujeme na registrovanou
-        # identitu, aby organizationIdentifier seděl s WRPRC (sub).
-        "subject_dn": (
-            "CN=EUDIPLO sandbox,O=Wallet Sandbox,C=CZ,"
-            "organizationIdentifier=EORCZ-CZ-SANDBOX-001"),
+        # CSR z EUDIPLO má jen CN=<keyId>. EJBCA CE nezná
+        # organizationIdentifier jako DN pole EE profilu, proto subject_dn
+        # nese jen CN/O/C (jako registrátor); SAN dodává subject_alt_name,
+        # aby client_id x509_san_dns seděl. organizationIdentifier v
+        # certifikátu zatím chybí, WRPRC sub ho nese.
+        "subject_dn": "CN=EUDIPLO sandbox,O=Wallet Sandbox,C=CZ",
+        "subject_alt_name": (
+            "dNSName=eudiplo.sandbox.walletmap.eu,"
+            "uniformResourceIdentifier=https://eudiplo.sandbox.walletmap.eu/"),
     }
     req = urllib.request.Request(
         EJBCA_URL + "/certificate/pkcs10enroll",
@@ -674,7 +678,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.3"
+    server_version = "rp-registrar-ui/0.3.4"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

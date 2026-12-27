@@ -270,10 +270,17 @@ def registered_verifier_material() -> dict[str, bytes] | None:
     if secret_exists("eudiplo-rp-registration"):
         other = secret_bytes("eudiplo-rp-registration")
         print("Klíče Secretu eudiplo-rp-registration:", ", ".join(sorted(other)) or "(žádné)")
-    if not data.get("access.p12") or not data.get("registration.jwt"):
-        print("Secret rp-verifier-registration není úplný; použijí se bootstrap certifikáty verifieru.")
-        return None
-    return data
+    if data.get("access.p12") and data.get("registration.jwt"):
+        return data
+    # UI mohlo zapsat do výchozího Secretu eudiplo-rp-registration.
+    # Když tamní certifikát nese SAN verifieru, patří verifieru.
+    if secret_exists("eudiplo-rp-registration"):
+        other = secret_bytes("eudiplo-rp-registration")
+        if other.get("access.p12") and other.get("registration.jwt"):
+            print("Použije se registrace verifieru ze Secretu eudiplo-rp-registration; SAN ověří další kontrola.")
+            return other
+    print("Secret rp-verifier-registration není úplný; použijí se bootstrap certifikáty verifieru.")
+    return None
 
 
 def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:

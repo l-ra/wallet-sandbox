@@ -266,6 +266,10 @@ def registered_verifier_material() -> dict[str, bytes] | None:
     if not secret_exists("rp-verifier-registration"):
         return None
     data = secret_bytes("rp-verifier-registration")
+    print("Klíče Secretu rp-verifier-registration:", ", ".join(sorted(data)) or "(žádné)")
+    if secret_exists("eudiplo-rp-registration"):
+        other = secret_bytes("eudiplo-rp-registration")
+        print("Klíče Secretu eudiplo-rp-registration:", ", ".join(sorted(other)) or "(žádné)")
     if not data.get("access.p12") or not data.get("registration.jwt"):
         print("Secret rp-verifier-registration není úplný; použijí se bootstrap certifikáty verifieru.")
         return None

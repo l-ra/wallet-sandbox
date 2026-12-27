@@ -5,3 +5,4 @@ Přidána šablona registrace verifieru registrátoru a zápis certifikátů do 
 UI 0.3.1 ověřuje tvar hash_pid; chybový text registrátoru z přihlášení PID se zobrazí jako chyba místo uložení do session.
 UI 0.3.2 posílá meta dokladu jako objekt a cesty claims jako pole, jak registrátor vyžaduje; dřívější řetězcové meta končilo chybou Field meta must be an object.
 UI 0.3.3 posílá createdAt a revokedAt intended use jako datum YYYY-MM-DD, jak registrátor vyžaduje.
+Etapa 05 předvytváří prázdné cílové Secrety registrace, protože RBAC UI nepovoluje create. Cíl se z této revize ještě neměnil.

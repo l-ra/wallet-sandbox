@@ -114,6 +114,14 @@ for old, new in [
     text = text.replace(old, new, 1)
 routes.write_text(text)
 
+# WRPRC signer certifikát je v sandboxu PEM; upstream ho čte jako DER.
+old = "cert = x509.load_der_x509_certificate(f.read(), default_backend())"
+new = "cert = x509.load_pem_x509_certificate(f.read(), default_backend())"
+if text.count(old) != 1:
+    raise SystemExit("Registrátor v0.2.2 nemá právě jeden load_der WRPRC certifikátu.")
+text = text.replace(old, new, 1)
+routes.write_text(text)
+
 PY
 
 WORKDIR /app

@@ -103,7 +103,7 @@ if "payload['subject_dn']" not in ejbca_func.read_text():
     raise SystemExit("Patch subject_dn registrátoru se nepodařil.")
 # Status List sandboxu zná země CZ a WS a vyžaduje skutečný API klíč;
 # upstream posílá zemi FC a klíč test.
-routes = Path("/app/app/RPR_routes.py")
+routes = pathlib.Path("/app/app/RPR_routes.py")
 text = routes.read_text()
 for old, new in [
     ('"X-API-Key": "test"', '"X-API-Key": os.getenv("STATUS_LIST_API_KEY", "test")'),

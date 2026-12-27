@@ -392,6 +392,12 @@ def ensure_registrar_material(pki_dir: Path) -> None:
                 api_key = line.split(":", 1)[1].strip()
         if api_key:
             apply_secret("rp-registrar-status-list", literals={"api-key": api_key})
+    # RBAC UI registrátoru smí get/update/patch jen jmenované Secrety;
+    # create s resourceNames Kubernetes nepovolí. Prázdné cílové Secrety
+    # proto zakládá etapa 05, UI do nich pak jen zapisuje klíče.
+    for target in ("rp-verifier-registration", "eudiplo-rp-registration"):
+        if not secret_exists(target):
+            apply_secret(target, literals={})
     if not secret_exists("rp-registrar-wrprc"):
         apply_secret(
             "rp-registrar-wrprc",

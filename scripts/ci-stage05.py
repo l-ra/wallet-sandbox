@@ -252,6 +252,8 @@ def check_verifier_san(leaf: Path) -> None:
          "-ext", "subjectAltName"],
         capture_output=True, text=True,
     )
+    san = " ".join(result.stdout.split())
+    print(f"SAN registrovaného certifikátu verifieru: {san or '(žádný)'}")
     if f"DNS:{VERIFIER_DNS}" not in result.stdout:
         fail(
             "Registrovaný přístupový certifikát verifieru nemá SAN DNS "

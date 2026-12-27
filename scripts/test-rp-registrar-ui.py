@@ -508,8 +508,10 @@ def main():
             "x509_san_dns:eudiplo.sandbox.walletmap.eu", text
         assert state["ejbca_bodies"][0]["certificate_authority_name"] == \
             "PID Issuer CA - CZ 02"
-        assert "organizationIdentifier=EORCZ-CZ-SANDBOX-001" in \
+        assert "organizationIdentifier" not in \
             state["ejbca_bodies"][0]["subject_dn"]
+        assert "dNSName=eudiplo.sandbox.walletmap.eu" in \
+            state["ejbca_bodies"][0]["subject_alt_name"]
         status, raw = call_bytes(
             base, "GET",
             org + f"/access-certificates/{access['id']}/download",

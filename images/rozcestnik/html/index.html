@@ -20,6 +20,7 @@
       <button type="button" role="tab" data-tab="certifikaty" aria-controls="panel-certifikaty" aria-selected="false">Certifikáty</button>
       <button type="button" role="tab" data-tab="lote" aria-controls="panel-lote" aria-selected="false">LoTE</button>
       <button type="button" role="tab" data-tab="strom" aria-controls="panel-strom" aria-selected="false">Strom PKI</button>
+      <button type="button" role="tab" data-tab="wallet-lifecycle" aria-controls="panel-wallet-lifecycle" aria-selected="false">Wallet lifecycle</button>
     </nav>
 
     <section id="panel-rozcestnik" role="tabpanel">
@@ -266,6 +267,35 @@
       <div class="tree-layout">
         <div id="pki-tree" class="tree"></div>
         <div id="pki-tree-detail"></div>
+      </div>
+    </section>
+    <section id="panel-wallet-lifecycle" role="tabpanel" hidden>
+      <div class="panel">
+        <h2>Životní cyklus peněženky vůči Wallet Provideru</h2>
+        <p>Peněženka není jen aplikace s doklady. Aby jí vydavatelé věřili, musí nějaká autorita potvrdit, že běží v pravé aplikaci na zařízení, které chrání její klíče. Tou autoritou je <strong>Wallet Provider</strong> — v sandboxu referenční služba verze <code>v0.2.2</code> na <a href="https://wallet-provider.sandbox.walletmap.eu/">wallet-provider.sandbox.walletmap.eu</a> (Swagger na <code>/swagger</code>). Vydává dvě atestace: <strong>WIA</strong> (Wallet Instance Attestation) pro instanci peněženky a <strong>KA</strong> (Key Attestation) pro klíče jednotlivých credentialů.</p>
+        <p class="meta">Popis níže rozlišuje obecné chování EUDI peněženky a specifika tohoto sandboxu. Co v sandboxu nebylo ověřeno naživo, je označené jako neověřené.</p>
+        <h3>1. Instalace a první spuštění</h3>
+        <p>Po instalaci (v sandboxu APK varianty <code>sandbox</code>, <code>applicationId</code> <code>eu.walletmap.sandbox</code>) peněženka ještě žádnou identitu nemá. Při prvním spuštění si uživatel nastaví PIN/biometriku, peněženka vytvoří své klíče a teprve potom se registruje u Wallet Provideru. Dokud registrace neproběhne, nemůže získat PID ani jiné credentialy, protože vydavatel nemá jak ověřit, že mluví s pravou peněženkou.</p>
+        <h3>2. Klíče v zařízení</h3>
+        <p>Klíče vznikají přímo v zařízení a nikdy ho neopouštějí — v Androidu v <strong>Android Keystore</strong>, na podporovaných zařízeních v hardwarovém <strong>StrongBox</strong> (samostatný bezpečnostní čip) nebo v TEE. Wallet Provider ani vydavatel privátní klíč nikdy nevidí; dostávají jen veřejné klíče a důkazy o jejich původu. Právě proto ztráta telefonu znamená ztrátu credentialů: bez privátních klíčů je nelze obnovit, vydají se znovu do nové instance.</p>
+        <h3>3. Registrace instance a WIA</h3>
+        <p>Registrace je výměna důkazů, ne formulář:</p>
+        <ol class="flow">
+          <li>Peněženka požádá Wallet Provider o výzvu: <code>POST /challenge</code>. Jednorázová hodnota brání přehrání staré odpovědi.</li>
+          <li>Vytvoří klíč instance v Keystore a nechá si od platformy vystavit <strong>platform key attestation</strong> — řetěz certifikátů od výrobce zařízení, který říká „tento klíč vznikl v hardwaru tohoto telefonu a výzva sedí“.</li>
+          <li>Atestaci pošle na <code>POST /wallet-instance-attestation/platform-key-attestation/android</code> (pro iOS existuje <code>…/ios</code>, bez platformní atestace <code>POST /wallet-instance-attestation/jwk</code> jen s veřejným klíčem — slabší varianta).</li>
+          <li>Wallet Provider ověří řetěz, výzvu a podpis klíčem instance, instanci si zapíše do databáze a vrátí <strong>WIA</strong>: podepsaný JWT, který váže veřejný klíč instance na prohlášení „pravá peněženka, klíče v hardwaru, platnost do …“.</li>
+        </ol>
+        <p>WIA má omezenou platnost a peněženka si ji před vypršením obnovuje novou žádostí se stejnou výzvou a důkazem vlastnictví klíče; registrace jako taková se neopakuje. Konkrétní délka platnosti WIA v sandboxu nebyla ověřena.</p>
+        <h3>4. Key Attestation (KA) pro credentialy</h3>
+        <p>WIA potvrzuje instanci, ale každý credential má vlastní klíč (nebo dávku klíčů, aby prezentace nešly snadno propojit). Pro ty vydává Wallet Provider <strong>KA</strong>: peněženka vygeneruje dávku klíčů v Keystore, pošle platformní atestace na <code>POST /key-attestation/platform-key-attestation/android</code> (resp. <code>…/ios</code>, bez atestace <code>POST /key-attestation/jwk-set</code>) a dostane podepsané potvrzení, že tyto veřejné klíče drží pravá peněženka v chráněném úložišti. KA pak předkládá vydavateli spolu se žádostí o credential, takže vydavatel váže credential právě na tyto klíče.</p>
+        <h3>5. Použití při vydání PID</h3>
+        <p>Při vydání PID přes OpenID4VCI se peněženka PID Issueru autentizuje atestací (attestation-based client authentication): místo client secretu pošle WIA a důkaz podepsaný klíčem instance (client attestation PoP). Keycloak rozšíření ABCA a PID Issuer atestaci ověří přes interní Trust Validator proti LoTE <code>WalletProviders</code> — kotvou důvěry je Wallet Provider CA ze záložek Certifikáty a Strom PKI. Ke credentialu samotnému patří KA pro jeho klíče. V sandboxu touto cestou prošlo opakované vydání PID včetně ověření registračního certifikátu vydavatele.</p>
+        <h3>6. Stav, revokace, zánik</h3>
+        <p>Stav instance i klíčů se publikuje ve Status Listu země <code>WS</code> na <a href="https://status.sandbox.walletmap.eu/">status.sandbox.walletmap.eu</a>, podepsaném Wallet Status klíčem. Kdyby Wallet Provider instanci zneplatnil (např. po nahlášení krádeže), ověřovatelé to z listu poznají a atestace přestanou platit, i když jejich JWT ještě nevypršel. Revokace instance v sandboxu nebyla naživo ověřena.</p>
+        <p>Odinstalace, vymazání dat nebo nový telefon znamenají <strong>novou instanci</strong>: nové klíče, nová registrace, nové WIA/KA a znovu vydané credentialy. Stará instance zůstane v databázi Wallet Provideru jako mrtvý záznam, dokud ji provozovatel nezneplatní ve Status Listu; její credentialy bez klíčů v zařízení nikdo nepoužije. Aktualizace aplikace přes existující instalaci naproti tomu instanci zachová — klíče v Keystore přežijí, v sandboxu ověřeno opakovanou aktualizací APK.</p>
+        <h3>Co je sandbox a co obecné EUDI</h3>
+        <p>Obecné: princip WIA/KA, platformní atestace, hardwarové klíče, obnova atestací a stavové seznamy. Sandbox specifika: vlastní Wallet Provider <code>v0.2.2</code> a jeho CA v LoTE místo produkční důvěry, země Status Listu <code>WS</code>, syntetické účty v Keycloaku a APK s vloženým certifikátem podepisovatele LoTE. Neověřeno: délka platnosti WIA/KA, revokace instance, chování při deaktivaci účtu a souběh s referenční aplikací.</p>
       </div>
     </section>
   </div>

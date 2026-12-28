@@ -5,7 +5,8 @@
     architektura: document.getElementById("panel-architektura"),
     certifikaty: document.getElementById("panel-certifikaty"),
     lote: document.getElementById("panel-lote"),
-    strom: document.getElementById("panel-strom")
+    strom: document.getElementById("panel-strom"),
+    "wallet-lifecycle": document.getElementById("panel-wallet-lifecycle")
   };
 
   function currentTab() {

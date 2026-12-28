@@ -678,7 +678,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.5"
+    server_version = "rp-registrar-ui/0.3.6"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1099,6 +1099,12 @@ class Handler(BaseHTTPRequestHandler):
             segno.make(qr_url, error="m").save(
                 out, kind="svg", scale=6, border=4, xmldecl=False)
             qr_svg = out.getvalue().decode()
+            # segno SVG nemá viewBox; CSS škálování by pak QR ořízlo.
+            import re as _re
+            m = _re.search(r'width="(\d+)" height="(\d+)"', qr_svg)
+            if m:
+                qr_svg = qr_svg.replace(
+                    "<svg ", f'<svg viewBox="0 0 {m.group(1)} {m.group(2)}" ', 1)
         return self.send_json(
             200, {"qr_url": qr_url, "qr_svg": qr_svg}, headers)
 

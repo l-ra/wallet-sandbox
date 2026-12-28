@@ -36,6 +36,6 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=build /out/app.jar /app/app.jar
 COPY --from=build /out/lib /app/lib
-COPY --from=build /out/openapi.json /openapi/openapi.json
+COPY --from=build /out/openapi.json /app/openapi/openapi.json
 EXPOSE 8080
 ENTRYPOINT ["java", "-cp", "/app/app.jar:/app/lib/*", "eu.europa.ec.eudi.walletprovider.MainKt"]

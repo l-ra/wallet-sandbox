@@ -11,3 +11,4 @@ Z main cac6535 etapa 04 schéma znovu použila a Wallet Provider dosáhl Ready. 
 Z main 4c2f85c etapa 04 Wallet Provider zůstal Ready a veřejné HTTPS /swagger vrátilo 200. Tajné hodnoty se nevypsaly.
 Git připraví listový alias wallet-provider bez vydávající CA a obnovu existujícího keystore ve workflow. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
 Git přepne TOKENSTATUSLISTSERVICE_COUNTRY na WS, aby stav klientské atestace podepisoval Wallet Status list. PID Issuer zůstává na CZ. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
+Opravena cesta OpenAPI dokumentu pro Swagger UI Wallet Provideru na /app/openapi/openapi.json; /swagger/openapi.json vracelo 500. Cíl se z této revize ještě neměnil.

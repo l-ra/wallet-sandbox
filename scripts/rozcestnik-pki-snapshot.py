@@ -44,6 +44,8 @@ DESCRIPTIONS = {
     "Wallet Sandbox TSA": "Certifikát interní časové autority (EKU timeStamping) pro RC signer registrátoru.",
     "ManagementCA": "Interní CA EJBCA kontejneru (quickstart). Vydává klientské certifikáty pro mTLS přístup k EJBCA REST a správě; není součástí sandboxové PKI ani LoTE.",
     "rp-registrar": "Klientský certifikát registrátoru RP pro mTLS volání EJBCA REST při vydávání přístupových certifikátů. Vydala ManagementCA, privátní klíč je v Secretu rp-registrar-ejbca.",
+    "RP Verifier sandbox": "Registrovaný přístupový certifikát verifieru registrátoru, vydaný EJBCA CA po registraci v registrátoru RP. Podepisuje OpenID4VP requesty při přihlášení PID.",
+    "PID Issuer sandbox": "Registrovaný přístupový certifikát PID Issueru, vydaný EJBCA CA po registraci v registrátoru RP. Nese metadata issueru a ověřuje ho peněženka při vydání PID.",
 }
 
 # Certifikáty, které nejsou veřejně stažitelné; v přehledu jsou jen s popisem.
@@ -58,6 +60,8 @@ PARENTS = {
     "PID Issuer CA - EU 02": "",
     "ManagementCA": "",
     "rp-registrar": "ManagementCA",
+    "RP Verifier sandbox": "PID Issuer CA - CZ 02",
+    "PID Issuer sandbox": "PID Issuer CA - CZ 02",
 }
 
 UNPUBLISHED = [

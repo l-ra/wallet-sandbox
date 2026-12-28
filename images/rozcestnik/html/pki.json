@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26T13:25:04Z",
+ "generatedAt": "2026-12-28T21:29:42Z",
  "certificates": [
   {
    "id": "managementca",
@@ -278,6 +278,46 @@
    "published": true
   },
   {
+   "cn": "PID Issuer sandbox",
+   "subject": "CN = PID Issuer sandbox, C = CZ, O = Wallet Sandbox, organizationIdentifier = EORCZ-CZ-SANDBOX-001",
+   "issuer": "CN = PID Issuer CA - CZ 02, O = Wallet Sandbox, C = CZ",
+   "issuerCn": "PID Issuer CA - CZ 02",
+   "serial": "4957FDE7459F4286E18111C975F423E5D3ACF5B4",
+   "notBefore": "Dec 28 16:02:47 2026 GMT",
+   "notAfter": "Dec 28 16:02:46 2027 GMT",
+   "isCa": false,
+   "san": "URI:https://pid.sandbox.walletmap.eu/, DNS:pid.sandbox.walletmap.eu",
+   "eku": "TLS Web Client Authentication, E-mail Protection",
+   "fingerprint": "9ce22a2cf2a8b6f79eaea2d8e0fa67091adef5556eadb1c25c7422baa562b112",
+   "sources": [
+    "metadata PID Issueru"
+   ],
+   "id": "pid-issuer-sandbox",
+   "description": "Registrovaný přístupový certifikát PID Issueru, vydaný EJBCA CA po registraci v registrátoru RP. Nese metadata issueru a ověřuje ho peněženka při vydání PID.",
+   "parentCn": "PID Issuer CA - CZ 02",
+   "published": true
+  },
+  {
+   "cn": "RP Verifier sandbox",
+   "subject": "CN = RP Verifier sandbox, C = CZ, O = Wallet Sandbox, organizationIdentifier = EORCZ-CZ-SANDBOX-001",
+   "issuer": "CN = PID Issuer CA - CZ 02, O = Wallet Sandbox, C = CZ",
+   "issuerCn": "PID Issuer CA - CZ 02",
+   "serial": "306F3C209F9B00FF9F89A7830D412A4838DC003F",
+   "notBefore": "Dec 27 17:50:37 2026 GMT",
+   "notAfter": "Dec 27 17:50:36 2027 GMT",
+   "isCa": false,
+   "san": "URI:https://rp-verifier.sandbox.walletmap.eu/, DNS:rp-verifier.sandbox.walletmap.eu",
+   "eku": "TLS Web Client Authentication, E-mail Protection",
+   "fingerprint": "8171d0fb085a0aa20157f2b84c412f65306a57c4527a435a70ee57d6ef5f9732",
+   "sources": [
+    "request verifieru registrátoru"
+   ],
+   "id": "rp-verifier-sandbox",
+   "description": "Registrovaný přístupový certifikát verifieru registrátoru, vydaný EJBCA CA po registraci v registrátoru RP. Podepisuje OpenID4VP requesty při přihlášení PID.",
+   "parentCn": "PID Issuer CA - CZ 02",
+   "published": true
+  },
+  {
    "cn": "Wallet Sandbox LoTE Signer",
    "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox LoTE Signer",
    "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox Root CA",
@@ -320,24 +360,22 @@
    "parentCn": "Wallet Sandbox PID Issuer CA"
   },
   {
-   "cn": "Wallet Sandbox PID Issuer Access",
-   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox PID Issuer Access",
-   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPAC CA",
-   "issuerCn": "Wallet Sandbox WRPAC CA",
-   "serial": "5920E35330EC53685C47EEF4ADACC78AA56B5930",
-   "notBefore": "Dec 22 21:02:51 2026 GMT",
-   "notAfter": "Mar 26 21:02:51 2029 GMT",
-   "isCa": false,
-   "san": "DNS:pid.sandbox.walletmap.eu, URI:urn:wallet-sandbox:pid-issuer",
-   "eku": "TLS Web Client Authentication",
-   "fingerprint": "0316a7d7801a410884cd6904db3c370d7f9fd57518a6295546993d9e96af4aef",
-   "sources": [
-    "metadata PID Issueru"
-   ],
    "id": "wallet-sandbox-pid-issuer-access",
+   "cn": "Wallet Sandbox PID Issuer Access",
+   "subject": "",
+   "issuer": "",
+   "issuerCn": "",
+   "serial": "",
+   "notBefore": "",
+   "notAfter": "",
+   "isCa": false,
+   "san": "",
+   "eku": "",
+   "fingerprint": "",
+   "sources": [],
    "description": "Bootstrap přístupový certifikát PID Issueru jako relying party (WRPAC z vlastní CA před registrací).",
-   "parentCn": "Wallet Sandbox WRPAC CA",
-   "published": true
+   "published": false,
+   "parentCn": ""
   },
   {
    "id": "wallet-sandbox-pid-status",
@@ -356,26 +394,6 @@
    "description": "Listový certifikát pro podepisování stavových seznamů PID.",
    "published": false,
    "parentCn": "Wallet Sandbox PID Status CA"
-  },
-  {
-   "cn": "Wallet Sandbox RP Verifier Access",
-   "subject": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox RP Verifier Access",
-   "issuer": "C = CZ, O = Wallet Sandbox, CN = Wallet Sandbox WRPAC CA",
-   "issuerCn": "Wallet Sandbox WRPAC CA",
-   "serial": "5920E35330EC53685C47EEF4ADACC78AA56B5931",
-   "notBefore": "Dec 22 21:02:51 2026 GMT",
-   "notAfter": "Mar 26 21:02:51 2029 GMT",
-   "isCa": false,
-   "san": "DNS:rp-verifier.sandbox.walletmap.eu, URI:urn:wallet-sandbox:rp-verifier",
-   "eku": "TLS Web Client Authentication",
-   "fingerprint": "bfe6be32056dbff9f1ff2f8bab9679a3462e66c985ea1a8676993849c7618535",
-   "sources": [
-    "request verifieru registrátoru"
-   ],
-   "id": "wallet-sandbox-rp-verifier-access",
-   "description": "Přístupový certifikát verifieru registrátoru. Podepisuje OpenID4VP requesty při přihlášení PID.",
-   "parentCn": "Wallet Sandbox WRPAC CA",
-   "published": true
   },
   {
    "id": "wallet-sandbox-tsa",

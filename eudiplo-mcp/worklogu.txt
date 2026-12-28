@@ -1,3 +1,4 @@
 Vytvořen MCP server pro management API EUDIPLO 11.3.0 se 180 nástroji generovanými z připnutého OpenAPI snapshotu, anglickými popisy a označením destruktivních operací.
 Přidán Helm chart eudiplo-mcp pro host eudiplo-mcp.sandbox.walletmap.eu, bearer autentizace ze Secretu eudiplo-mcp-auth a OAuth2 klient tenantu ze Secretu eudiplo-sandbox-tenant.
 Mock test scripts/test-eudiplo-mcp.py prošel včetně initialize, tools/list a tools/call. Cíl se z této revize ještě neměnil.
+Ověření MCP ve workflow opakuje pokusy, dokud cert-manager nevydá TLS certifikát nového hostu.

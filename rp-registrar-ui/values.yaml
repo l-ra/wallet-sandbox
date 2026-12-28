@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui
-  tag: "0.3.6"
+  tag: "0.3.7"
 
 service:
   port: 8080
@@ -29,6 +29,7 @@ secretWrite:
   names:
     - eudiplo-rp-registration
     - rp-verifier-registration
+    - pid-issuer-registration
 
 # Hub-kompatibilní shim pro EUDIPLO (issue #101). Secrety jsou stejné jako
 # u registrátoru; mountují se volitelně, bez nich shim vrací 501 u CSR.

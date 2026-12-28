@@ -678,7 +678,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.4"
+    server_version = "rp-registrar-ui/0.3.5"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1097,7 +1097,7 @@ class Handler(BaseHTTPRequestHandler):
             import io
             out = io.BytesIO()
             segno.make(qr_url, error="m").save(
-                out, kind="svg", scale=6, border=2, xmldecl=False)
+                out, kind="svg", scale=6, border=4, xmldecl=False)
             qr_svg = out.getvalue().decode()
         return self.send_json(
             200, {"qr_url": qr_url, "qr_svg": qr_svg}, headers)

@@ -19,3 +19,4 @@ Git nastaví ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE na PT0S, aby PID Issuer v0.11.3 n
 Z main 4b6dd34 helm-install 51686202439 upgradoval PID Issuer na revizi 8. Rollout prošel a veřejná metadata vrátila 200. Živá hodnota ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE se v tom běhu ještě nečetla. Tajné hodnoty se nevypsaly.
 Git doplní do helm-install ověření živé hodnoty ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.
 Operátorský PID vydaný na fyzickém telefonu v obou formátech; použití PID zatím zkoušené nebylo a registrátor o vydavateli zatím neví. Cíl se z této revize neměnil.
+Etapa 04 umí přepnout PID Issuer na registrovaný přístupový certifikát a WRPRC ze Secretu pid-issuer-registration s kontrolou SAN, jinak bootstrap; cíl se z této revize ještě neměnil.

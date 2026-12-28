@@ -378,7 +378,95 @@ def wallet_signing_alias_leaf_only(password: str, work: Path) -> bool:
     return ok
 
 
-def write_pid_keystore(pki_dir: Path, work: Path, pid_pass: str) -> None:
+PID_DNS = "pid.sandbox.walletmap.eu"
+
+
+def registered_pid_material() -> dict[str, bytes] | None:
+    """Registrace PID Issueru z UI registrátoru, pokud je úplná."""
+    if not secret_exists("pid-issuer-registration"):
+        return None
+    data = secret_bytes("pid-issuer-registration")
+    print("Klíče Secretu pid-issuer-registration:",
+          ", ".join(sorted(data)) or "(žádné)")
+    if data.get("access.p12") and (data.get("registration.jwt")
+                                   or data.get("registration-issuer.jwt")):
+        return data
+    print("Secret pid-issuer-registration není úplný; PID Issuer zůstává "
+          "na bootstrap certifikátech.")
+    return None
+
+
+def extract_registered_leaf_key(data: dict[str, bytes], work: Path):
+    """Leaf + klíč z registrovaného P12; None při špatném SAN/hesle."""
+    password = data.get("access.p12.password", b"").decode(
+        "utf-8", "surrogateescape")
+    if not password:
+        print("V Secretu pid-issuer-registration chybí access.p12.password; "
+              "PID Issuer zůstává na bootstrap certifikátech.")
+        return None
+    source = work / "pid-registered-access.p12"
+    leaf = work / "pid-registered-leaf.pem"
+    key = work / "pid-registered-key.pem"
+    source.write_bytes(data["access.p12"])
+    os.chmod(source, 0o600)
+    for extra in ([], ["-legacy"]):
+        leaf_r = subprocess.run(
+            ["openssl", "pkcs12", "-in", str(source), "-clcerts", "-nokeys",
+             "-out", str(leaf), "-passin", f"pass:{password}", *extra],
+            capture_output=True, text=True)
+        key_r = subprocess.run(
+            ["openssl", "pkcs12", "-in", str(source), "-nocerts", "-nodes",
+             "-out", str(key), "-passin", f"pass:{password}", *extra],
+            capture_output=True, text=True)
+        if leaf_r.returncode == 0 and key_r.returncode == 0 \
+                and "BEGIN CERTIFICATE" in leaf.read_text(errors="replace") \
+                and "PRIVATE KEY" in key.read_text(errors="replace"):
+            os.chmod(key, 0o600)
+            break
+    else:
+        print("Z Secretu pid-issuer-registration nejde přečíst přístupový "
+              "certifikát; PID Issuer zůstává na bootstrap certifikátech.")
+        return None
+    san = subprocess.run(
+        ["openssl", "x509", "-in", str(leaf), "-noout",
+         "-ext", "subjectAltName"], capture_output=True, text=True)
+    print("SAN registrovaného certifikátu PID Issueru:",
+          " ".join(san.stdout.split()) or "(žádný)")
+    if f"DNS:{PID_DNS}" not in san.stdout:
+        print(f"Registrovaný certifikát nemá SAN DNS {PID_DNS}; PID Issuer "
+              "se nepřepíná a zůstává na bootstrap certifikátech. "
+              "Zkontrolujte supportURI registrace.")
+        return None
+    return leaf, key
+
+
+def cert_fingerprint(cert: Path) -> str:
+    result = subprocess.run(
+        ["openssl", "x509", "-in", str(cert), "-noout",
+         "-fingerprint", "-sha256"], capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def keystore_access_fingerprint(password: str, work: Path) -> str:
+    jks = load_pid_keystore(password, work)
+    if jks is None:
+        return ""
+    cert = work / "pid-access-current.der"
+    result = subprocess.run(
+        ["keytool", "-exportcert", "-alias", "access-certificate",
+         "-keystore", str(jks), "-storetype", "JKS",
+         "-storepass", password, "-file", str(cert)],
+        capture_output=True, text=True)
+    jks.unlink(missing_ok=True)
+    if result.returncode:
+        return ""
+    pem = work / "pid-access-current.pem"
+    subprocess.run(["openssl", "x509", "-inform", "DER", "-in", str(cert),
+                    "-out", str(pem)], capture_output=True, text=True)
+    return cert_fingerprint(pem) if pem.exists() else ""
+
+def write_pid_keystore(pki_dir: Path, work: Path, pid_pass: str,
+                       access: tuple[Path, Path] | None = None) -> None:
     pid_jks = work / "issuer-keys.jks"
     pid_jks.unlink(missing_ok=True)
     import_alias(
@@ -389,12 +477,15 @@ def write_pid_keystore(pki_dir: Path, work: Path, pid_pass: str) -> None:
         pki_dir / "public" / "pid-issuer.crt",
         work,
     )
+    access_key, access_cert = access or (
+        pki_dir / "private" / "pid-access.key",
+        pki_dir / "public" / "pid-access.crt")
     import_alias(
         pid_jks,
         pid_pass,
         "access-certificate",
-        pki_dir / "private" / "pid-access.key",
-        pki_dir / "public" / "pid-access.crt",
+        access_key,
+        access_cert,
         work,
     )
     gen_ec_alias(pid_jks, pid_pass, "request-encryption", "keyAgreement")
@@ -435,6 +526,9 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
         and secret_exists("wallet-provider-keys")
         and secret_exists("status-list-keys")
     )
+    registered = registered_pid_material()
+    registered_access = (extract_registered_leaf_key(registered, work)
+                         if registered else None)
     if keys_exist:
         passwords["pid"] = stored_keystore_password(
             "pid-issuer-env", "ISSUER_KEYSTORE_PASSWORD", "pid-issuer-keystore"
@@ -446,7 +540,17 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
         pid_leaf_only = bool(passwords["pid"] and pid_signing_aliases_leaf_only(passwords["pid"], work))
         wallet_leaf_only = bool(passwords["wallet"] and wallet_signing_alias_leaf_only(passwords["wallet"], work))
         if encryption_ok and pid_leaf_only and wallet_leaf_only:
-            print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
+            if registered_access and passwords["pid"] and \
+                    keystore_access_fingerprint(passwords["pid"], work) != \
+                    cert_fingerprint(registered_access[0]):
+                print("PID Issuer se přepíná na registrovaný přístupový "
+                      "certifikát; keystore se založí znovu. Hodnoty se "
+                      "nevypisují.")
+                write_pid_keystore(pki_dir, work, passwords["pid"],
+                                   access=(registered_access[1],
+                                           registered_access[0]))
+            else:
+                print("Keystore Secrets etapy 04 už existují; klíče se znovu použijí.")
             write_status_list_keys(pki_dir, work)
             return passwords
         if encryption_ok and passwords["pid"] and passwords["wallet"]:
@@ -454,7 +558,10 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
                 print(
                     "Keystore PID Issueru má v řetězci vydávající CA; aliasy access-certificate a issuance se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
                 )
-                write_pid_keystore(pki_dir, work, passwords["pid"])
+                write_pid_keystore(
+                    pki_dir, work, passwords["pid"],
+                    access=(registered_access[1], registered_access[0])
+                    if registered_access else None)
             if not wallet_leaf_only:
                 print(
                     "Keystore Wallet Provideru má v řetězci vydávající CA; alias wallet-provider se založí znovu jen s listovým certifikátem. Hodnota se nevypisuje."
@@ -471,7 +578,10 @@ def ensure_keystores(pki_dir: Path, work: Path) -> dict[str, str]:
     wallet_pass = passwords.get("wallet") or rand(32)
     passwords["pid"] = pid_pass
     passwords["wallet"] = wallet_pass
-    write_pid_keystore(pki_dir, work, pid_pass)
+    write_pid_keystore(
+        pki_dir, work, pid_pass,
+        access=(registered_access[1], registered_access[0])
+        if registered_access else None)
     write_wallet_keystore(pki_dir, work, wallet_pass)
     write_status_list_keys(pki_dir, work)
     return passwords
@@ -615,6 +725,19 @@ def ensure_issuer_wrprc(pki_dir: Path) -> None:
     if not secret_exists("pid-issuer-env"):
         fail("Chybí Kubernetes Secret pid-issuer-env.")
     data = secret_data("pid-issuer-env")
+    registered = registered_pid_material()
+    if registered:
+        jwt = (registered.get("registration.jwt")
+               or registered.get("registration-issuer.jwt") or b"")
+        jwt_text = jwt.decode("utf-8", "surrogateescape").strip()
+        if jwt_text and jwt_text != data.get("ISSUER_WRPRC", "").strip():
+            data["ISSUER_WRPRC"] = jwt_text
+            apply_secret("pid-issuer-env", literals=data)
+            print("ISSUER_WRPRC je registrovaný certifikát ze Secretu "
+                  "pid-issuer-registration. Hodnota se nevypisuje.")
+        else:
+            print("ISSUER_WRPRC už je registrovaný certifikát; znovu se použije.")
+        return
     if data.get("ISSUER_WRPRC"):
         print("ISSUER_WRPRC už v clusteru je; registrační certifikát se znovu použije.")
         return

@@ -384,6 +384,31 @@ def main():
         verifier_secret = state["secrets"]["rp-verifier-registration"]["data"]
         assert base64.b64decode(
             verifier_secret["intended-use-id"]) == b"rp-verifier-1"
+        # Šablona PID Issueru cílí do vlastního Secretu a supportURI
+        # nese host PID Issueru kvůli SAN přístupového certifikátu.
+        status, _, text = call(
+            base, "POST", "/api/wizard/run",
+            {"template": "pid-issuer", "fields": {}},
+            cookie=cookie, csrf=csrf)
+        seen.append(text)
+        pid_result = json.loads(text)
+        assert status == 200, text
+        assert pid_result["secret_name"] == "pid-issuer-registration"
+        pid_wrps = [w for w in entity_list("wallet_rp")
+                    if w.get("tradeName") == "PID Issuer sandbox"]
+        assert pid_wrps and pid_wrps[0]["supportURI"] == [
+            "https://pid.sandbox.walletmap.eu/"], pid_wrps
+        status, _, text = call(
+            base, "POST", "/api/certificates",
+            {"wrp_id": pid_result["wrp_id"],
+             "intended_use_id": pid_result["intended_use_id"],
+             "secret_name": "pid-issuer-registration",
+             "jwt_key": "registration.jwt", "password": ""},
+            cookie=cookie, csrf=csrf)
+        seen.append(text)
+        assert status == 200, text
+        assert json.loads(text)["secret_name"] == "pid-issuer-registration"
+
         # Nepovolený cílový Secret se odmítne.
         status, _, _ = call(
             base, "POST", "/api/certificates",

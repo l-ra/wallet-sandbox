@@ -40,10 +40,11 @@ REGISTRAR_URL = os.environ.get(
 ).rstrip("/")
 NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 SECRET_NAME = os.environ.get("SECRET_NAME", "eudiplo-rp-registration")
-ALLOWED_SECRETS = {"eudiplo-rp-registration", "rp-verifier-registration"}
+ALLOWED_SECRETS = {"eudiplo-rp-registration", "rp-verifier-registration",
+                   "pid-issuer-registration"}
 TEMPLATE_SECRETS = {
     "eudiplo": "eudiplo-rp-registration",
-    "pid-issuer": "eudiplo-rp-registration",
+    "pid-issuer": "pid-issuer-registration",
     "rp-verifier": "rp-verifier-registration",
 }
 SECRET_WRITE_ENABLED = os.environ.get("SECRET_WRITE_ENABLED", "true") == "true"
@@ -340,11 +341,11 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         "postalAddress": "Sandbox, Praha",
         "identifier": "CZ-SANDBOX-001",
         "identifierType": "http://data.europa.eu/eudi/id/EORI-No",
-        "supportURI": (
-            "https://rp-verifier.sandbox.walletmap.eu/"
-            if template == "rp-verifier"
-            else "https://rozcestnik.sandbox.walletmap.eu/"
-        ),
+        "supportURI": {
+            "eudiplo": "https://rozcestnik.sandbox.walletmap.eu/",
+            "pid-issuer": "https://pid.sandbox.walletmap.eu/",
+            "rp-verifier": "https://rp-verifier.sandbox.walletmap.eu/",
+        }[template],
         "registryURI": "https://rp-registry.sandbox.walletmap.eu/",
         "intendedUseIdentifier": (
             "rp-verifier-1" if template == "rp-verifier" else "1"
@@ -678,7 +679,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.6"
+    server_version = "rp-registrar-ui/0.3.7"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

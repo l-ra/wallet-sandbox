@@ -76,7 +76,7 @@ jobs:
         run: bash scripts/ci-eudiplo-secret.sh
 
       - name: Založit aplikační databáze
-        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo' && inputs.chart != 'rozcestnik' && inputs.chart != 'rp-registrar-ui'
+        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo' && inputs.chart != 'rozcestnik' && inputs.chart != 'rp-registrar-ui' && inputs.chart != 'eudiplo-mcp'
         env:
           POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
           POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
@@ -93,6 +93,12 @@ jobs:
           MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
           MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
         run: python3 scripts/ci-bootstrap-app-db.py
+
+      - name: Připravit Secret MCP serveru EUDIPLO
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo-mcp'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: bash scripts/ci-eudiplo-mcp.sh prepare
 
       - name: Helm upgrade --install
         if: steps.kube.outputs.ready == 'true'
@@ -252,6 +258,12 @@ jobs:
       - name: Ověřit veřejné HTTPS UI registrátoru RP
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar-ui' && inputs.namespace == 'edw-sbx'
         run: bash scripts/ci-rp-registrar-ui-verify.sh
+
+      - name: Ověřit živé MCP EUDIPLO
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo-mcp' && inputs.namespace == 'edw-sbx'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: bash scripts/ci-eudiplo-mcp.sh verify
 
       - name: Bez KUBECONFIG se cluster nemění
         if: steps.kube.outputs.ready != 'true'

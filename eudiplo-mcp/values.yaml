@@ -1,0 +1,28 @@
+image:
+  repository: ghcr.io/l-ra/wallet-sandbox/eudiplo-mcp
+  tag: "0.1.0"
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: eudiplo-mcp.sandbox.walletmap.eu
+  tlsSecret: eudiplo-mcp-sandbox-tls
+
+eudiplo:
+  apiUrl: https://eudiplo-api.sandbox.walletmap.eu
+  tenantSecret: eudiplo-sandbox-tenant
+
+auth:
+  secret: eudiplo-mcp-auth

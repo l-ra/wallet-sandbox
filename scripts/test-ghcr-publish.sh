@@ -27,6 +27,7 @@ images=(
   sandbox-tsa
   rozcestnik
   rp-registrar-ui
+  eudiplo-mcp
 )
 
 for image in "${images[@]}"; do
@@ -58,9 +59,9 @@ grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/sandbox-tsa' sandbox-tsa/values
 grep -q 'tag: "0.1.0"' sandbox-tsa/values.yaml || fail 'Chart sandbox-tsa změnil připnutou verzi.'
 grep -q 'FROM python:3.15.3-alpine3.25' images/sandbox-tsa/Dockerfile || fail 'Dockerfile sandbox-tsa nemá připnutý Python image.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rozcestnik' rozcestnik/values.yaml || fail 'Chart rozcestnik neukazuje na sandboxový image.'
-grep -q 'tag: "0.4.4"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
+grep -q 'tag: "0.4.5"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
 grep -q 'FROM nginxinc/nginx-unprivileged:1.30.6-alpine' images/rozcestnik/Dockerfile || fail 'Dockerfile rozcestnik nemá připnutý NGINX image.'
-grep -q 'rozcestnik) tag="0.4.4"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná rozcestník na 0.4.4.'
+grep -q 'rozcestnik) tag="0.4.5"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná rozcestník na 0.4.5.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar' rp-registrar/values.yaml || fail 'Chart rp-registrar neukazuje na sandboxový image.'
 grep -q 'tag: "v0.2.2"' rp-registrar/values.yaml || fail 'Chart rp-registrar změnil připnutou verzi.'
 grep -q 'replace(old, new, 1)' images/rp-registrar/Dockerfile || fail 'Dockerfile registrátoru nesrovnává intended_use_id na sandboxovou hodnotu rp-verifier-1.'
@@ -70,3 +71,7 @@ grep -q 'rp-registrar-ui) tag="0.3.7"' "$workflow" || fail 'Workflow ghcr-publis
 grep -q 'FROM python:3.15.3-alpine3.25' images/rp-registrar-ui/Dockerfile || fail 'Dockerfile rp-registrar-ui nemá připnutý Python image.'
 
 printf 'Kontrola multiplatformní publikace GHCR prošla.\n'
+
+grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/eudiplo-mcp' eudiplo-mcp/values.yaml || fail 'Chart eudiplo-mcp neukazuje na sandboxový image.'
+grep -q 'eudiplo-mcp) tag="0.1.0"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná MCP EUDIPLO na 0.1.0.'
+

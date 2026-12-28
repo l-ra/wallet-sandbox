@@ -6,3 +6,4 @@ Do rozcestníku přidána záložka Strom PKI s grafickým stromem vydávání c
 Do záložek Certifikáty a Strom PKI přidány ManagementCA a klientský certifikát rp-registrar s popisem mTLS přístupu k EJBCA; snapshot PKI obnoven z živých LoTE seznamů sekvence 7. Verze rozcestníku zvýšena na 0.4.1. Cíl se z této revize ještě neměnil.
 Snapshot PKI obnoven po registraci verifieru a PID Issueru: registrované přístupové certifikáty z EJBCA v záložkách Certifikáty a Strom PKI, verze rozcestníku 0.4.2. Cíl se z této revize ještě neměnil.
 Přidána záložka Wallet lifecycle s popisem životního cyklu peněženky vůči Wallet Provideru, registrace instance, WIA a KA; verze rozcestníku 0.4.3. Cíl se z této revize ještě neměnil.
+Do záložky Wallet lifecycle doplněno upřesnění identity instance a vazby WIA a KA ověřené z upstream zdroje Wallet Provideru v0.2.2; verze rozcestníku 0.4.4. Cíl se z této revize ještě neměnil.

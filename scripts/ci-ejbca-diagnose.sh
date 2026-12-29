@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Diagnostika spojení registrátor -> EJBCA REST. Jen čte, nic nemění.
+# Diagnostika spojení registrátor -> EJBCA REST. Jen čte, nic nemění a
+# nevydává certifikáty; dřívější enroll-real testovací certifikát
+# CN=Diagnostika WRPAC revokuje workflow ejbca-cleanup.yaml.
 # Tajné hodnoty se nevypisují; heslo P12 se předává jen přes env podu.
 set -u
 namespace="${NAMESPACE:-edw-sbx}"
@@ -70,34 +72,6 @@ with tempfile.TemporaryDirectory() as td:
                 print("enroll", path, e.code, e.read()[:500].decode(errors="replace"))
             except Exception as e:
                 print("enroll", path, "CHYBA:", type(e).__name__, str(e)[:200])
-        # Test EE profilu EMPTY se skutečným CSR (DN jako registrátor).
-        import subprocess as sp
-        key = Path(td) / "diag.key"; csr = Path(td) / "diag.csr"
-        sp.run(["openssl","req","-new","-newkey","rsa:2048","-nodes",
-                "-keyout",str(key),"-out",str(csr),
-                "-subj","/CN=Diagnostika WRPAC/organizationIdentifier=EORCZ-CZ-SANDBOX-001/O=Wallet Sandbox/C=CZ",
-                "-addext","subjectAltName=DNS:rp-verifier.sandbox.walletmap.eu,URI:https://rp-verifier.sandbox.walletmap.eu/"],
-               capture_output=True)
-        for ee in ("WRPAC2",):
-            body = json.dumps({
-                "certificate_request": csr.read_text(),
-                "certificate_profile_name": "WRPAC",
-                "end_entity_profile_name": ee,
-                "certificate_authority_name": "PID Issuer CA - CZ 02",
-                "username": os.environ.get("EJBCA_USERNAME", ""),
-                "password": os.environ.get("EJBCA_PASSWORD", ""),
-                "include_chain": True,
-                "subject_dn": "CN=Diagnostika WRPAC,O=Wallet Sandbox,C=CZ",
-            }).encode()
-            req = urllib.request.Request(
-                "https://ejbca:8443/ejbca/ejbca-rest-api/v1/certificate/pkcs10enroll",
-                data=body, headers={"Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, context=ctx, timeout=15) as r:
-                    data = json.loads(r.read())
-                    print("enroll-real", ee, r.status, "certificate" in data, list(data.keys()))
-            except urllib.error.HTTPError as e:
-                print("enroll-real", ee, e.code, e.read()[:400].decode(errors="replace"))
 
 PY
 
@@ -123,10 +97,4 @@ kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
 kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
   echo "--- pole cert profilu WRPAC ---"
   /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC -listFields 2>&1 | grep -iE "override|dn|extension" | head -20
-'
-
-kubectl -n "$namespace" exec "$ejbca_pod" -- bash -c '
-  echo "--- edit allowDNOverride ---"
-  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC --allowDNOverride true 2>&1 | tail -5
-  /opt/keyfactor/bin/ejbca.sh ca editcertificateprofile WRPAC -getValue allowDNOverride 2>&1 | tail -3
 '

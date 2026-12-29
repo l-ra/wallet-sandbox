@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Úklid testovacího certifikátu CN=Diagnostika WRPAC v EJBCA.
+# Běží v Actions, práci dělá python v podu registrátoru přes EJBCA REST
+# s jeho klientským certifikátem. Revokuje jen certifikáty s přesným
+# CN=Diagnostika WRPAC, end entity rp-registrar se nemaže ani nemění,
+# protože ji sdílí reálné vydávání přístupových certifikátů.
+# Loguje jen subject, sériové číslo a stav; tajné hodnoty nevypisuje.
+set -euo pipefail
+
+namespace="${NAMESPACE:-edw-sbx}"
+[[ $namespace == edw-sbx ]] || { printf 'Namespace musí zůstat edw-sbx.\n' >&2; exit 1; }
+
+pod=""
+while IFS= read -r candidate; do
+  [[ -n $candidate ]] || continue
+  ready=$(kubectl -n "$namespace" get pod "$candidate" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' || true)
+  if [[ $ready == True ]]; then
+    pod=$candidate
+    break
+  fi
+done < <(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=rp-registrar -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+[[ -n $pod ]] || { printf 'V namespace edw-sbx není Ready pod registrátoru.\n' >&2; exit 1; }
+printf 'Pod registrátoru: %s\n' "$pod"
+
+kubectl -n "$namespace" exec -i "$pod" -- python3 - <<'PY'
+import json, os, ssl, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+TARGET_CN = "Diagnostika WRPAC"
+TARGET_DN = "CN=Diagnostika WRPAC,O=Wallet Sandbox,C=CZ"
+FALLBACK_ISSUER_DN = "CN=PID Issuer CA - CZ 02,O=Wallet Sandbox,C=CZ"
+BASE = "https://ejbca:8443/ejbca/ejbca-rest-api"
+
+p12 = Path("/etc/registrar/ejbca/client.p12")
+if not p12.exists():
+    print("Chybí klientský certifikát registrátoru, úklid nelze provést.")
+    sys.exit(1)
+pw = os.environ.get("CLIENTP12_ARCHIVE_PASSWORD", "")
+
+with tempfile.TemporaryDirectory() as td:
+    pem = Path(td) / "client.pem"
+    env = dict(os.environ, P12PW=pw)
+    r = subprocess.run(
+        ["openssl", "pkcs12", "-in", str(p12), "-out", str(pem),
+         "-nodes", "-passin", "env:P12PW"],
+        capture_output=True, text=True, env=env)
+    if r.returncode != 0:
+        print("Klientský P12 se nepodařilo otevřít. Heslo se nevypisuje.")
+        sys.exit(1)
+    ctx = ssl._create_unverified_context()
+    ctx.load_cert_chain(str(pem))
+
+    def call(method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(
+            BASE + path, data=data, method=method,
+            headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+                raw = resp.read()
+                return resp.status, json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as e:
+            raw = e.read()
+            try:
+                return e.code, json.loads(raw) if raw else {}
+            except Exception:
+                return e.code, {"error_message": raw[:200].decode(errors="replace")}
+
+    def field(item, *names):
+        for name in names:
+            if item.get(name) not in (None, ""):
+                return item[name]
+        return None
+
+    def cn_of(dn):
+        for part in str(dn or "").split(","):
+            part = part.strip()
+            if part.upper().startswith("CN="):
+                return part[3:].strip()
+        return None
+
+    # Hledání: nejdřív přesný subject, pak LIKE a nakonec certifikáty
+    # end entity rp-registrar; výsledek se vždy filtruje na přesné CN.
+    searches = [
+        ("subject-equal", [{"property": "SUBJECT_DN", "value": TARGET_DN,
+                            "operation": "EQUAL"}]),
+        ("subject-like", [{"property": "SUBJECT_DN", "value": TARGET_CN,
+                           "operation": "LIKE"}]),
+        ("username", [{"property": "USERNAME", "value": "rp-registrar",
+                       "operation": "EQUAL"}]),
+    ]
+    found = {}
+    search_ok = False
+    for label, criteria in searches:
+        status, data = call("POST", "/v1/certificate/search", {
+            "max_number_of_results": 200,
+            "criteria": criteria,
+        })
+        print(f"Hledání {label}: HTTP {status}")
+        if status != 200 or not isinstance(data, dict):
+            msg = data.get("error_message") or data.get("errorMessage") or ""
+            if msg:
+                print(f"Hledání {label}: {str(msg)[:200]}")
+            continue
+        search_ok = True
+        for item in data.get("certificates") or []:
+            subject = field(item, "subject_dn", "subjectDn", "subjectDN", "subject")
+            if cn_of(subject) != TARGET_CN:
+                continue
+            serial = field(item, "serial_number", "serialNumber", "serial")
+            issuer = field(item, "issuer_dn", "issuerDn", "issuerDN", "issuer") \
+                or FALLBACK_ISSUER_DN
+            if not serial:
+                print(f"Nalezen certifikát bez sériového čísla: subject={subject}")
+                continue
+            found[(str(issuer), str(serial))] = {
+                "subject": subject,
+                "serial": str(serial),
+                "issuer": str(issuer),
+                "status": field(item, "status", "certificate_status"),
+                "username": field(item, "username", "end_entity_name"),
+            }
+        if found:
+            break
+
+    if not search_ok:
+        print("Vyhledání certifikátů přes EJBCA REST selhalo, nic se nerevokovalo.")
+        sys.exit(1)
+    if not found:
+        print(f"Žádný certifikát CN={TARGET_CN} v EJBCA není, úklid je hotový.")
+        sys.exit(0)
+
+    failures = 0
+    for cert in found.values():
+        print("Nalezen: subject={subject} serial={serial} status={status} "
+              "username={username}".format(**cert))
+        issuer_q = urllib.parse.quote(cert["issuer"], safe="")
+        serial_q = urllib.parse.quote(cert["serial"], safe="")
+
+        status, data = call(
+            "GET", f"/v1/certificate/{issuer_q}/{serial_q}/revocationstatus")
+        revoked = data.get("revoked") if isinstance(data, dict) else None
+        print(f"Stav před revokací: HTTP {status} revoked={revoked} "
+              f"reason={data.get('revocation_reason') if isinstance(data, dict) else None}")
+        if revoked is not True:
+            status, data = call(
+                "PUT",
+                f"/v1/certificate/{issuer_q}/{serial_q}/revoke"
+                "?reason=CESSATION_OF_OPERATION")
+            msg = ""
+            if isinstance(data, dict):
+                msg = str(data.get("error_message") or data.get("errorMessage") or "")
+            print(f"Revokace serial={cert['serial']}: HTTP {status} {msg[:200]}")
+            if status not in (200, 201, 204) and "already" not in msg.lower() \
+                    and "revoked" not in msg.lower():
+                failures += 1
+                continue
+        status, data = call(
+            "GET", f"/v1/certificate/{issuer_q}/{serial_q}/revocationstatus")
+        revoked = data.get("revoked") if isinstance(data, dict) else None
+        reason = data.get("revocation_reason") if isinstance(data, dict) else None
+        print(f"Ověření serial={cert['serial']}: HTTP {status} "
+              f"revoked={revoked} reason={reason}")
+        if revoked is not True:
+            failures += 1
+
+    # Nové CRL, aby revokace byla vidět i mimo EJBCA databázi. Selhání
+    # CRL revokaci neruší, jen se zaloguje.
+    for issuer in sorted({c["issuer"] for c in found.values()}):
+        status, _ = call(
+            "POST", f"/v1/ca/{urllib.parse.quote(issuer, safe='')}/createcrl")
+        print(f"Vytvoření CRL pro {issuer}: HTTP {status}")
+
+    if failures:
+        print(f"Úklid nedokončen: {failures} certifikátů se nepodařilo revokovat "
+              "nebo ověřit.")
+        sys.exit(1)
+    print(f"Úklid hotový: {len(found)} certifikátů CN={TARGET_CN} je revokovaných. "
+          "End entity rp-registrar se neměnila.")
+PY

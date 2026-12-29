@@ -1,0 +1,4 @@
+Vytvořena služba access-ca (Python a cryptography) jako podřízená CA pod bootstrap Wallet Sandbox WRPAC CA podle kroku 1 issue 162; klíč CA zakládá workflow do Secretu access-ca ze Secretu sandbox-pki a nikdy se nevypisuje.
+Interní API vydává z CSR i z parametrů entity s plným DN včetně organizationIdentifier OID 2.5.4.97, SAN DNS a URI, EKU clientAuth a CDP na veřejné CRL; revokace je podle sériového čísla a evidence je SQLite na PVC.
+Veřejně přes access-ca.sandbox.walletmap.eu jde jen health, certifikát CA a CRL; vydávání a revokace vyžadují bearer token ze Secretu access-ca-auth a ingress je ven nepouští.
+Lokální test scripts/test-access-ca.py prošel včetně vydání, odmítnutí bez organizationIdentifier, revokace a ověření CRL. Cíl se z této revize ještě neměnil.

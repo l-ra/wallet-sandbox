@@ -1,0 +1,38 @@
+image:
+  repository: ghcr.io/l-ra/wallet-sandbox/access-ca
+  tag: "0.1.0"
+
+service:
+  port: 8080
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  clusterIssuer: letsencrypt-issuer
+  host: access-ca.sandbox.walletmap.eu
+  tlsSecret: access-ca-sandbox-tls
+
+# Secret s klíčem a certifikátem podřízené CA zakládá workflow
+# (scripts/ci-access-ca.py prepare) z bootstrap PKI; hodnoty v Gitu nejsou.
+ca:
+  secret: access-ca
+  crlUrl: https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl
+  caUrl: https://access-ca.sandbox.walletmap.eu/ca.crt
+
+auth:
+  secret: access-ca-auth
+
+persistence:
+  enabled: true
+  storageClassName: local-path
+  size: 1Gi
+  claimName: access-ca-data
+  mountPath: /data

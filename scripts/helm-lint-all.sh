@@ -21,6 +21,7 @@ charts=(
   eaa-provider
   rozcestnik
   rp-registrar-ui
+  access-ca
 )
 
 for chart in "${charts[@]}"; do

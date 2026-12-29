@@ -37,6 +37,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 | Veřejné stavové seznamy | `https://status.sandbox.walletmap.eu` |
 | Podepsané LoTE | `https://trust.sandbox.walletmap.eu` |
 | Rozcestník a architektura | `https://rozcestnik.sandbox.walletmap.eu` |
+| Access CA (veřejně jen health, CA a CRL) | `https://access-ca.sandbox.walletmap.eu` |
 
 Aplikace se připojí z Kubernetes ke stávajícím databázím na serveru přes interní síť. Helm values budou obsahovat parametry připojení a odkazy na Kubernetes Secrets. Správa EJBCA, Registration RC Signer a Trust Validator využijí interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
 

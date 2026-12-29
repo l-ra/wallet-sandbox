@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: access-ca
+spec:
+  replicas: 1
+  # Evidence je SQLite na RWO PVC; dvě repliky nesmí běžet současně.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: access-ca
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: access-ca
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: access-ca
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ACCESS_CA_CERT_FILE
+              value: /etc/access-ca/ca.crt
+            - name: ACCESS_CA_KEY_FILE
+              value: /etc/access-ca/ca.key
+            - name: ACCESS_CA_CHAIN_FILE
+              value: /etc/access-ca/chain.pem
+            - name: ACCESS_CA_DB_PATH
+              value: {{ printf "%s/access-ca.sqlite3" .Values.persistence.mountPath | quote }}
+            - name: ACCESS_CA_CRL_URL
+              value: {{ .Values.ca.crlUrl | quote }}
+            - name: ACCESS_CA_CA_URL
+              value: {{ .Values.ca.caUrl | quote }}
+            - name: ACCESS_CA_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.secret | quote }}
+                  key: token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/access-ca
+              readOnly: true
+            - name: data
+              mountPath: {{ .Values.persistence.mountPath | quote }}
+            - name: tmp
+              mountPath: /tmp
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: ca
+          secret:
+            secretName: {{ .Values.ca.secret | quote }}
+            defaultMode: 0400
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.claimName | quote }}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: access-ca
+spec:
+  selector:
+    app.kubernetes.io/name: access-ca
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

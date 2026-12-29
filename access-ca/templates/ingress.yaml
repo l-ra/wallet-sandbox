@@ -1,0 +1,49 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: access-ca
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  tls:
+    - secretName: {{ .Values.ingress.tlsSecret | quote }}
+      hosts:
+        - {{ .Values.ingress.host | quote }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # Ven jde jen health, certifikát CA a CRL. Vydávání a revokace
+          # (/v1/...) jsou dostupné jen přes interní Service v clusteru.
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: access-ca
+                port:
+                  name: http
+          - path: /ca.crt
+            pathType: Exact
+            backend:
+              service:
+                name: access-ca
+                port:
+                  name: http
+          - path: /chain.pem
+            pathType: Exact
+            backend:
+              service:
+                name: access-ca
+                port:
+                  name: http
+          - path: /crl
+            pathType: Prefix
+            backend:
+              service:
+                name: access-ca
+                port:
+                  name: http
+{{- end }}

@@ -86,17 +86,31 @@ def kubectl(args, stdin=None, check=True):
     return result
 
 
+def ready_pod(label):
+    """Nejnovější Ready pod podle labelu; starý pod při rolloutu přeskočí."""
+    raw = kubectl(["-n", NAMESPACE, "get", "pods", "-l", label,
+                   "-o", "json"]).stdout
+    pods = []
+    for item in json.loads(raw).get("items", []):
+        conditions = {c.get("type"): c.get("status")
+                      for c in item.get("status", {}).get("conditions", [])}
+        if item.get("status", {}).get("phase") == "Running" \
+                and conditions.get("Ready") == "True" \
+                and not item.get("metadata", {}).get("deletionTimestamp"):
+            pods.append(item)
+    if not pods:
+        fail(f"Ready pod {label} se nenašel.")
+    pods.sort(key=lambda i: i["metadata"].get("creationTimestamp", ""))
+    return pods[-1]["metadata"]["name"]
+
+
 def main() -> None:
     from cryptography import x509
 
     kubectl(["-n", NAMESPACE, "rollout", "status", "deployment/rp-registrar",
              "--timeout=5m"])
     print("Rollout registrátoru je hotový.")
-    pod = kubectl(["-n", NAMESPACE, "get", "pods",
-                   "-l", "app.kubernetes.io/name=rp-registrar",
-                   "-o", "jsonpath={.items[0].metadata.name}"]).stdout.strip()
-    if not pod:
-        fail("Pod registrátoru se nenašel.")
+    pod = ready_pod("app.kubernetes.io/name=rp-registrar")
     result = kubectl(["-n", NAMESPACE, "exec", "-i", pod, "--",
                       "python3", "-"], stdin=IN_POD_TEST, check=False)
     if result.returncode:

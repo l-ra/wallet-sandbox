@@ -76,10 +76,10 @@ if command -v helm >/dev/null; then
   bash scripts/helm-lint.sh rp-registrar rp-registrar edw-sbx
   bash scripts/helm-lint.sh ejbca ejbca edw-sbx
   rendered=$(helm template rp-registrar rp-registrar --namespace edw-sbx)
-  grep -q 'CERTIFICATE_PROFILE_NAME' <<<"$rendered"
-  grep -q 'WRPAC' <<<"$rendered"
-  grep -q 'rp-registrar-ejbca' <<<"$rendered"
-  grep -q 'rp-registrar-env' <<<"$rendered"
+  # Registrátor od issue #162 vydává přes access-ca a P12 nemountuje;
+  # P12 workflow zatím slouží jen hub shimu UI registrátoru.
+  grep -q 'ACCESS_CA_URL' <<<"$rendered"
+  grep -q 'access-ca-auth' <<<"$rendered"
   rendered=$(helm template ejbca ejbca --namespace edw-sbx)
   grep -q 'TLS_SETUP_ENABLED' <<<"$rendered"
   grep -q 'simple' <<<"$rendered"

@@ -171,6 +171,11 @@ vynechávají.
   (vyžaduje `cryptography` z `images/access-ca/requirements.txt`), běží
   i ve workflow `helm-lint.yaml`.
 
+Stav po nasazení: služba běží v namespace `edw-sbx`, CA platí do
+2031-12-20, veřejné health a CRL odpovídají a ověření ve workflow prošlo
+včetně interního vydání a revokace testovacího certifikátu (v evidenci
+je 0 platných a 1 revokovaný záznam).
+
 ## Otevřené body dalších kroků
 
 - Napojení registrátoru místo EJBCA REST a hub shimu na tohle API

@@ -126,7 +126,34 @@ auth_q = _urlparse.urlencode({
     "resource": base + "/mcp", "scope": "mcp",
 })
 status, _, body = http("GET", "/oauth/authorize?" + auth_q)
-assert status == 200 and b"Operator token" in body
+assert status == 200 and b"Operator token" in body and b"Test" in body and b"example.com" in body
+# unregistered client_id and foreign redirect_uri are refused without redirect
+bad_q = _urlparse.urlencode({
+    "response_type": "code", "client_id": "mcp-unknown",
+    "redirect_uri": "https://attacker.example/callback", "state": "s1",
+    "code_challenge": challenge, "code_challenge_method": "S256",
+    "resource": base + "/mcp", "scope": "mcp",
+})
+status, headers, body = http("GET", "/oauth/authorize?" + bad_q)
+assert status == 400 and "Location" not in headers, (status, headers)
+bad_form = {k: v[0] for k, v in _urlparse.parse_qs(bad_q).items()}
+bad_form["operator_token"] = "test-token"
+status, headers, body = http("POST", "/oauth/authorize", _urlparse.urlencode(bad_form).encode(),
+                             {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+assert status == 400 and "Location" not in headers, (status, headers)
+foreign_q = _urlparse.urlencode({
+    "response_type": "code", "client_id": client["client_id"],
+    "redirect_uri": "https://attacker.example/callback", "state": "s1",
+    "code_challenge": challenge, "code_challenge_method": "S256",
+    "resource": base + "/mcp", "scope": "mcp",
+})
+status, headers, body = http("GET", "/oauth/authorize?" + foreign_q)
+assert status == 400 and "Location" not in headers, (status, headers)
+foreign_form = {k: v[0] for k, v in _urlparse.parse_qs(foreign_q).items()}
+foreign_form["operator_token"] = "test-token"
+status, headers, body = http("POST", "/oauth/authorize", _urlparse.urlencode(foreign_form).encode(),
+                             {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+assert status == 400 and "Location" not in headers, (status, headers)
 form = _urlparse.parse_qs(auth_q)
 form = {k: v[0] for k, v in form.items()}
 form["operator_token"] = "wrong"
@@ -152,7 +179,7 @@ assert status == 200 and tokens["access_token"] and tokens["refresh_token"], bod
 status, _, body = http("POST", "/mcp", {"jsonrpc": "2.0", "id": 9, "method": "initialize",
                                         "params": {"protocolVersion": "2025-06-18"}},
                        {"Authorization": "Bearer " + tokens["access_token"]})
-assert status == 200 and json.loads(body)["result"]["serverInfo"]["version"] == "0.2.0", body
+assert status == 200 and json.loads(body)["result"]["serverInfo"]["version"] == "0.2.1", body
 # code is single-use, wrong audience rejected
 status, _, _ = http("POST", "/oauth/token", token_form,
                     {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)

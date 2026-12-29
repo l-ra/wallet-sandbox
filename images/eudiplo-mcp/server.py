@@ -27,7 +27,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 OPENAPI_PATH = Path(os.environ.get("OPENAPI_PATH", Path(__file__).with_name("openapi.json")))
 EUDIPLO_API_URL = os.environ.get("EUDIPLO_API_URL", "https://eudiplo-api.sandbox.walletmap.eu").rstrip("/")
 CLIENT_ID = os.environ.get("EUDIPLO_CLIENT_ID", "")
@@ -511,9 +511,18 @@ class Handler(BaseHTTPRequestHandler):
         params = {k: v[0] for k, v in urllib.parse.parse_qs(query).items()}
         return params
 
+    def _registered_client(self, params: dict) -> dict | None:
+        # RFC 6749 section 4.1.2.1: only a registered client with an
+        # exactly matching redirect_uri may receive codes or errors.
+        with OAUTH_LOCK:
+            client = OAUTH_CLIENTS.get(params.get("client_id", ""))
+        if client is None or params.get("redirect_uri", "") not in client["redirect_uris"]:
+            return None
+        return client
+
     def _authorize_error(self, params: dict, error: str, description: str) -> None:
         redirect_uri = params.get("redirect_uri", "")
-        if redirect_uri.startswith("https://") or redirect_uri.startswith("http://localhost"):
+        if self._registered_client(params) is not None:
             sep = "&" if "?" in redirect_uri else "?"
             location = redirect_uri + sep + urllib.parse.urlencode(
                 {"error": error, "error_description": description, "state": params.get("state", "")}
@@ -524,6 +533,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _authorize_form(self, error: str = "") -> None:
         params = self._authorize_params(urllib.parse.urlparse(self.path).query)
+        client = self._registered_client(params)
+        if client is None:
+            self._send_json(400, {"error": "invalid_client",
+                                  "error_description": "Unknown client_id or redirect_uri is not registered for this client"})
+            return
         if params.get("response_type") != "code" or not params.get("redirect_uri") or not params.get("client_id"):
             self._authorize_error(params, "invalid_request", "response_type=code, client_id and redirect_uri are required")
             return
@@ -544,7 +558,11 @@ class Handler(BaseHTTPRequestHandler):
 <title>EUDIPLO MCP authorization</title></head>
 <body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem">
 <h1>EUDIPLO Management MCP</h1>
-<p>Client <code>{html.escape(params.get('client_id',''))}</code> requests access
+<p>Client <strong>{html.escape(client.get('client_name',''))}</strong>
+(<code>{html.escape(params.get('client_id',''))}</code>) requests access; the
+authorization code will be sent to
+<code>{html.escape(urllib.parse.urlparse(params.get('redirect_uri','')).netloc)}</code>.
+It requests access
 (scope <code>{OAUTH_SCOPE}</code>) to all EUDIPLO management tools, including
 write and destructive operations. Approve only if you started this yourself.</p>
 {error_html}
@@ -557,6 +575,10 @@ style="width:100%;padding:.5rem"></label>
 
     def _authorize_submit(self) -> None:
         form = {k: v[0] for k, v in urllib.parse.parse_qs(self._read_body().decode()).items()}
+        if self._registered_client(form) is None:
+            self._send_json(400, {"error": "invalid_client",
+                                  "error_description": "Unknown client_id or redirect_uri is not registered for this client"})
+            return
         token = form.pop("operator_token", "")
         if not MCP_BEARER_TOKEN or not hmac.compare_digest(token, MCP_BEARER_TOKEN):
             self.path = "/oauth/authorize?" + urllib.parse.urlencode(form)

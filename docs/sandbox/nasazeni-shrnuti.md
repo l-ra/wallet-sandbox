@@ -39,7 +39,7 @@ Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workf
 | --- | --- | --- | --- |
 | PKI | OpenSSL bootstrap v Secretu `sandbox-pki` | LoTE publikované, bootstrap CA zůstávají pro wallet a PID issuer | — |
 | Trust Validator | `v0.2.1-alpha`, všechny LoTE kontexty včetně PID a WRPAC/WRPRC | Atestace peněženky prochází při vydání PID | Odmítnutí atestace jiného podepisovatele |
-| EJBCA | CE `9.6.3`, CA `PID Issuer CA - CZ 02` a `EU 02`, profily `WRPAC`/`WRPAC2`, DN override zapnutý | Vydává registrované přístupové certifikáty přes registrátor i hub shim | Úklid testovacího certifikátu `CN=Diagnostika WRPAC` |
+| EJBCA | CE `9.6.3`, CA `PID Issuer CA - CZ 02` a `EU 02`, profily `WRPAC`/`WRPAC2`, DN override zapnutý | Vydává registrované přístupové certifikáty přes registrátor i hub shim; testovací certifikát `CN=Diagnostika WRPAC` revokovaný workflow `ejbca-cleanup.yaml` | — |
 | TSA | `sandbox-tsa:0.1.0` | RC signer ji volá interně | — |
 | RC signer | commit `c0ab35cd21b59fe93567ed450e4582eb0918ed40` | WRPRC vydávané registrátorem procházejí ověřením v peněžence | — |
 | eaa-provider | interní attribute provider | Etapa 07 Ready | Vydání a prezentace EAA |
@@ -72,4 +72,4 @@ Známá díra verze 0.2.0: authorize endpoint neověřuje `client_id` a `redirec
 | 08 | Runbook a zkouška obnovy hotové. Celý předávací scénář zbývá |
 | 09 | Přeskočená. XML TL, LoTL ani Trusted List Manager se nenasazují |
 
-Podmínka dokončení jádra z [plánu](../plan.md) zatím splněná není: chybí registrace EUDIPLO a registrovaná prezentace PID. Dále zbývá životní cyklus credentialů a EAA, tester a deaktivace účtu, úklid testovacího certifikátu `CN=Diagnostika WRPAC` v EJBCA a rozhodnutí o měsíční kontrole platnosti certifikátů a LoTE. Nejbližší veřejná expirace certifikátů je 26. 3. 2029, LoTE seznamy mají nextUpdate 22. 5. 2027.
+Podmínka dokončení jádra z [plánu](../plan.md) zatím splněná není: chybí registrace EUDIPLO a registrovaná prezentace PID. Dále zbývá životní cyklus credentialů a EAA, tester a deaktivace účtu a rozhodnutí o měsíční kontrole platnosti certifikátů a LoTE. Nejbližší veřejná expirace certifikátů je 26. 3. 2029, LoTE seznamy mají nextUpdate 22. 5. 2027.

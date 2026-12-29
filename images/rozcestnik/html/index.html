@@ -157,8 +157,18 @@
             <a href="https://trust.sandbox.walletmap.eu/PubEAAProviders.jwt">PubEAAProviders.jwt</a>
           </div>
         </article>
+        <article class="card">
+          <span class="chip">důvěra</span>
+          <h2>Access CA</h2>
+          <p>Lehká CA pro přístupové certifikáty (WRPAC) registrovaných relying parties, podřízená bootstrap WRPAC CA. Veřejně jde jen health, certifikát CA a CRL; vydávání a revokace jsou interní API registrátoru a hub shimu.</p>
+          <div class="links">
+            <a href="https://access-ca.sandbox.walletmap.eu/health">https://access-ca.sandbox.walletmap.eu/health</a>
+            <a href="https://access-ca.sandbox.walletmap.eu/ca.crt">https://access-ca.sandbox.walletmap.eu/ca.crt</a>
+            <a href="https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl">https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl</a>
+          </div>
+        </article>
       </div>
-      <p class="note">Správa EJBCA, Trust Validator, RC signer, TSA, eaa-provider a PKI zůstávají interní a veřejný odkaz nemají.</p>
+      <p class="note">Trust Validator, RC signer, TSA, eaa-provider a PKI zůstávají interní a veřejný odkaz nemají.</p>
     </section>
 
     <section id="panel-architektura" role="tabpanel" hidden>
@@ -205,7 +215,7 @@
         </article>
         <article class="card">
           <h3>Registrátor RP</h3>
-          <p>Veřejná registrace vydavatelů a relying parties na <a href="https://rp-registry.sandbox.walletmap.eu/">rp-registry.sandbox.walletmap.eu</a>. Přihlášení vyžaduje PID z peněženky přes verifier. Registrace ukládá MariaDB. Klientský přístup k EJBCA je interní.</p>
+          <p>Veřejná registrace vydavatelů a relying parties na <a href="https://rp-registry.sandbox.walletmap.eu/">rp-registry.sandbox.walletmap.eu</a>. Přihlášení vyžaduje PID z peněženky přes verifier. Registrace ukládá MariaDB. Přístupové certifikáty vydává přes interní access-ca.</p>
         </article>
         <article class="card">
           <h3>RP Verifier</h3>
@@ -232,8 +242,8 @@
           <p>Interní kontrola důvěry. Keycloak ABCA, PID Issuer a RP Verifier volají <code>POST /trust</code> na službě v clusteru. Truststore obsahuje Wallet Provider CA a Wallet Status CA. LoTE Wallet Providerů načítá z veřejného hostu trust.</p>
         </article>
         <article class="card">
-          <h3>EJBCA</h3>
-          <p>Interní certifikační autorita pro přístupové certifikáty WRPAC. Správa zůstává v clusteru. Databáze je MariaDB. Registrátor k ní přistupuje klientským P12.</p>
+          <h3>Access CA</h3>
+          <p>Lehká interní certifikační autorita pro přístupové certifikáty WRPAC, podřízená bootstrap WRPAC CA. Registrátor i hub shim vydávají přes její interní API s bearer tokenem; veřejně jde jen health, certifikát CA a CRL na <a href="https://access-ca.sandbox.walletmap.eu/health">access-ca.sandbox.walletmap.eu</a>. Evidence vydaných certifikátů je SQLite na PVC. EJBCA CA zůstává jen jako entita v LoTE, dokud verifier a PID Issuer nebudou přeregistrovaní na certifikáty z access-ca.</p>
         </article>
         <article class="card">
           <h3>Sandbox TSA</h3>
@@ -253,7 +263,7 @@
         </article>
         <article class="card">
           <h3>PostgreSQL a MariaDB</h3>
-          <p>Stávající databázové instance mimo tento namespace. Keycloak, PID Issuer a Wallet Provider používají PostgreSQL. Registrátor RP a EJBCA používají MariaDB. EUDIPLO používá SQLite. Status List, trust a EUDIPLO drží data na PVC.</p>
+          <p>Stávající databázové instance mimo tento namespace. Keycloak, PID Issuer a Wallet Provider používají PostgreSQL. Registrátor RP používá MariaDB. EUDIPLO používá SQLite. Status List, trust a EUDIPLO drží data na PVC.</p>
         </article>
       </div>
 
@@ -273,7 +283,7 @@
       <div id="lote-list"></div>
     </section>
     <section id="panel-strom" role="tabpanel" hidden>
-      <p class="meta">Strom vydávání certifikátů: kořenová autorita vydává mezilehlé autority a ty listové certifikáty služeb. Kliknutím na položku se zobrazí její karta s popisem. CA v EJBCA stojí samostatně, jejich nadřazená autorita není veřejně známá.</p>
+      <p class="meta">Strom vydávání certifikátů: kořenová autorita vydává mezilehlé autority a ty listové certifikáty služeb. Kliknutím na položku se zobrazí její karta s popisem. Access CA stojí pod bootstrap WRPAC CA; samostatné EJBCA CA v LoTE nemají veřejně známou nadřazenou autoritu.</p>
       <div class="tree-layout">
         <div id="pki-tree" class="tree"></div>
         <div id="pki-tree-detail"></div>

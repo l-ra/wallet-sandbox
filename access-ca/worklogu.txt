@@ -8,3 +8,4 @@ Registrátor RP je napojený na access-ca místo EJBCA REST, DN včetně organiz
 Registrátor RP nasazený na access-ca vydal a revokoval testovací certifikát cestou svých patchovaných funkcí; v evidenci access-ca není žádný platný certifikát.
 Hub shim UI registrátoru je napojený na access-ca místo EJBCA REST; nasazení a živé ověření v této revizi ještě neproběhly.
 Hub shim nasazený na access-ca vydal a revokoval testovací certifikát z CSR jen s CN; v evidenci access-ca není žádný platný certifikát.
+Access CA je entitou v LoTE WRPACProviders sekvence 8 vedle bootstrap a EJBCA CA; veřejné ověření LoTE prošlo.

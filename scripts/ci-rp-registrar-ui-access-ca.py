@@ -24,18 +24,16 @@ NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 PUBLIC_CRL = "https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl"
 
 IN_POD_TEST = r'''
-import json, subprocess, sys, tempfile
-from pathlib import Path
+import json, subprocess, sys
 sys.path.insert(0, "/app")
 import server
 
-tmp = Path(tempfile.mkdtemp(prefix="hub-shim-test-"))
-subprocess.run(
+# Pod má read-only root filesystem a žádný tmp volume; CSR jde přes stdout.
+csr_pem = subprocess.run(
     ["openssl", "req", "-newkey", "ec", "-pkeyopt",
-     "ec_paramgen_curve:P-256", "-nodes", "-keyout", str(tmp / "key.pem"),
-     "-out", str(tmp / "csr.pem"), "-subj", "/CN=eudiplo-access"],
-    check=True, capture_output=True)
-csr_pem = (tmp / "csr.pem").read_text()
+     "ec_paramgen_curve:P-256", "-nodes", "-keyout", "/dev/null",
+     "-subj", "/CN=eudiplo-access"],
+    check=True, capture_output=True, text=True).stdout
 der, serial = server.access_ca_enroll(csr_pem)
 text = subprocess.run(
     ["openssl", "x509", "-inform", "DER", "-noout", "-subject",

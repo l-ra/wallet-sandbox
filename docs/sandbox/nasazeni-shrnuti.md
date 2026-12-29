@@ -1,79 +1,75 @@
 # Shrnutí skutečného nasazení sandboxu
 
-Tento zápis popisuje skutečný stav sandboxu k 25. 12. 2026 po merge PR [#91](https://github.com/l-ra/wallet-sandbox/pull/91) na `main` `59ed04a` a po testu na fyzickém telefonu, při kterém nekompatibility postupně odstranily PR #80 až #90. Operátorský PID je v peněžence v obou formátech (mdoc i SD-JWT), aktualizace APK proběhla několikrát, použití PID zatím zkoušené nebylo. Veřejná rozhraní se ověřila přímými HTTPS requesty na hostname `*.sandbox.walletmap.eu`. Na adresu Ingress se nečekalo. Cluster se při této aktualizaci dokumentace znovu neměnil. Tajné hodnoty se nevypisují.
+Tento zápis popisuje skutečný stav sandboxu k 29. 12. 2026. Etapy 01 až 08 jsou nasazené, etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE podle ETSI TS 119 602. Verifier registrátoru i PID Issuer jsou registrované v registrátoru RP a peněženka jejich registrační certifikáty ověřuje. Operátorský PID je v peněžence na fyzickém telefonu v obou formátech (mdoc i SD-JWT), vedle něj mDL a learning credential. Veřejná rozhraní se ověřila přímými HTTPS requesty na hostname `*.sandbox.walletmap.eu` 29. 12. 2026. Tajné hodnoty se nevypisují.
 
-Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze jsou v [docs/versions.md](../versions.md). Etapa 09 je přeskočená a důvěra zůstává na podepsaných LoTE.
+Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze jsou v [docs/versions.md](../versions.md). Provozní služby běží v namespace `edw-sbx`, izolovaná zkouška obnovy doběhla do `edw-sbx-restore` bez veřejného Ingress.
 
-Provozní služby běží v namespace `edw-sbx`. Izolovaná zkouška obnovy doběhla do `edw-sbx-restore` bez veřejného Ingress.
+## Co se od 25. 12. 2026 změnilo
+
+- Vzniklo UI registrátoru RP (varianta B s backendem a zápisem do Kubernetes Secretů) s průvodcem registrací, šablonami EUDIPLO, PID Issuer a RP Verifier a hub-kompatibilním shimem pro přímou registraci EUDIPLO. Přihlášení operátorským mdoc PID funguje.
+- EJBCA CA pro přístupové certifikáty jsou druhou entitou v LoTE `WRPACProviders` (sekvence 7), takže peněženka registrované přístupové certifikáty přijímá. Pozor na cache LoTE v peněžence, po změně důvěry může být potřeba ji vyčistit.
+- Verifier registrátoru je registrovaný standardní cestou: přístupový certifikát vydala EJBCA, WRPRC podepsal registrátor, etapa 05 verifier přepnula a přihlášení do registrátoru po vyčištění cache peněženky prošlo (27. 12. 2026).
+- PID Issuer je registrovaný stejně (intended use `pid-issuer-1`), etapa 04 ho přepnula na registrovaný certifikát a WRPRC a opakované vydání PID prošlo i s verifikací registračního certifikátu v peněžence (28. 12. 2026). mDL a learning credential WRPRC nepokrývá, u nich peněženka hlásí, že ověření vydavatele neproběhlo.
+- Rozcestník má záložky Rozcestník, Architektura, Certifikáty, LoTE, Strom PKI a Wallet lifecycle. Snapshot PKI má 25 certifikátů včetně registrovaných přístupových certifikátů a management PKI EJBCA.
+- Swagger Wallet Provideru je opravený, `/swagger/openapi.json` vrací 200. Chart má `imagePullPolicy: Always`, aby se sandboxové opravy image se stejným tagem po restartu skutečně stáhly.
+- Vznikl MCP server k EUDIPLO: všech 180 management operací jako nástroje s anglickými popisy, včetně zápisových a mazacích, s OAuth 2.1 pro připojení do cloudového ChatGPT a statickým bearer tokenem jako zálohou.
 
 ## Veřejné služby
 
-| Komponenta | Nasazení | Veřejná adresa | Živý výsledek 25. 12. 2026 | Co ještě chybí |
+| Komponenta | Nasazení | Veřejná adresa | Živý výsledek 29. 12. 2026 | Co ještě chybí |
 | --- | --- | --- | --- | --- |
-| EUDIPLO UI | Release `default`, image `11.3.0` po upgradu v etapě 07 | `https://eudiplo.sandbox.walletmap.eu` | UI `/` i `/health` vrátily 200 (`healthy`) | Registrovaná prezentace PID na telefonu |
-| EUDIPLO API | Stejný release, tenant `sandbox` | `https://eudiplo-api.sandbox.walletmap.eu` | `/health` 200, `/api/docs` a `/docs` 200, anonymní `GET /api/tenant` 401 | Secret `eudiplo-rp-registration` s PKCS#12 a registračním JWT |
-| Keycloak | Realm `pid-issuer-realm`, osoby `sandbox-operator` a `sandbox-tester` | `https://idp.sandbox.walletmap.eu` | OIDC metadata realmu 200 včetně `challenge_endpoint` | Vydání PID testerovi a ověření deaktivace účtu |
-| PID Issuer | `v0.11.3`, bootstrap WRPAC a bootstrap WRPRC | `https://pid.sandbox.walletmap.eu` | Metadata `/.well-known/openid-credential-issuer` 200; `issuer_info` nese `sub` `urn:wallet-sandbox:pid-issuer` a entitlement PID providera | Registrace v registrátoru a výměna bootstrap certifikátů |
-| Wallet Provider | `v0.2.2` | `https://wallet-provider.sandbox.walletmap.eu` | `/` vrací 302 na `/swagger`, `/swagger` vrátilo 200 | — |
-| Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Host odpovídá přes HTTPS. `/` vrací 404. `/token_status_list` a `/identifier_list` bez existujícího seznamu vracejí 404 | Zápis stavu po vydání dokladu |
-| LoTE / trust | Podepsané seznamy na PVC | `https://trust.sandbox.walletmap.eu` | `/`, `lote-signer.pem` a `PIDProviders.jwt`, `WRPACProviders.jwt`, `WRPRCProviders.jwt`, `WalletProviders.jwt`, `PubEAAProviders.jwt` vrátily 200 | Načtení důvěry v EUDIPLO při prezentaci |
-| Registrátor RP | `v0.2.2`, intended use přihlášení `rp-verifier-1` (připraveno v Gitu, nasazení po merge) po publikaci image a `stage-05.yaml` [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634) | `https://rp-registry.sandbox.walletmap.eu` | `/` a `/guide` 200. `GET /wrp` 200 s prázdným seznamem. `GET /authentication` 200 s výzvou `eudi-openid4vp://` | Přihlášení PID, registrace PID Issueru a EUDIPLO |
-| Verifier registrátoru | `v0.12.3`, bootstrap WRPRC, intended use `rp-verifier-1`; po registraci operátorem přepne etapa 05 na registrované certifikáty ze Secretu `rp-verifier-registration` | `https://rp-verifier.sandbox.walletmap.eu` | `GET /actuator/health` 200 `UP`. Kořen `/` vrací 307 na `/swagger-ui` | — |
-| UI registrátoru RP | Release `rp-registrar-ui`, image `0.2.0` s hub shimem nasazena, `0.3.0` se šablonou verifieru připravena v PR | `https://registrator.sandbox.walletmap.eu` | `/health` i `/` 200 po publikaci image a helm installu 25. 12. 2026; veřejný seznam registrací prázdný | Živý test registrace s operátorským PID |
-| Rozcestník | Release `rozcestnik`, image `0.4.1` (připraveno v Gitu, nasazení po merge) | `https://rozcestnik.sandbox.walletmap.eu` | `/` vrátilo 200 (ověřeno 25. 12. 2026 po PR #91 a Helm install běhu 51753078804) | — |
+| EUDIPLO UI | Release `default`, image `11.3.0`, hub shim nastavený přes `EUDI_HUB_API_URL` | `https://eudiplo.sandbox.walletmap.eu` | `/health` 200 | Přímá registrace přes hub shim a registrovaná prezentace PID |
+| EUDIPLO API | Stejný release, tenant `sandbox` | `https://eudiplo-api.sandbox.walletmap.eu` | `/health` 200 | Registrační certifikáty EUDIPLO |
+| EUDIPLO MCP | Image `0.2.0`, 180 nástrojů, OAuth 2.1 i statický bearer token | `https://eudiplo-mcp.sandbox.walletmap.eu/mcp` | `/health` 200 s 180 nástroji, protected resource metadata 200 | Oprava ověření `redirect_uri` v authorize |
+| Keycloak | Realm `pid-issuer-realm`, osoby `sandbox-operator` a `sandbox-tester` | `https://idp.sandbox.walletmap.eu` | OIDC metadata realmu 200 | Vydání PID testerovi a ověření deaktivace účtu |
+| PID Issuer | `v0.11.3`, registrovaný přístupový certifikát z EJBCA a WRPRC registrátoru | `https://pid.sandbox.walletmap.eu` | Metadata issueru 200, vydání PID ověřené v peněžence | Pokrytí mDL a learning credentialu registrací |
+| Wallet Provider | `v0.2.2`, sandboxový rebuild, `imagePullPolicy: Always` | `https://wallet-provider.sandbox.walletmap.eu` | `/swagger/openapi.json` 200 | — |
+| Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Kořen 404, čtecí cesty odpovídají | Čistší podepisování stavu WRPRC vlastním klíčem |
+| LoTE / trust | Podepsané seznamy na PVC, `WRPACProviders` sekvence 7 se dvěma entitami | `https://trust.sandbox.walletmap.eu` | Seznamy 200 | Načtení důvěry v EUDIPLO při prezentaci |
+| Registrátor RP | `v0.2.2` sandboxově patchovaný, intended use přihlášení `rp-verifier-1` | `https://rp-registry.sandbox.walletmap.eu` | `/wrp` i `/authentication` 200, registrace verifieru a PID Issueru v seznamu | Registrace EUDIPLO |
+| Verifier registrátoru | `v0.12.3`, registrované certifikáty | `https://rp-verifier.sandbox.walletmap.eu` | `/actuator/health` 200, přihlášení PID ověřené | — |
+| UI registrátoru RP | Image `0.3.7`, průvodce, hub shim pod `/hub` | `https://registrator.sandbox.walletmap.eu` | `/health` 200 | Živý test přímé registrace EUDIPLO |
+| Rozcestník | Image `0.4.6`, záložky včetně Wallet lifecycle a karty MCP | `https://rozcestnik.sandbox.walletmap.eu` | `/` 200, snapshot 25 certifikátů | — |
 
 ## Interní služby
 
-Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workflow. Tato aktualizace dokumentace cluster znovu nečetla.
+Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workflow.
 
-| Komponenta | Nasazení | Veřejná adresa | Poslední doložený stav | Co ještě chybí |
-| --- | --- | --- | --- | --- |
-| PKI | OpenSSL bootstrap v Secretu `sandbox-pki` | žádná | Etapa 03 klíče znovu negenerovala a Secret ponechala | Obnova LoTE podle runbooku, až bude potřeba |
-| Trust Validator | `v0.2.1-alpha`, truststore Wallet Provideru a Wallet Status CA | žádná | Rollout Ready; atestace peněženky prošla při vydání PID na telefonu | Odmítnutí atestace jiného podepisovatele |
-| EJBCA | CE `9.6.3`, `TLS_SETUP_ENABLED=simple` | žádná | Etapa 05 Ready. P12 workflow [51410467311](https://github.com/l-ra/wallet-sandbox/actions/runs/51410467311) zapnulo REST, CA `PID Issuer CA - CZ 02` a profily `WRPAC` | Správa zůstává interní |
-| TSA | `sandbox-tsa:0.1.0` | žádná | Etapa 05 Ready; RC signer ji volá jako `http://sandbox-tsa:3161` | — |
-| RC signer | commit `c0ab35cd21b59fe93567ed450e4582eb0918ed40` | žádná | Etapa 05 Ready po doplnění TSA | Vydání WRPRC z registrátoru po registraci RP |
-| eaa-provider | interní attribute provider | žádná | Etapa 07 Ready | Vydání testovacího EAA čeká na registrační JWT a přístupový klíč EUDIPLO |
+| Komponenta | Nasazení | Poslední doložený stav | Co ještě chybí |
+| --- | --- | --- | --- |
+| PKI | OpenSSL bootstrap v Secretu `sandbox-pki` | LoTE publikované, bootstrap CA zůstávají pro wallet a PID issuer | — |
+| Trust Validator | `v0.2.1-alpha`, všechny LoTE kontexty včetně PID a WRPAC/WRPRC | Atestace peněženky prochází při vydání PID | Odmítnutí atestace jiného podepisovatele |
+| EJBCA | CE `9.6.3`, CA `PID Issuer CA - CZ 02` a `EU 02`, profily `WRPAC`/`WRPAC2`, DN override zapnutý | Vydává registrované přístupové certifikáty přes registrátor i hub shim | Úklid testovacího certifikátu `CN=Diagnostika WRPAC` |
+| TSA | `sandbox-tsa:0.1.0` | RC signer ji volá interně | — |
+| RC signer | commit `c0ab35cd21b59fe93567ed450e4582eb0918ed40` | WRPRC vydávané registrátorem procházejí ověřením v peněžence | — |
+| eaa-provider | interní attribute provider | Etapa 07 Ready | Vydání a prezentace EAA |
 
-## Registrátor a PID Issuer
+## Registrace a důvěra
 
-Přihlášení do registrátoru vyžaduje mdoc PID z peněženky. Jiná autentizace registrátor `v0.2.2` nemá. Keycloak heslo `sandbox-operator` k registrátoru nestačí.
+Konsolidace PKI podle rozhodnutí z 26. 12. 2026: wallet issuer a PID issuer zůstávají pod bootstrap CA, přístupové certifikáty spravuje EJBCA přes registrátor a registrační certifikáty jsou podepsané JWT tokeny registrátoru mimo EJBCA. Verifier i PID Issuer už touto cestou prošly.
 
-Sandboxový intended use přihlášení je `rp-verifier-1`. Secret verifieru, bootstrap WRPRC i registrátor tuto hodnotu používají; image registrátoru při sestavení nastaví `intended_use_id` na `rp-verifier-1`. Živý `GET https://rp-registry.sandbox.walletmap.eu/authentication` vrací 200 a výzvu peněženky `eudi-openid4vp://`.
+Přihlášení do registrátoru vyžaduje mdoc PID z peněženky, jiná autentizace registrátor nemá. Klíče registrace verifieru jsou v Secretu `eudiplo-rp-registration` (výchozí cíl UI), etapa 05 je odtud přebírá záložní cestou. Klíče PID Issueru jsou v Secretu `pid-issuer-registration`.
 
-`GET /wrp` vrací podepsaný prázdný seznam. `GET /wrp/urn:wallet-sandbox:pid-issuer` hlásí, že Wallet Relying Party neexistuje.
+Přímá registrace EUDIPLO přes hub shim zatím dokončená není. První pokus skončil na špatném Organization ID, správné je `3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b`, token operátora přitom prošel. Certifikát ze shimu zatím nenese `organizationIdentifier`, vliv na ověření proti WRPRC není ověřený.
 
-PID Issuer proto běží na bootstrap WRPAC z etapy 03 a bootstrap WRPRC z etapy 04. Veřejná metadata issueru tento bootstrap registrační certifikát publikují. Registrátor o subjektu neví. Etapa 05 má bootstrap WRPRC nahradit až po registraci.
+## MCP server k EUDIPLO
 
-Klientský P12 z EJBCA je přihlášení registrátoru k EJBCA REST. Operátora do registrátoru nepřihlásí.
+MCP server na `https://eudiplo-mcp.sandbox.walletmap.eu/mcp` zpřístupňuje všech 180 management operací EUDIPLO 11.3.0 jako nástroje s anglickými popisy, vstupními schématy, příklady a anotacemi read-only/destructive/idempotent. Zápisové i mazací operace jsou zahrnuté. Připojení je přes OAuth 2.1 (protected resource metadata, discovery, dynamic client registration, authorization code s PKCE S256 a resource indicator) například do cloudového ChatGPT, nebo statickým bearer tokenem ze Secretu `eudiplo-mcp-auth`. Vůči EUDIPLO se server hlásí OAuth2 klientem tenantu `sandbox`.
+
+Známá díra verze 0.2.0: authorize endpoint neověřuje `client_id` a `redirect_uri` proti registru klientů, takže schvalovat se má jen flow spuštěné z nastavení konektoru, ne z poslaného odkazu. Oprava se připravuje jako větev a PR. Další omezení: jeden scope pro všechny nástroje, registrace klientů jen v paměti, bez per-token revokace, OpenAPI snapshot je potřeba obnovit při upgradu EUDIPLO.
 
 ## Etapy a zbývající práce
 
 | Etapa | Skutečný stav |
 | --- | --- |
-| 01 | EUDIPLO čistě nasazené; později upgradované na 11.3.0 |
-| 02 | Charty, aplikační databáze a APK buildy existují. APK je nainstalované na fyzickém telefonu a aktualizace přes předchozí instalaci proběhla několikrát |
-| 03 | PKI a podepsané LoTE jsou publikované |
-| 04 | Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator běží. Operátorský PID je v telefonu v obou formátech; zbývá tester a deaktivace účtu |
-| 05 | Služby etapy 05 včetně registrátoru běží. `GET /authentication` vrací výzvu peněženky. Operátorské přihlášení a registrace RP zůstávají nedokončené |
-| 06 | Workflow doběhlo a přeskočilo import klíče, protože chybí `eudiplo-rp-registration` |
-| 07 | EUDIPLO 11.3.0, `eaa-provider` a konfigurace `sandbox-membership` jsou na cíli. SD-JWT PID je vydaný v telefonu; issuance a prezentace EAA se přeskočily a životní cyklus zbývá |
-| 08 | Runbook existuje, zkouška obnovy [51345005460](https://github.com/l-ra/wallet-sandbox/actions/runs/51345005460) doběhla a test vydání PID na telefonu proběhl. Celý předávací scénář zbývá |
+| 01 | EUDIPLO čistě nasazené a upgradované na 11.3.0 |
+| 02 | Charty, databáze a APK buildy existují, APK na fyzickém telefonu aktualizované několikrát |
+| 03 | PKI a podepsané LoTE publikované, EJBCA CA přidané do `WRPACProviders` |
+| 04 | Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator běží. Operátorský PID vydaný v obou formátech, PID Issuer registrovaný. Zbývá tester a deaktivace účtu |
+| 05 | Registrátor, verifier, EJBCA, RC signer a TSA běží. Verifier registrovaný a přihlášení ověřené |
+| 06 | Čeká na registraci EUDIPLO přes hub shim |
+| 07 | EUDIPLO 11.3.0 a `eaa-provider` na cíli. EAA issuance, prezentace a životní cyklus zbývají |
+| 08 | Runbook a zkouška obnovy hotové. Celý předávací scénář zbývá |
 | 09 | Přeskočená. XML TL, LoTL ani Trusted List Manager se nenasazují |
 
-Varianta `sandbox` vkládá veřejný certifikát `Wallet Sandbox LoTE Signer` z `https://trust.sandbox.walletmap.eu/lote-signer.pem`. Název APK je `Wallet Sandbox`, `applicationId` je `eu.walletmap.sandbox`, `versionName` je `2026.12.1` a cílový telefon je fyzický Android podle [wallet/readme.md](../../wallet/readme.md). Ruční `android-apk.yaml` [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929) na commitu `dd5aa296135b6f74e8826c2a9d2a9a5a708d3827` doběhlo úspěšně. Tehdejší artefakt [`wallet-sandbox-dd5aa296135b6f74e8826c2a9d2a9a5a708d3827`](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929/artifacts/17702943321) byl jeden zip se `sandbox/debug/app-sandbox-debug.apk` a `sandbox/release/app-sandbox-release.apk`. Další běhy mají nahrát každé APK zvlášť jako `app-sandbox-debug.apk` a `app-sandbox-release.apk`. Obě APK mají uvedené `applicationId`, `versionName` a název, vložený certifikát odpovídá živému `lote-signer.pem` a hosty jsou `*.sandbox.walletmap.eu`. APK je nainstalované na fyzickém telefonu a aktualizované několikrát; operátorský PID je v peněžence v obou formátech a použití PID zatím zkoušené nebylo.
-
-Podmínka dokončení jádra z [plánu](../plan.md) zatím splněná není: PID v obou formátech už je v telefonu, ale chybí registrace EUDIPLO a prezentace se zapnutou kontrolou registrací.
-
-## Doložené běhy
-
-- Android APK: [51426389929](https://github.com/l-ra/wallet-sandbox/actions/runs/51426389929)
-- P12 registrátoru: [51410467311](https://github.com/l-ra/wallet-sandbox/actions/runs/51410467311)
-- Publikace image registrátoru: [51537967712](https://github.com/l-ra/wallet-sandbox/actions/runs/51537967712)
-- Etapa 05 po srovnání intended use: [51538385634](https://github.com/l-ra/wallet-sandbox/actions/runs/51538385634)
-- Etapa 05 po P12: [51411356313](https://github.com/l-ra/wallet-sandbox/actions/runs/51411356313)
-- Etapa 04: [51318937687](https://github.com/l-ra/wallet-sandbox/actions/runs/51318937687)
-- PKI a LoTE: [51300842326](https://github.com/l-ra/wallet-sandbox/actions/runs/51300842326)
-- Etapa 06: [51326427078](https://github.com/l-ra/wallet-sandbox/actions/runs/51326427078)
-- Etapa 07: [51328154842](https://github.com/l-ra/wallet-sandbox/actions/runs/51328154842)
-- Etapa 08: [51345005460](https://github.com/l-ra/wallet-sandbox/actions/runs/51345005460)
+Podmínka dokončení jádra z [plánu](../plan.md) zatím splněná není: chybí registrace EUDIPLO a registrovaná prezentace PID. Dále zbývá životní cyklus credentialů a EAA, tester a deaktivace účtu, úklid testovacího certifikátu `CN=Diagnostika WRPAC` v EJBCA a rozhodnutí o měsíční kontrole platnosti certifikátů a LoTE. Nejbližší veřejná expirace certifikátů je 26. 3. 2029, LoTE seznamy mají nextUpdate 22. 5. 2027.

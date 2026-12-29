@@ -8,3 +8,4 @@ Snapshot PKI obnoven po registraci verifieru a PID Issueru: registrované přís
 Přidána záložka Wallet lifecycle s popisem životního cyklu peněženky vůči Wallet Provideru, registrace instance, WIA a KA; verze rozcestníku 0.4.3. Cíl se z této revize ještě neměnil.
 Do záložky Wallet lifecycle doplněno upřesnění identity instance a vazby WIA a KA ověřené z upstream zdroje Wallet Provideru v0.2.2; verze rozcestníku 0.4.4. Cíl se z této revize ještě neměnil.
 Do rozcestníku přidána karta EUDIPLO MCP, verze rozcestníku 0.4.5. Cíl se z této revize ještě neměnil.
+Shrnutí stavu aktualizováno k 29. 12. 2026 a karta MCP v rozcestníku doplněna o OAuth 2.1, verze rozcestníku 0.4.6. Cíl se z této revize ještě neměnil.

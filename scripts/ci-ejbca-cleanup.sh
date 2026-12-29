@@ -74,10 +74,41 @@ with tempfile.TemporaryDirectory() as td:
 
     def cn_of(dn):
         for part in str(dn or "").split(","):
-            part = part.strip()
+            part = part.strip().replace(" = ", "=")
             if part.upper().startswith("CN="):
                 return part[3:].strip()
         return None
+
+    def normalize_dn(dn):
+        return ",".join(part.strip().replace(" = ", "=")
+                        for part in str(dn or "").split(","))
+
+    def subject_issuer_from_cert(item):
+        # Odpověď hledání nese jen sériové číslo a certifikát, subject
+        # a issuer se proto čtou z certifikátu přes openssl.
+        raw = field(item, "certificate", "cert", "certificate_data")
+        if not raw:
+            return None, None
+        text = str(raw).strip()
+        if "BEGIN CERTIFICATE" not in text:
+            lines = [text[i:i + 64] for i in range(0, len(text), 64)]
+            text = ("-----BEGIN CERTIFICATE-----\n" + "\n".join(lines)
+                    + "\n-----END CERTIFICATE-----\n")
+        cert_file = Path(td) / "found.pem"
+        cert_file.write_text(text)
+        out = subprocess.run(
+            ["openssl", "x509", "-in", str(cert_file), "-noout",
+             "-subject", "-issuer"],
+            capture_output=True, text=True)
+        if out.returncode != 0:
+            return None, None
+        subject = issuer = None
+        for line in out.stdout.splitlines():
+            if line.startswith("subject="):
+                subject = normalize_dn(line[len("subject="):])
+            elif line.startswith("issuer="):
+                issuer = normalize_dn(line[len("issuer="):])
+        return subject, issuer
 
     # Hledání: nejdřív přesný subject, pak LIKE a nakonec certifikáty
     # end entity rp-registrar; výsledek se vždy filtruje na přesné CN.
@@ -111,6 +142,9 @@ with tempfile.TemporaryDirectory() as td:
               f"klíče odpovědi {sorted(data.keys())}")
         for item in items:
             subject = field(item, "subject_dn", "subjectDn", "subjectDN", "subject")
+            cert_issuer = None
+            if not subject:
+                subject, cert_issuer = subject_issuer_from_cert(item)
             if label == "username":
                 print("Certifikát end entity: subject={} serial={} status={}".format(
                     subject,
@@ -120,7 +154,7 @@ with tempfile.TemporaryDirectory() as td:
                 continue
             serial = field(item, "serial_number", "serialNumber", "serial")
             issuer = field(item, "issuer_dn", "issuerDn", "issuerDN", "issuer") \
-                or FALLBACK_ISSUER_DN
+                or cert_issuer or FALLBACK_ISSUER_DN
             if not serial:
                 print(f"Nalezen certifikát bez sériového čísla: subject={subject}")
                 continue

@@ -11,7 +11,10 @@ Only the Python standard library is used.
 from __future__ import annotations
 
 import base64
+import hashlib
 import hmac
+import html
+import secrets
 import json
 import os
 import re
@@ -24,7 +27,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 OPENAPI_PATH = Path(os.environ.get("OPENAPI_PATH", Path(__file__).with_name("openapi.json")))
 EUDIPLO_API_URL = os.environ.get("EUDIPLO_API_URL", "https://eudiplo-api.sandbox.walletmap.eu").rstrip("/")
 CLIENT_ID = os.environ.get("EUDIPLO_CLIENT_ID", "")
@@ -32,7 +35,69 @@ CLIENT_SECRET = os.environ.get("EUDIPLO_CLIENT_SECRET", "")
 MCP_BEARER_TOKEN = os.environ.get("MCP_BEARER_TOKEN", "")
 PORT = int(os.environ.get("PORT", "8080"))
 MAX_BODY = 8 * 1024 * 1024
-PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
+PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05", "2025-06-18")
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "https://eudiplo-mcp.sandbox.walletmap.eu").rstrip("/")
+RESOURCE_URL = PUBLIC_BASE_URL + "/mcp"
+OAUTH_SCOPE = "mcp"
+ACCESS_TOKEN_TTL = 3600
+REFRESH_TOKEN_TTL = 30 * 24 * 3600
+CODE_TTL = 300
+
+# Minimal OAuth 2.1 authorization server state (in memory). The operator
+# approves authorization requests with the static bearer token, which also
+# serves as the HMAC signing key for issued JWT access/refresh tokens, so
+# tokens survive restarts while client registrations and codes do not.
+OAUTH_CLIENTS: dict[str, dict] = {}
+OAUTH_CODES: dict[str, dict] = {}
+OAUTH_LOCK = threading.Lock()
+
+
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def _b64url_decode(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def issue_jwt(kind: str, client_id: str, ttl: int) -> str:
+    now = int(time.time())
+    header = {"alg": "HS256", "typ": "JWT"}
+    claims = {
+        "iss": PUBLIC_BASE_URL,
+        "sub": "operator",
+        "aud": RESOURCE_URL,
+        "client_id": client_id,
+        "scope": OAUTH_SCOPE,
+        "token_type": kind,
+        "iat": now,
+        "exp": now + ttl,
+        "jti": uuid.uuid4().hex,
+    }
+    signing_input = _b64url(json.dumps(header).encode()) + "." + _b64url(json.dumps(claims).encode())
+    signature = hmac.new(MCP_BEARER_TOKEN.encode(), signing_input.encode(), hashlib.sha256).digest()
+    return signing_input + "." + _b64url(signature)
+
+
+def verify_jwt(token: str, kind: str) -> dict | None:
+    if not MCP_BEARER_TOKEN or token.count(".") != 2:
+        return None
+    signing_input, _, signature = token.rpartition(".")
+    expected = hmac.new(MCP_BEARER_TOKEN.encode(), signing_input.encode(), hashlib.sha256).digest()
+    try:
+        if not hmac.compare_digest(_b64url_decode(signature), expected):
+            return None
+        claims = json.loads(_b64url_decode(signing_input.split(".")[1]))
+    except Exception:
+        return None
+    if claims.get("iss") != PUBLIC_BASE_URL or claims.get("aud") != RESOURCE_URL:
+        return None
+    if claims.get("token_type") != kind or claims.get("exp", 0) < time.time():
+        return None
+    if OAUTH_SCOPE not in str(claims.get("scope", "")).split():
+        return None
+    return claims
+
 
 # Curated guidance per tag, prepended to generated tool descriptions so a
 # model understands where an operation belongs and what to check first.
@@ -366,59 +431,260 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # keep logs free of payloads/secrets
         print(f"{self.command} {self.path.split('?')[0]}", flush=True)
 
-    def _send(self, status: int, body: bytes, content_type: str = "application/json") -> None:
+    def _send(self, status: int, body: bytes, content_type: str = "application/json", headers: dict | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_json(self, status: int, payload: dict, headers: dict | None = None) -> None:
+        self._send(status, json.dumps(payload).encode(), headers=headers)
+
+    def _unauthorized(self) -> None:
+        self._send_json(401, {"error": "unauthorized"}, headers={
+            "WWW-Authenticate": (
+                f'Bearer resource_metadata="{PUBLIC_BASE_URL}/.well-known/oauth-protected-resource", '
+                f'scope="{OAUTH_SCOPE}"'
+            ),
+        })
+
+    def _read_body(self) -> bytes:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > MAX_BODY:
+            return b""
+        return self.rfile.read(length)
 
     def _authorized(self) -> bool:
         if not MCP_BEARER_TOKEN:
             return False
         header = self.headers.get("Authorization", "")
-        return hmac.compare_digest(header, f"Bearer {MCP_BEARER_TOKEN}")
+        if hmac.compare_digest(header, f"Bearer {MCP_BEARER_TOKEN}"):
+            return True
+        if header.startswith("Bearer "):
+            return verify_jwt(header[7:].strip(), "access") is not None
+        return False
 
     def do_GET(self) -> None:
-        if self.path.split("?")[0] == "/health":
-            self._send(200, json.dumps({"status": "ok", "tools": len(TOOLS), "version": VERSION}).encode())
-        elif self.path.split("?")[0] == "/":
-            self._send(200, json.dumps({
+        path = self.path.split("?")[0]
+        if path == "/health":
+            self._send_json(200, {"status": "ok", "tools": len(TOOLS), "version": VERSION})
+        elif path == "/":
+            self._send_json(200, {
                 "name": "eudiplo-mcp",
-                "description": "MCP server for the EUDIPLO management API. POST JSON-RPC to /mcp with a bearer token.",
+                "description": "MCP server for the EUDIPLO management API. POST JSON-RPC to /mcp with a bearer token or OAuth 2.1 access token.",
                 "tools": len(TOOLS),
-            }).encode())
+            })
+        elif path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
+            self._send_json(200, {
+                "resource": RESOURCE_URL,
+                "authorization_servers": [PUBLIC_BASE_URL],
+                "scopes_supported": [OAUTH_SCOPE],
+                "bearer_methods_supported": ["header"],
+                "resource_name": "EUDIPLO Management MCP",
+            })
+        elif path in ("/.well-known/oauth-authorization-server", "/.well-known/openid-configuration"):
+            self._send_json(200, {
+                "issuer": PUBLIC_BASE_URL,
+                "authorization_endpoint": PUBLIC_BASE_URL + "/oauth/authorize",
+                "token_endpoint": PUBLIC_BASE_URL + "/oauth/token",
+                "registration_endpoint": PUBLIC_BASE_URL + "/oauth/register",
+                "response_types_supported": ["code"],
+                "grant_types_supported": ["authorization_code", "refresh_token"],
+                "code_challenge_methods_supported": ["S256"],
+                "token_endpoint_auth_methods_supported": ["none", "client_secret_post"],
+                "scopes_supported": [OAUTH_SCOPE],
+            })
+        elif path == "/oauth/authorize":
+            self._authorize_form()
+        elif path == "/mcp":
+            if not self._authorized():
+                self._unauthorized()
+            else:
+                self._send_json(405, {"error": "method not allowed"}, headers={"Allow": "POST"})
         else:
-            self._send(404, b'{"error":"not found"}')
+            self._send_json(404, {"error": "not found"})
+
+    def _authorize_params(self, query: str) -> dict:
+        params = {k: v[0] for k, v in urllib.parse.parse_qs(query).items()}
+        return params
+
+    def _authorize_error(self, params: dict, error: str, description: str) -> None:
+        redirect_uri = params.get("redirect_uri", "")
+        if redirect_uri.startswith("https://") or redirect_uri.startswith("http://localhost"):
+            sep = "&" if "?" in redirect_uri else "?"
+            location = redirect_uri + sep + urllib.parse.urlencode(
+                {"error": error, "error_description": description, "state": params.get("state", "")}
+            )
+            self._send(302, b"", headers={"Location": location})
+        else:
+            self._send_json(400, {"error": error, "error_description": description})
+
+    def _authorize_form(self, error: str = "") -> None:
+        params = self._authorize_params(urllib.parse.urlparse(self.path).query)
+        if params.get("response_type") != "code" or not params.get("redirect_uri") or not params.get("client_id"):
+            self._authorize_error(params, "invalid_request", "response_type=code, client_id and redirect_uri are required")
+            return
+        if params.get("code_challenge_method", "S256") != "S256" or not params.get("code_challenge"):
+            self._authorize_error(params, "invalid_request", "PKCE with S256 is required")
+            return
+        resource = params.get("resource", RESOURCE_URL)
+        if resource != RESOURCE_URL:
+            self._authorize_error(params, "invalid_target", "Unknown resource")
+            return
+        hidden = "".join(
+            f'<input type="hidden" name="{html.escape(k)}" value="{html.escape(v)}">'
+            for k, v in params.items()
+        )
+        error_html = f'<p style="color:#b00">{html.escape(error)}</p>' if error else ""
+        page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EUDIPLO MCP authorization</title></head>
+<body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem">
+<h1>EUDIPLO Management MCP</h1>
+<p>Client <code>{html.escape(params.get('client_id',''))}</code> requests access
+(scope <code>{OAUTH_SCOPE}</code>) to all EUDIPLO management tools, including
+write and destructive operations. Approve only if you started this yourself.</p>
+{error_html}
+<form method="post" action="/oauth/authorize">{hidden}
+<label>Operator token<br><input type="password" name="operator_token" required
+style="width:100%;padding:.5rem"></label>
+<p><button type="submit" style="padding:.5rem 1.5rem">Authorize</button></p>
+</form></body></html>"""
+        self._send(200, page.encode(), "text/html; charset=utf-8")
+
+    def _authorize_submit(self) -> None:
+        form = {k: v[0] for k, v in urllib.parse.parse_qs(self._read_body().decode()).items()}
+        token = form.pop("operator_token", "")
+        if not MCP_BEARER_TOKEN or not hmac.compare_digest(token, MCP_BEARER_TOKEN):
+            self.path = "/oauth/authorize?" + urllib.parse.urlencode(form)
+            self._authorize_form("Invalid operator token.")
+            return
+        if form.get("response_type") != "code" or not form.get("redirect_uri") or not form.get("code_challenge"):
+            self._authorize_error(form, "invalid_request", "Missing authorization parameters")
+            return
+        code = secrets.token_urlsafe(32)
+        with OAUTH_LOCK:
+            OAUTH_CODES[hashlib.sha256(code.encode()).hexdigest()] = {
+                "client_id": form.get("client_id", ""),
+                "redirect_uri": form["redirect_uri"],
+                "code_challenge": form["code_challenge"],
+                "scope": OAUTH_SCOPE,
+                "resource": form.get("resource", RESOURCE_URL),
+                "expires": time.time() + CODE_TTL,
+            }
+        sep = "&" if "?" in form["redirect_uri"] else "?"
+        location = form["redirect_uri"] + sep + urllib.parse.urlencode(
+            {"code": code, "state": form.get("state", "")}
+        )
+        self._send(302, b"", headers={"Location": location})
+
+    def _register(self) -> None:
+        try:
+            payload = json.loads(self._read_body() or b"{}")
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "invalid_client_metadata"})
+            return
+        redirect_uris = payload.get("redirect_uris") or []
+        if not redirect_uris or not all(
+            isinstance(u, str) and (u.startswith("https://") or u.startswith("http://localhost"))
+            for u in redirect_uris
+        ):
+            self._send_json(400, {"error": "invalid_redirect_uri"})
+            return
+        client_id = "mcp-" + uuid.uuid4().hex
+        client = {
+            "client_id": client_id,
+            "client_name": str(payload.get("client_name", "MCP client"))[:200],
+            "redirect_uris": redirect_uris,
+            "grant_types": ["authorization_code", "refresh_token"],
+            "response_types": ["code"],
+            "token_endpoint_auth_method": "none",
+            "scope": OAUTH_SCOPE,
+        }
+        with OAUTH_LOCK:
+            OAUTH_CLIENTS[client_id] = client
+        self._send_json(201, client)
+
+    def _token(self) -> None:
+        form = {k: v[0] for k, v in urllib.parse.parse_qs(self._read_body().decode()).items()}
+        grant = form.get("grant_type", "")
+        if form.get("resource") and form["resource"] != RESOURCE_URL:
+            self._send_json(400, {"error": "invalid_target"})
+            return
+        if grant == "refresh_token":
+            claims = verify_jwt(form.get("refresh_token", ""), "refresh")
+            if claims is None:
+                self._send_json(400, {"error": "invalid_grant"})
+                return
+            client_id = claims.get("client_id", "")
+        elif grant == "authorization_code":
+            code_hash = hashlib.sha256(form.get("code", "").encode()).hexdigest()
+            with OAUTH_LOCK:
+                record = OAUTH_CODES.pop(code_hash, None)
+            verifier = form.get("code_verifier", "")
+            challenge = _b64url(hashlib.sha256(verifier.encode()).digest()) if verifier else ""
+            if (
+                record is None
+                or record["expires"] < time.time()
+                or form.get("redirect_uri") != record["redirect_uri"]
+                or (form.get("client_id") and form["client_id"] != record["client_id"])
+                or not hmac.compare_digest(challenge, record["code_challenge"])
+            ):
+                self._send_json(400, {"error": "invalid_grant"})
+                return
+            client_id = record["client_id"]
+        else:
+            self._send_json(400, {"error": "unsupported_grant_type"})
+            return
+        self._send_json(200, {
+            "access_token": issue_jwt("access", client_id, ACCESS_TOKEN_TTL),
+            "token_type": "Bearer",
+            "expires_in": ACCESS_TOKEN_TTL,
+            "refresh_token": issue_jwt("refresh", client_id, REFRESH_TOKEN_TTL),
+            "scope": OAUTH_SCOPE,
+        }, headers={"Cache-Control": "no-store"})
 
     def do_POST(self) -> None:
-        if self.path.split("?")[0] != "/mcp":
-            self._send(404, b'{"error":"not found"}')
+        path = self.path.split("?")[0]
+        if path == "/oauth/register":
+            self._register()
+            return
+        if path == "/oauth/token":
+            self._token()
+            return
+        if path == "/oauth/authorize":
+            self._authorize_submit()
+            return
+        if path != "/mcp":
+            self._send_json(404, {"error": "not found"})
             return
         if not self._authorized():
-            self._send(401, b'{"error":"unauthorized"}')
+            self._unauthorized()
             return
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > MAX_BODY:
-            self._send(400, b'{"error":"invalid body size"}')
+            self._send_json(400, {"error": "invalid body size"})
             return
         try:
             payload = json.loads(self.rfile.read(length))
         except json.JSONDecodeError:
-            self._send(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}')
+            self._send_json(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
             return
         if isinstance(payload, list):
             responses = [r for r in (handle_rpc(item) for item in payload) if r is not None]
             if not responses:
                 self._send(202, b"")
                 return
-            self._send(200, json.dumps(responses).encode())
+            self._send_json(200, responses)
             return
         response = handle_rpc(payload)
         if response is None:
             self._send(202, b"")
             return
-        self._send(200, json.dumps(response).encode())
+        self._send_json(200, response)
 
 
 def main() -> None:

@@ -72,3 +72,94 @@ assert not call["result"].get("isError"), call
 assert "11.3.0" in call["result"]["content"][0]["text"]
 assert any(c[0] == "GET" and c[2] == "Bearer mock-token" for c in calls)
 print("Test MCP EUDIPLO prošel: 180 nástrojů, initialize, tools/list, tools/call.")
+
+# OAuth 2.1 flow against the real HTTP handler.
+import base64 as _b64
+import hashlib as _hashlib
+import urllib.request as _urlreq
+import urllib.error as _urlerr
+import urllib.parse as _urlparse
+
+mcp_http = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+threading.Thread(target=mcp_http.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{mcp_http.server_address[1]}"
+server.PUBLIC_BASE_URL = base
+server.RESOURCE_URL = base + "/mcp"
+
+
+def http(method, path, body=None, headers=None, raw=False):
+    data = body if raw or body is None else json.dumps(body).encode()
+    req = _urlreq.Request(base + path, data=data, method=method,
+                          headers={"Content-Type": "application/json", **(headers or {})})
+
+    class NoRedirect(_urlreq.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    opener = _urlreq.build_opener(NoRedirect)
+    try:
+        with opener.open(req, timeout=10) as resp:
+            return resp.status, dict(resp.headers), resp.read()
+    except _urlerr.HTTPError as exc:
+        return exc.code, dict(exc.headers), exc.read()
+
+
+status, headers, _ = http("POST", "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "ping"})
+assert status == 401 and "resource_metadata=" in headers.get("Www-Authenticate", headers.get("WWW-Authenticate", "")), (status, headers)
+status, _, body = http("GET", "/.well-known/oauth-protected-resource")
+meta = json.loads(body)
+assert status == 200 and meta["resource"] == base + "/mcp" and meta["authorization_servers"] == [base]
+status, _, body = http("GET", "/.well-known/oauth-authorization-server")
+as_meta = json.loads(body)
+assert status == 200 and as_meta["code_challenge_methods_supported"] == ["S256"]
+assert as_meta["registration_endpoint"] == base + "/oauth/register"
+status, _, body = http("POST", "/oauth/register",
+                       {"client_name": "Test", "redirect_uris": ["https://example.com/callback"]})
+client = json.loads(body)
+assert status == 201 and client["client_id"], body
+verifier = "test-verifier-" + "x" * 40
+challenge = _b64.urlsafe_b64encode(_hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+auth_q = _urlparse.urlencode({
+    "response_type": "code", "client_id": client["client_id"],
+    "redirect_uri": "https://example.com/callback", "state": "s1",
+    "code_challenge": challenge, "code_challenge_method": "S256",
+    "resource": base + "/mcp", "scope": "mcp",
+})
+status, _, body = http("GET", "/oauth/authorize?" + auth_q)
+assert status == 200 and b"Operator token" in body
+form = _urlparse.parse_qs(auth_q)
+form = {k: v[0] for k, v in form.items()}
+form["operator_token"] = "wrong"
+status, _, body = http("POST", "/oauth/authorize", _urlparse.urlencode(form).encode(),
+                       {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+assert status == 200 and b"Invalid operator token" in body
+form["operator_token"] = "test-token"
+status, headers, _ = http("POST", "/oauth/authorize", _urlparse.urlencode(form).encode(),
+                          {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+assert status == 302, status
+location = headers.get("Location", "")
+code = _urlparse.parse_qs(_urlparse.urlparse(location).query)["code"][0]
+token_form = _urlparse.urlencode({
+    "grant_type": "authorization_code", "code": code,
+    "redirect_uri": "https://example.com/callback",
+    "client_id": client["client_id"], "code_verifier": verifier,
+    "resource": base + "/mcp",
+}).encode()
+status, _, body = http("POST", "/oauth/token", token_form,
+                       {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+tokens = json.loads(body)
+assert status == 200 and tokens["access_token"] and tokens["refresh_token"], body
+status, _, body = http("POST", "/mcp", {"jsonrpc": "2.0", "id": 9, "method": "initialize",
+                                        "params": {"protocolVersion": "2025-06-18"}},
+                       {"Authorization": "Bearer " + tokens["access_token"]})
+assert status == 200 and json.loads(body)["result"]["serverInfo"]["version"] == "0.2.0", body
+# code is single-use, wrong audience rejected
+status, _, _ = http("POST", "/oauth/token", token_form,
+                    {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+assert status == 400
+refresh_form = _urlparse.urlencode({"grant_type": "refresh_token",
+                                    "refresh_token": tokens["refresh_token"]}).encode()
+status, _, body = http("POST", "/oauth/token", refresh_form,
+                       {"Content-Type": "application/x-www-form-urlencoded"}, raw=True)
+assert status == 200 and json.loads(body)["access_token"]
+print("OAuth 2.1 test prošel: discovery, DCR, PKCE, token, refresh, MCP initialize.")

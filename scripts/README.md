@@ -28,6 +28,9 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-ejbca-registrar-p12.sh` | V Actions přes `kubectl exec` v Ready podu EJBCA vydá klientský P12 a zapíše Secrets registrátoru; registrátor nenasazuje. |
 | `ci-ejbca-registrar-p12.py` | Připraví hesla a zapíše Secrets `rp-registrar-ejbca` a `rp-registrar-env`; tajné hodnoty nevypisuje. |
 | `ci-ejbca-registrar-p12-pod.sh` | Uvnitř podu EJBCA zapne REST, založí CA a profily WRPAC a případně vydá P12; výstup CLI neloguje. |
+| `ci-ejbca-cleanup.sh` | V Actions přes EJBCA REST z podu registrátoru revokuje testovací certifikáty `CN=Diagnostika WRPAC` podle sériového čísla a ověří stav; end entity `rp-registrar` nemění a tajné hodnoty nevypisuje. |
+| `ci-ejbca-diagnose.sh` | V Actions jen čte diagnostiku spojení registrátor a EJBCA; certifikáty nevydává a profily nemění. |
+| `test-ejbca-cleanup.sh` | Lokálně ověří workflow úklidu a to, že diagnostika už nevydává testovací certifikát, bez clusteru. |
 | `test-stage06.sh` | Lokálně ověří šablony EUDIPLO a převod PKCS#12 etapy 06 bez clusteru a bez výpisu tajných hodnot. |
 | `eudiplo-p12-to-import.py` | Převede PKCS#12 na `keyPem` a `crt` pro import do EUDIPLO; tajné hodnoty nevypisuje. |
 | `ci-stage06.sh` | V Actions připraví konfiguraci tenantu `sandbox` pro ověření mdoc PID; cluster mění jen s kubeconfigem. |

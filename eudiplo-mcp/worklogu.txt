@@ -3,3 +3,4 @@ Přidán Helm chart eudiplo-mcp pro host eudiplo-mcp.sandbox.walletmap.eu, beare
 Mock test scripts/test-eudiplo-mcp.py prošel včetně initialize, tools/list a tools/call. Cíl se z této revize ještě neměnil.
 Ověření MCP ve workflow opakuje pokusy, dokud cert-manager nevydá TLS certifikát nového hostu.
 Přidána podpora OAuth 2.1 pro připojení MCP do cloudového ChatGPT: protected resource metadata, discovery, dynamic client registration, authorization code s PKCE a JWT access tokeny; statický bearer token zůstává. Verze zvýšena na 0.2.0. Cíl se z této revize ještě neměnil.
+Opraven authorize endpoint OAuth: GET i POST ověřují client_id v registru dynamické registrace a přesnou shodu redirect_uri, při nesouladu chyba bez přesměrování podle RFC 6749; formulář ukazuje jméno klienta a host redirect adresy. Verze zvýšena na 0.2.1. Cíl se z této revize ještě neměnil.

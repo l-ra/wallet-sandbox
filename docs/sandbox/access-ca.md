@@ -196,7 +196,7 @@ zkontroluje DN, SAN, EKU a CDP a hned ho revokuje.
 ## Napojení hub shimu
 
 Hub shim v UI registrátoru (`images/rp-registrar-ui/server.py`, verze
-0.3.8) podepisuje CSR z EUDIPLO přes tohle API místo EJBCA REST. CSR
+0.3.9) podepisuje CSR z EUDIPLO přes tohle API místo EJBCA REST. CSR
 nese jen `CN=<keyId>`, shim posílá parametry entity podle registrace
 (`CN=EUDIPLO sandbox`, `O=Wallet Sandbox`, `C=CZ`,
 `organizationIdentifier=EORCZ-CZ-SANDBOX-001`) a SAN DNS i URI hostu

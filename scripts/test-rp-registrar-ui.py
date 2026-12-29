@@ -280,6 +280,23 @@ def main():
         seen.append(text)
         assert json.loads(text)["authenticated"] is True
 
+        # Regrese 2026-12-29: existující intended use verifieru a cizí
+        # položky, jejichž JSON obsahuje hledané identifikátory jen jako
+        # podřetězec, nesmí průvodce znovu použít pro jinou šablonu.
+        entity_list("intended_use").append({
+            "intended_use_id": 9001,
+            "intendedUseIdentifier": "rp-verifier-1",
+            "purpose": [{"content": "1 pid-issuer-1 eudiplo-1", "lang": "cs"}],
+        })
+        entity_list("intended_use").append({
+            "intended_use_id": 9002,
+            "intendedUseIdentifier": "xpid-issuer-1",
+            "purpose": [{"content": "pid-issuer-1", "lang": "cs"}],
+        })
+        entity_list("wallet_rp").append({
+            "wallet_rp_id": 9003, "tradeName": "PID Issuer sandbox kopie",
+        })
+        wizard_results = {}
         for template in ("eudiplo", "eudiplo", "pid-issuer"):
             status, _, text = call(
                 base, "POST", "/api/wizard/run",
@@ -289,10 +306,22 @@ def main():
             result = json.loads(text)
             assert status == 200, text
             assert result["wrp_id"] and result["intended_use_id"]
+            assert result["intended_use_identifier"] == {
+                "eudiplo": "eudiplo-1", "pid-issuer": "pid-issuer-1",
+            }[template], result
+            assert result["intended_use_id"] not in (9001, 9002), result
+            assert result["wrp_id"] != 9003, result
+            wizard_results.setdefault(template, []).append(result)
             if template == "eudiplo" and seen.count(text) == 1:
                 first_wrp = result["wrp_id"]
-        # Druhý běh eudiplo šablony nesmí vytvořit duplicitní WRP.
-        assert len(entity_list("wallet_rp")) == 2, entity_list("wallet_rp")
+        # Druhý běh eudiplo šablony nesmí vytvořit duplicitní WRP ani
+        # intended use a šablony nesmí sdílet intended use.
+        assert len([w for w in entity_list("wallet_rp")
+                    if w.get("tradeName") == "EUDIPLO sandbox"]) == 1
+        assert wizard_results["eudiplo"][0]["intended_use_id"] == \
+            wizard_results["eudiplo"][1]["intended_use_id"]
+        assert wizard_results["pid-issuer"][0]["intended_use_id"] != \
+            wizard_results["eudiplo"][0]["intended_use_id"]
 
         status, _, text = call(
             base, "POST", "/api/certificates",
@@ -376,6 +405,10 @@ def main():
         pid_result = json.loads(text)
         assert status == 200, text
         assert pid_result["secret_name"] == "pid-issuer-registration"
+        assert pid_result["intended_use_identifier"] == "pid-issuer-1"
+        assert pid_result["intended_use_id"] == \
+            wizard_results["pid-issuer"][0]["intended_use_id"]
+        assert pid_result["intended_use_id"] != result["intended_use_id"]
         pid_wrps = [w for w in entity_list("wallet_rp")
                     if w.get("tradeName") == "PID Issuer sandbox"]
         assert pid_wrps and pid_wrps[0]["supportURI"] == [

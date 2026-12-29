@@ -143,10 +143,10 @@ $("wizard-form").addEventListener("submit", async (event) => {
 
 const templateDefaults = {
   "eudiplo": ["EUDIPLO sandbox", "Ověření jména a příjmení z PID v sandboxu",
-    "registration.jwt", "https://rozcestnik.sandbox.walletmap.eu/", "1",
+    "registration.jwt", "https://rozcestnik.sandbox.walletmap.eu/", "eudiplo-1",
     "eudiplo-rp-registration"],
   "pid-issuer": ["PID Issuer sandbox", "Vydávání PID v sandboxu",
-    "registration.jwt", "https://pid.sandbox.walletmap.eu/", "1",
+    "registration.jwt", "https://pid.sandbox.walletmap.eu/", "pid-issuer-1",
     "pid-issuer-registration"],
   "rp-verifier": ["RP Verifier sandbox",
     "Přihlášení operátora do registrátoru RP", "registration.jwt",

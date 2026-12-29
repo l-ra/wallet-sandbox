@@ -65,8 +65,8 @@
   <form id="wizard-form">
     <label>Šablona
       <select name="template">
-        <option value="eudiplo">EUDIPLO jako RP (PID mdoc: jméno a příjmení, intended use 1)</option>
-        <option value="pid-issuer">PID Issuer jako poskytovatel PID</option>
+        <option value="eudiplo">EUDIPLO jako RP (PID mdoc: jméno a příjmení, intended use eudiplo-1)</option>
+        <option value="pid-issuer">PID Issuer jako poskytovatel PID (intended use pid-issuer-1)</option>
         <option value="rp-verifier">RP Verifier registrátoru (PID mdoc: 5 atributů přihlášení, intended use rp-verifier-1)</option>
       </select>
     </label>
@@ -88,7 +88,7 @@
     </label>
     <label>Support URI <input name="supportURI" value="https://rozcestnik.sandbox.walletmap.eu/"></label>
     <label>Registry URI <input name="registryURI" value="https://rp-registry.sandbox.walletmap.eu/"></label>
-    <label>Intended use identifier <input name="intendedUseIdentifier" value="1"></label>
+    <label>Intended use identifier <input name="intendedUseIdentifier" value="eudiplo-1"></label>
     <label>Účel <input name="purpose" value="Ověření jména a příjmení z PID v sandboxu"></label>
     <button type="submit">Spustit registraci</button>
   </form>

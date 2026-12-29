@@ -267,18 +267,68 @@ def item_id(item):
     return None
 
 
-def find_existing(items, marker):
-    """Najde položku, jejíž JSON obsahuje marker; vrací její ID."""
+def _contains_exact(value, marker):
+    """True, když marker je přesnou hodnotou někde v JSON struktuře.
+
+    Podřetězec nestačí: marker "1" by se našel v JSONu cizí registrace
+    a průvodce by znovu použil její intended use (chyba z 2026-12-29,
+    kdy se certifikát PID Issueru vydal pro registraci verifieru).
+    """
+    if isinstance(value, str):
+        return value == marker
+    if isinstance(value, list):
+        return any(_contains_exact(item, marker) for item in value)
+    if isinstance(value, dict):
+        return any(_contains_exact(item, marker) for item in value.values())
+    return False
+
+
+def _contains_key_exact(value, key, marker):
+    """True, když hodnota pod klíčem key přesně odpovídá markeru."""
+    if isinstance(value, dict):
+        if key in value and _contains_exact(value[key], marker):
+            return True
+        return any(_contains_key_exact(item, key, marker)
+                   for item in value.values())
+    if isinstance(value, list):
+        return any(_contains_key_exact(item, key, marker) for item in value)
+    return False
+
+
+def find_existing(items, marker, match_key=None):
+    """Najde položku s přesnou shodou markeru; vrací její ID.
+
+    S match_key se marker porovnává jen s hodnotou daného klíče
+    (např. intendedUseIdentifier), jinak s libovolnou přesnou
+    řetězcovou hodnotou položky. Nikdy podřetězcově.
+    """
+    if not marker:
+        return None
+    if match_key and any(_has_key(item, match_key) for item in items):
+        matcher = lambda item: _contains_key_exact(item, match_key, marker)
+    else:
+        matcher = lambda item: _contains_exact(item, marker)
     for item in items:
-        if marker and marker in json.dumps(item, ensure_ascii=False):
+        if matcher(item):
             found = item_id(item)
             if found is not None:
                 return found
     return None
 
 
-def ensure_entity(hash_pid, entity, marker, payload, steps, label):
-    existing = find_existing(list_items(hash_pid, entity), marker)
+def _has_key(value, key):
+    if isinstance(value, dict):
+        return key in value or any(_has_key(item, key)
+                                    for item in value.values())
+    if isinstance(value, list):
+        return any(_has_key(item, key) for item in value)
+    return False
+
+
+def ensure_entity(hash_pid, entity, marker, payload, steps, label,
+                  match_key=None):
+    existing = find_existing(list_items(hash_pid, entity), marker,
+                             match_key=match_key)
     if existing is not None:
         steps.append({"step": label, "id": existing, "reused": True})
         return existing
@@ -349,9 +399,13 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "rp-verifier": "https://rp-verifier.sandbox.walletmap.eu/",
         }[template],
         "registryURI": "https://rp-registry.sandbox.walletmap.eu/",
-        "intendedUseIdentifier": (
-            "rp-verifier-1" if template == "rp-verifier" else "1"
-        ),
+        # Identifikátory intended use jsou globálně unikátní napříč WRP;
+        # každá šablona má vlastní, nikdy holé "1".
+        "intendedUseIdentifier": {
+            "eudiplo": "eudiplo-1",
+            "pid-issuer": "pid-issuer-1",
+            "rp-verifier": "rp-verifier-1",
+        }[template],
         "purpose": {
             "eudiplo": "Ověření jména a příjmení z PID v sandboxu",
             "pid-issuer": "Vydávání PID v sandboxu",
@@ -476,7 +530,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "privacyPolicy_id": [privacy_policy_id],
             "credential_ids": credential_ids,
         }]},
-        steps, "Zamýšlené použití (intended use)")
+        steps, "Zamýšlené použití (intended use)",
+        match_key="intendedUseIdentifier")
     supervisory_id = ensure_entity(
         hash_pid, "supervisory_authority", "Sandbox supervisory authority",
         {"supervisoryAuthority": [{
@@ -657,7 +712,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.8"
+    server_version = "rp-registrar-ui/0.3.9"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

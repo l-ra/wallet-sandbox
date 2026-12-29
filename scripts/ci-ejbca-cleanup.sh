@@ -119,8 +119,8 @@ with tempfile.TemporaryDirectory() as td:
              "-subject", "-issuer"],
             capture_output=True, text=True)
         if out.returncode != 0:
-            print("openssl x509 selhalo: format={} délka={} znaky={} chyba={}".format(
-                item.get("response_format"), len(str(raw)),
+            print("openssl x509 selhalo: format={} délka={} prefix={} znaky={} chyba={}".format(
+                item.get("response_format"), len(str(raw)), str(raw)[:16],
                 "".join(sorted(set(str(raw)) - set(
                     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"))),
                 out.stderr.strip()[:200]))
@@ -138,6 +138,10 @@ with tempfile.TemporaryDirectory() as td:
     searches = [
         ("subject-equal", [{"property": "SUBJECT_DN", "value": TARGET_DN,
                             "operation": "EQUAL"}]),
+        ("subject-equal-reversed",
+         [{"property": "SUBJECT_DN",
+           "value": "C=CZ,O=Wallet Sandbox,CN=Diagnostika WRPAC",
+           "operation": "EQUAL"}]),
         ("subject-like", [{"property": "SUBJECT_DN", "value": TARGET_CN,
                            "operation": "LIKE"}]),
         ("subject-like-wildcard", [{"property": "SUBJECT_DN",

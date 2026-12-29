@@ -10,3 +10,4 @@ Hub shim UI registrátoru je napojený na access-ca místo EJBCA REST; nasazení
 Hub shim nasazený na access-ca vydal a revokoval testovací certifikát z CSR jen s CN; v evidenci access-ca není žádný platný certifikát.
 Access CA je entitou v LoTE WRPACProviders sekvence 8 vedle bootstrap a EJBCA CA; veřejné ověření LoTE prošlo.
 EJBCA odstraněna z chartu, workflow, etapy 05, zálohy a bootstrapu databází; deployment z clusteru odstraní ruční workflow ejbca-remove, EJBCA CA zůstává entitou v LoTE do přeregistrace verifieru a PID Issueru.
+Workflow ejbca-remove odinstalovalo Helm release ejbca a ověřilo, že Deployment ani Service ejbca v clusteru nejsou; ConfigMap ejbca-ca-certs, zbylé Secrets, PVC a MariaDB databáze zůstávají do přeregistrace.

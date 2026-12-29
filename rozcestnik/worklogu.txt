@@ -10,3 +10,4 @@ Do záložky Wallet lifecycle doplněno upřesnění identity instance a vazby W
 Do rozcestníku přidána karta EUDIPLO MCP, verze rozcestníku 0.4.5. Cíl se z této revize ještě neměnil.
 Shrnutí stavu aktualizováno k 29. 12. 2026 a karta MCP v rozcestníku doplněna o OAuth 2.1, verze rozcestníku 0.4.6. Cíl se z této revize ještě neměnil.
 Rozcestník 0.4.7 má kartu access-ca, architektura popisuje access-ca místo EJBCA a snapshot PKI z veřejných zdrojů má 26 certifikátů včetně Wallet Sandbox Access CA pod bootstrap WRPAC CA; cíl se z této revize ještě neměnil.
+Rozcestník 0.4.7 nasazený přes helm-install a ověřený na veřejné adrese včetně karty access-ca a živého pki.json s 26 certifikáty.

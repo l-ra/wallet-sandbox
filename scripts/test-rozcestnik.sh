@@ -29,6 +29,7 @@ hosts=(
   rp-verifier.sandbox.walletmap.eu
   status.sandbox.walletmap.eu
   trust.sandbox.walletmap.eu
+  access-ca.sandbox.walletmap.eu
   rozcestnik.sandbox.walletmap.eu
 )
 
@@ -46,7 +47,7 @@ components=(
   'Status List'
   'Trust / LoTE'
   'Trust Validator'
-  'EJBCA'
+  'Access CA'
   'Sandbox TSA'
   'RC signer'
   'eaa-provider'
@@ -66,7 +67,7 @@ grep -q 'data-tab="strom"' "$html" || fail 'Chybí záložka Strom PKI.'
 grep -q 'pki-tree' images/rozcestnik/html/app.js || fail 'Strom PKI se nevykresluje.'
 python3 -c "import json; d=json.load(open('images/rozcestnik/html/pki.json')); assert all('parentCn' in c for c in d['certificates'])" || fail 'Snímek PKI nemá rodiče certifikátů.'
 [[ -f images/rozcestnik/html/pki.json ]] || fail 'Chybí snímek PKI pki.json.'
-python3 -c "import json; d=json.load(open('images/rozcestnik/html/pki.json')); assert len(d['certificates'])>=20; assert len(d['lists'])==5; assert all(c['description'] for c in d['certificates'])" || fail 'Snímek PKI nemá očekávaný obsah.'
+python3 -c "import json; d=json.load(open('images/rozcestnik/html/pki.json')); assert len(d['certificates'])>=20; assert len(d['lists'])==5; assert all(c['description'] for c in d['certificates']); assert any(c['cn']=='Wallet Sandbox Access CA' and c['parentCn']=='Wallet Sandbox WRPAC CA' for c in d['certificates'])" || fail 'Snímek PKI nemá očekávaný obsah.'
 grep -q 'location /trust-lists/' images/rozcestnik/nginx.conf || fail 'NGINX rozcestníku neproxuje LoTE seznamy.'
 grep -q 'trust-lists/' images/rozcestnik/html/app.js || fail 'Záložka LoTE nenačítá živé seznamy.'
 grep -q 'Etapa 09' "$html" || fail 'Architektura neuvádí přeskočenou etapu 09.'
@@ -78,7 +79,7 @@ done
 grep -q 'FROM nginxinc/nginx-unprivileged:1.30.6-alpine' images/rozcestnik/Dockerfile || fail 'Dockerfile rozcestníku nemá připnutý NGINX unprivileged.'
 grep -q 'location = /health' images/rozcestnik/nginx.conf || fail 'NGINX rozcestníku nemá /health.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/rozcestnik' rozcestnik/values.yaml || fail 'Chart rozcestnik neukazuje na sandboxový image.'
-grep -q 'tag: "0.4.6"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
+grep -q 'tag: "0.4.7"' rozcestnik/values.yaml || fail 'Chart rozcestnik změnil připnutou verzi.'
 grep -q 'host: rozcestnik.sandbox.walletmap.eu' rozcestnik/values.yaml || fail 'Chart rozcestnik nemá veřejný host.'
 grep -q "inputs.chart != 'rozcestnik'" .github/workflows/helm-install.yaml || fail 'helm-install.yaml při instalaci rozcestníku stále zakládá databáze.'
 grep -q 'ci-rozcestnik-verify.sh' .github/workflows/helm-install.yaml || fail 'helm-install.yaml po instalaci rozcestníku neověřuje veřejné HTTPS.'
@@ -91,7 +92,7 @@ bash scripts/helm-lint.sh rozcestnik rozcestnik edw-sbx
 rendered=$(helm template rozcestnik rozcestnik --namespace edw-sbx)
 grep -q 'kind: Ingress' <<<"$rendered" || fail 'Render rozcestníku nemá Ingress.'
 grep -q 'rozcestnik.sandbox.walletmap.eu' <<<"$rendered" || fail 'Render rozcestníku nemá veřejný host.'
-grep -q 'ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.4.6' <<<"$rendered" || fail 'Render rozcestníku nemá připnutý image.'
+grep -q 'ghcr.io/l-ra/wallet-sandbox/rozcestnik:0.4.7' <<<"$rendered" || fail 'Render rozcestníku nemá připnutý image.'
 restore_render=$(helm template rozcestnik rozcestnik --namespace edw-sbx-restore --set ingress.enabled=false)
 if grep -q 'kind: Ingress' <<<"$restore_render"; then
   fail 'Restore render rozcestníku nesmí obsahovat Ingress.'

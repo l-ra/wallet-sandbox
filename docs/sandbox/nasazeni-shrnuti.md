@@ -7,10 +7,10 @@ Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze 
 ## Co se od 25. 12. 2026 změnilo
 
 - Vzniklo UI registrátoru RP (varianta B s backendem a zápisem do Kubernetes Secretů) s průvodcem registrací, šablonami EUDIPLO, PID Issuer a RP Verifier a hub-kompatibilním shimem pro přímou registraci EUDIPLO. Přihlášení operátorským mdoc PID funguje.
-- EJBCA CA pro přístupové certifikáty jsou druhou entitou v LoTE `WRPACProviders` (sekvence 7), takže peněženka registrované přístupové certifikáty přijímá. Pozor na cache LoTE v peněžence, po změně důvěry může být potřeba ji vyčistit.
+- Přístupové certifikáty vydává lehká access-ca pod bootstrap WRPAC CA (issue #162): registrátor i hub shim jsou na ni přepnutí a ověření testovacím certifikátem s revokací. LoTE `WRPACProviders` (sekvence 8) má tři entity: bootstrap WRPAC CA, access-ca a EJBCA CA, dokud Lu nepřeregistruje verifier a PID Issuer. Pozor na cache LoTE v peněžence, po změně důvěry může být potřeba ji vyčistit.
 - Verifier registrátoru je registrovaný standardní cestou: přístupový certifikát vydala EJBCA, WRPRC podepsal registrátor, etapa 05 verifier přepnula a přihlášení do registrátoru po vyčištění cache peněženky prošlo (27. 12. 2026).
 - PID Issuer je registrovaný stejně (intended use `pid-issuer-1`), etapa 04 ho přepnula na registrovaný certifikát a WRPRC a opakované vydání PID prošlo i s verifikací registračního certifikátu v peněžence (28. 12. 2026). mDL a learning credential WRPRC nepokrývá, u nich peněženka hlásí, že ověření vydavatele neproběhlo.
-- Rozcestník má záložky Rozcestník, Architektura, Certifikáty, LoTE, Strom PKI a Wallet lifecycle. Snapshot PKI má 25 certifikátů včetně registrovaných přístupových certifikátů a management PKI EJBCA.
+- Rozcestník má záložky Rozcestník, Architektura, Certifikáty, LoTE, Strom PKI a Wallet lifecycle a kartu access-ca. Snapshot PKI má 26 certifikátů včetně access-ca, registrovaných přístupových certifikátů a management PKI EJBCA.
 - Swagger Wallet Provideru je opravený, `/swagger/openapi.json` vrací 200. Chart má `imagePullPolicy: Always`, aby se sandboxové opravy image se stejným tagem po restartu skutečně stáhly.
 - Vznikl MCP server k EUDIPLO: všech 180 management operací jako nástroje s anglickými popisy, včetně zápisových a mazacích, s OAuth 2.1 pro připojení do cloudového ChatGPT a statickým bearer tokenem jako zálohou.
 
@@ -25,11 +25,12 @@ Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze 
 | PID Issuer | `v0.11.3`, registrovaný přístupový certifikát z EJBCA a WRPRC registrátoru | `https://pid.sandbox.walletmap.eu` | Metadata issueru 200, vydání PID ověřené v peněžence | Pokrytí mDL a learning credentialu registrací |
 | Wallet Provider | `v0.2.2`, sandboxový rebuild, `imagePullPolicy: Always` | `https://wallet-provider.sandbox.walletmap.eu` | `/swagger/openapi.json` 200 | — |
 | Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Kořen 404, čtecí cesty odpovídají | Čistší podepisování stavu WRPRC vlastním klíčem |
-| LoTE / trust | Podepsané seznamy na PVC, `WRPACProviders` sekvence 7 se dvěma entitami | `https://trust.sandbox.walletmap.eu` | Seznamy 200 | Načtení důvěry v EUDIPLO při prezentaci |
+| LoTE / trust | Podepsané seznamy na PVC, `WRPACProviders` sekvence 8 se třemi entitami (bootstrap, access-ca, EJBCA) | `https://trust.sandbox.walletmap.eu` | Seznamy 200 | Načtení důvěry v EUDIPLO při prezentaci |
 | Registrátor RP | `v0.2.2` sandboxově patchovaný, intended use přihlášení `rp-verifier-1` | `https://rp-registry.sandbox.walletmap.eu` | `/wrp` i `/authentication` 200, registrace verifieru a PID Issueru v seznamu | Registrace EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, registrované certifikáty | `https://rp-verifier.sandbox.walletmap.eu` | `/actuator/health` 200, přihlášení PID ověřené | — |
-| UI registrátoru RP | Image `0.3.7`, průvodce, hub shim pod `/hub` | `https://registrator.sandbox.walletmap.eu` | `/health` 200 | Živý test přímé registrace EUDIPLO |
-| Rozcestník | Image `0.4.6`, záložky včetně Wallet lifecycle a karty MCP | `https://rozcestnik.sandbox.walletmap.eu` | `/` 200, snapshot 25 certifikátů | — |
+| UI registrátoru RP | Image `0.3.8`, průvodce, hub shim pod `/hub` vydává přes access-ca | `https://registrator.sandbox.walletmap.eu` | `/health` 200 | Živý test přímé registrace EUDIPLO |
+| Rozcestník | Image `0.4.7`, záložky včetně Wallet lifecycle a karty access-ca | `https://rozcestnik.sandbox.walletmap.eu` | `/` 200, snapshot 26 certifikátů | — |
+| Access CA | Image `0.1.0`, podřízená CA pod bootstrap WRPAC CA, evidence SQLite na PVC | `https://access-ca.sandbox.walletmap.eu` | `/health` ok, veřejné CRL, `/v1` zvenku 404 | Přeregistrace verifieru a PID Issueru Luem |
 
 ## Interní služby
 
@@ -39,18 +40,18 @@ Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workf
 | --- | --- | --- | --- |
 | PKI | OpenSSL bootstrap v Secretu `sandbox-pki` | LoTE publikované, bootstrap CA zůstávají pro wallet a PID issuer | — |
 | Trust Validator | `v0.2.1-alpha`, všechny LoTE kontexty včetně PID a WRPAC/WRPRC | Atestace peněženky prochází při vydání PID | Odmítnutí atestace jiného podepisovatele |
-| EJBCA | CE `9.6.3`, CA `PID Issuer CA - CZ 02` a `EU 02`, profily `WRPAC`/`WRPAC2`, DN override zapnutý | Vydává registrované přístupové certifikáty přes registrátor i hub shim; testovací certifikát `CN=Diagnostika WRPAC` revokovaný workflow `ejbca-cleanup.yaml` | — |
+| EJBCA | CE `9.6.3`, CA `PID Issuer CA - CZ 02` a `EU 02` | Už nevydává; registrátor i hub shim jedou přes access-ca. Deployment se odstraňuje v kroku 6 issue #162, EJBCA CA v LoTE zůstává do přeregistrace | Odstranění deploymentu |
 | TSA | `sandbox-tsa:0.1.0` | RC signer ji volá interně | — |
 | RC signer | commit `c0ab35cd21b59fe93567ed450e4582eb0918ed40` | WRPRC vydávané registrátorem procházejí ověřením v peněžence | — |
 | eaa-provider | interní attribute provider | Etapa 07 Ready | Vydání a prezentace EAA |
 
 ## Registrace a důvěra
 
-Konsolidace PKI podle rozhodnutí z 26. 12. 2026: wallet issuer a PID issuer zůstávají pod bootstrap CA, přístupové certifikáty spravuje EJBCA přes registrátor a registrační certifikáty jsou podepsané JWT tokeny registrátoru mimo EJBCA. Verifier i PID Issuer už touto cestou prošly.
+Konsolidace PKI podle rozhodnutí z 26. 12. 2026 a issue #162 z 29. 12. 2026: wallet issuer a PID issuer zůstávají pod bootstrap CA, přístupové certifikáty vydává access-ca přes registrátor a hub shim a registrační certifikáty jsou podepsané JWT tokeny registrátoru. Verifier i PID Issuer mají zatím přístupové certifikáty z EJBCA; přeregistrace na access-ca vyžaduje operátorský PID na telefonu.
 
 Přihlášení do registrátoru vyžaduje mdoc PID z peněženky, jiná autentizace registrátor nemá. Klíče registrace verifieru jsou v Secretu `eudiplo-rp-registration` (výchozí cíl UI), etapa 05 je odtud přebírá záložní cestou. Klíče PID Issueru jsou v Secretu `pid-issuer-registration`.
 
-Přímá registrace EUDIPLO přes hub shim zatím dokončená není. První pokus skončil na špatném Organization ID, správné je `3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b`, token operátora přitom prošel. Certifikát ze shimu zatím nenese `organizationIdentifier`, vliv na ověření proti WRPRC není ověřený.
+Přímá registrace EUDIPLO přes hub shim zatím dokončená není. První pokus skončil na špatném Organization ID, správné je `3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b`, token operátora přitom prošel. Certifikát ze shimu od přepnutí na access-ca nese `organizationIdentifier=EORCZ-CZ-SANDBOX-001` podle registrace; živá registrace EUDIPLO to ještě nepotvrdila.
 
 ## MCP server k EUDIPLO
 

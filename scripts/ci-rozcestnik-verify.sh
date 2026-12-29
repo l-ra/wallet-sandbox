@@ -44,5 +44,9 @@ grep -q 'data-tab="architektura"' "${workdir}/index.html" || fail 'Živá strán
 grep -q 'idp.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí Keycloak.'
 grep -q 'pid.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí PID Issuer.'
 grep -q 'registrator.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí UI registrátoru.'
+grep -q 'access-ca.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí access-ca.'
+expect_ok "${base}/pki.json"
+curl --silent --show-error --fail --max-time 30 "${base}/pki.json" -o "${workdir}/pki.json"
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert any(c['cn']=='Wallet Sandbox Access CA' for c in d['certificates'])" "${workdir}/pki.json" || fail 'Živý snímek PKI nemá access-ca.'
 
 printf 'Veřejné HTTPS rozcestníku odpovídá.\n'

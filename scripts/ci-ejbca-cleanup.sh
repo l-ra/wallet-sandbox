@@ -86,7 +86,8 @@ with tempfile.TemporaryDirectory() as td:
     def subject_issuer_from_cert(item):
         # Odpověď hledání nese jen sériové číslo a certifikát, subject
         # a issuer se proto čtou z certifikátu přes openssl.
-        raw = field(item, "certificate", "cert", "certificate_data")
+        raw = field(item, "certificate", "cert", "certificate_data",
+                        "base64_cert", "base64Cert", "encoded", "pem")
         if not raw:
             return None, None
         text = str(raw).strip()
@@ -140,6 +141,9 @@ with tempfile.TemporaryDirectory() as td:
         items = data.get("certificates") or []
         print(f"Hledání {label}: nalezeno {len(items)} certifikátů, "
               f"klíče odpovědi {sorted(data.keys())}")
+        if items:
+            print(f"Hledání {label}: klíče položky "
+                  f"{ {k: type(v).__name__ for k, v in items[0].items()} }")
         for item in items:
             subject = field(item, "subject_dn", "subjectDn", "subjectDN", "subject")
             cert_issuer = None

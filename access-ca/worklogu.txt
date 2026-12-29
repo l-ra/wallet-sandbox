@@ -7,3 +7,4 @@ Image access-ca 0.1.0 publikován do GHCR pro linux/amd64 a linux/arm64 a služb
 Registrátor RP je napojený na access-ca místo EJBCA REST, DN včetně organizationIdentifier a SAN bere z CSR registrace; nasazení a živé ověření v této revizi ještě neproběhly.
 Registrátor RP nasazený na access-ca vydal a revokoval testovací certifikát cestou svých patchovaných funkcí; v evidenci access-ca není žádný platný certifikát.
 Hub shim UI registrátoru je napojený na access-ca místo EJBCA REST; nasazení a živé ověření v této revizi ještě neproběhly.
+Hub shim nasazený na access-ca vydal a revokoval testovací certifikát z CSR jen s CN; v evidenci access-ca není žádný platný certifikát.

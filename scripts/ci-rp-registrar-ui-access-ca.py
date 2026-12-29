@@ -29,16 +29,33 @@ sys.path.insert(0, "/app")
 import server
 
 # Pod má read-only root filesystem a žádný tmp volume; CSR jde přes stdout.
+# Jednorázový úklid: ověření z běhu 52610252341 vydalo testovací
+# certifikát a spadlo před revokací. Revokují se jen platné certifikáty
+# EUDIPLO sandbox vydané před 2026-12-29T21:00Z, tedy před jakoukoli
+# reálnou registrací EUDIPLO; pozdější certifikáty se nedotknou.
+listing = server.access_ca_call(
+    "GET", "/v1/certificates?status=valid&limit=100")
+for entry in listing.get("certificates", []):
+    if "CN=EUDIPLO sandbox" in entry["subject"] \
+            and entry["created_at"] < "2026-12-29T21:00:00Z":
+        server.access_ca_revoke(entry["serial_number"])
 csr_pem = subprocess.run(
     ["openssl", "req", "-newkey", "ec", "-pkeyopt",
      "ec_paramgen_curve:P-256", "-nodes", "-keyout", "/dev/null",
      "-subj", "/CN=eudiplo-access"],
     check=True, capture_output=True, text=True).stdout
 der, serial = server.access_ca_enroll(csr_pem)
-text = subprocess.run(
-    ["openssl", "x509", "-inform", "DER", "-noout", "-subject",
-     "-issuer", "-ext", "subjectAltName,extendedKeyUsage,crlDistributionPoints"],
-    input=der, capture_output=True, text=True).stdout
+try:
+    text = subprocess.run(
+        ["openssl", "x509", "-inform", "DER", "-noout", "-subject",
+         "-issuer", "-ext",
+         "subjectAltName,extendedKeyUsage,crlDistributionPoints"],
+        input=der, capture_output=True).stdout.decode()
+finally:
+    # Revokace před asserty, aby po ověření nikdy nezůstal platný
+    # testovací certifikát, ani když kontrola selže.
+    revoked = server.access_ca_revoke(serial)
+assert revoked["status"] == "revoked", revoked
 assert "EORCZ-CZ-SANDBOX-001" in text, text
 assert "EUDIPLO sandbox" in text, text
 assert "Wallet Sandbox Access CA" in text, text
@@ -46,8 +63,6 @@ assert "DNS:eudiplo.sandbox.walletmap.eu" in text, text
 assert "URI:https://eudiplo.sandbox.walletmap.eu/" in text, text
 assert "TLS Web Client Authentication" in text, text
 assert "access-ca.sandbox.walletmap.eu/crl/access-ca.crl" in text, text
-revoked = server.access_ca_revoke(serial)
-assert revoked["status"] == "revoked", revoked
 subject = [line for line in text.splitlines()
            if line.startswith("subject=")][0]
 print(json.dumps({"serial_number": serial, "subject": subject}))

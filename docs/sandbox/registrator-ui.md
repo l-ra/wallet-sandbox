@@ -39,14 +39,18 @@ Tok:
    seznamy jednotlivých entit přes allowlist proxy; `hash_pid` doplňuje
    backend, klient ho poslat nemůže).
 5. Průvodce registrací se šablonami EUDIPLO (RP, PID mdoc jen `given_name`
-   a `family_name`, intended use `1`), PID Issuer (entitlement
-   PID_Provider, poskytovaná atestace PID) a RP Verifier (verifier
+   a `family_name`, intended use `eudiplo-1`), PID Issuer (entitlement
+   PID_Provider, poskytovaná atestace PID, intended use
+   `pid-issuer-1`) a RP Verifier (verifier
    registrátoru, PID mdoc pět atributů přihlášení, intended use
    `rp-verifier-1`, supportURI verifieru; postup
    [registrace-verifieru.md](registrace-verifieru.md)) vytvoří chybějící entity
    (law, legal person, identifier, legal entity, policy, provider,
    credential, intended use, supervisory authority, wallet RP) a existující
    znovu použije, takže pokračování po chybě nevytváří duplicity.
+   Existující entity se hledají přesnou shodou hodnoty (u intended use
+   přesnou shodou `intendedUseIdentifier`), nikdy podřetězcově; jinak
+   by průvodce mohl znovu použít intended use cizí registrace.
    Hodnoty šablony jdou v UI upravit; výchozí identifikátor a kontakty jsou
    sandboxové zástupné hodnoty.
 6. Certifikáty: backend zavolá `/wallet_rp/certificate` (WRPAC jako

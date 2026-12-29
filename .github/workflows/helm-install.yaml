@@ -129,7 +129,7 @@ jobs:
               fi
               args+=(--set-string "database.host=${POSTGRES_HOST}" --set-string "database.port=${POSTGRES_PORT}")
               ;;
-            rp-registrar|ejbca)
+            rp-registrar)
               if [[ -z ${MARIADB_HOST:-} || -z ${MARIADB_PORT:-} ]]; then
                 printf 'Chybí MARIADB_HOST nebo MARIADB_PORT; instalace se přeskočí.\n'
                 exit 0
@@ -142,7 +142,6 @@ jobs:
             pid-issuer) secret=pid-issuer-db ;;
             wallet-provider) secret=wallet-provider-db ;;
             rp-registrar) secret=rp-registrar-db ;;
-            ejbca) secret=ejbca-db ;;
             *) secret= ;;
           esac
           if [[ -n $secret ]] && [[ -z $(kubectl -n "$NAMESPACE" get secret "$secret" --ignore-not-found -o name) ]]; then

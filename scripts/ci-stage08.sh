@@ -112,21 +112,18 @@ fi
 if have_secret rp-verifier-env && have_secret rp-verifier-keys; then
   helm_restore rp-verifier rp-verifier --set ingress.enabled=false
 fi
-if have_secret ejbca-db && have_secret ejbca-env; then
-  helm_restore ejbca ejbca \
-    --set-string "database.host=${MARIADB_HOST}" \
-    --set-string "database.port=${MARIADB_PORT}" \
-    --set-string "database.name=wallet_sandbox_restore_ejbca"
+if have_secret access-ca && have_secret access-ca-auth; then
+  helm_restore access-ca access-ca --set ingress.enabled=false
 fi
 helm_restore eaa-provider eaa-provider
-if have_secret rp-registrar-ejbca && have_secret rp-registrar-db; then
+if have_secret access-ca-auth && have_secret rp-registrar-db; then
   helm_restore rp-registrar rp-registrar --set ingress.enabled=false \
     --set-string "database.host=${MARIADB_HOST}" \
     --set-string "database.port=${MARIADB_PORT}" \
     --set-string "database.name=wallet_sandbox_restore_rp_registrar"
 fi
 
-for deploy in eudiplo-api eudiplo-web trust-validator status-list trust rozcestnik keycloak wallet-provider pid-issuer sandbox-tsa rprc-signer rp-verifier ejbca eaa-provider; do
+for deploy in eudiplo-api eudiplo-web trust-validator status-list trust rozcestnik keycloak wallet-provider pid-issuer sandbox-tsa rprc-signer rp-verifier access-ca eaa-provider; do
   if kubectl -n "$restore" get deployment "$deploy" >/dev/null 2>&1; then
     kubectl -n "$restore" rollout status "deployment/${deploy}" --timeout=10m
   fi

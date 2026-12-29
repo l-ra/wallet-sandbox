@@ -17,7 +17,6 @@ charts=(
   trust-validator
   rprc-signer
   sandbox-tsa
-  ejbca
   eaa-provider
   rozcestnik
   rp-registrar-ui

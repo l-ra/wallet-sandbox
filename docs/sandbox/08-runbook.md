@@ -21,8 +21,8 @@ Všechny provozní releasy patří do namespace `edw-sbx`.
 3. `pki-lote.yaml` založí `sandbox-pki`, publikuje LoTE na `https://trust.sandbox.walletmap.eu/` a připraví truststore.
 4. Pokud se změnil MariaDB grant deploy účtu, nejdřív `db-deploy-bootstrap.yaml`. Potom `app-db-bootstrap.yaml` nebo bootstrap uvnitř dalších workflow založí provozní databáze a Kubernetes Secrets v `edw-sbx`.
 5. `stage-04.yaml` nasadí Trust Validator, Status List, Keycloak, Wallet Provider a PID Issuer, importuje realm a syntetické osoby.
-6. `stage-05.yaml` nasadí interní TSA, EJBCA, RC signer a verifier. Registrátor až po klientském P12 z EJBCA. TSA nemá veřejný Ingress; RC signer ji volá jako `http://sandbox-tsa:3161`.
-7. `ejbca-registrar-p12.yaml` v podu EJBCA zapne REST, založí CA `PID Issuer CA - CZ 02` a profily `WRPAC` a zapíše Secrets `rp-registrar-ejbca` a `rp-registrar-env`. Registrátor nenasazuje. Potom znovu `stage-05.yaml`.
+6. `helm-install.yaml` s chartem `access-ca` založí podřízenou CA pod bootstrap WRPAC CA a nasadí access-ca; potom `pki-lote.yaml` znovu publikuje LoTE s entitou access-ca.
+7. `stage-05.yaml` nasadí interní TSA, RC signer, verifier a registrátor, který přístupové certifikáty vydává přes access-ca (token ze Secretu `access-ca-auth`). TSA nemá veřejný Ingress; RC signer ji volá jako `http://sandbox-tsa:3161`.
 8. Operátor v registrátoru zaregistruje PID Issuer a EUDIPLO. PKCS#12 a registrační JWT patří do Secretu `eudiplo-rp-registration`.
 9. `stage-06.yaml` importuje přístupový klíč a DCQL pro mdoc PID.
 10. `stage-07.yaml` nasadí `eaa-provider` a připraví SD-JWT PID i testovací EAA.
@@ -41,9 +41,8 @@ Aplikace se připojují ke stávajícím instancím PostgreSQL a MariaDB na `ham
 | PID Issuer | PostgreSQL | `wallet_sandbox_pid_issuer` | `pid-issuer-db` |
 | Wallet Provider | PostgreSQL | `wallet_sandbox_wallet_provider` | `wallet-provider-db` |
 | Registrátor RP | MariaDB | `wallet_sandbox_rp_registrar` | `rp-registrar-db` |
-| EJBCA | MariaDB | `wallet_sandbox_ejbca` | `ejbca-db` |
 
-EUDIPLO používá SQLite na PVC `eudiplo-data`, ne aplikační SQL databázi. Status List a trust publikace drží data na PVC.
+EUDIPLO používá SQLite na PVC `eudiplo-data`, ne aplikační SQL databázi. Status List a trust publikace drží data na PVC, access-ca evidenci vydaných certifikátů na PVC `access-ca-data`.
 
 ## Veřejné adresy
 
@@ -59,8 +58,9 @@ EUDIPLO používá SQLite na PVC `eudiplo-data`, ne aplikační SQL databázi. S
 | Stavové seznamy | `https://status.sandbox.walletmap.eu` |
 | LoTE | `https://trust.sandbox.walletmap.eu` |
 | Rozcestník a architektura | `https://rozcestnik.sandbox.walletmap.eu` |
+| Access CA (jen health, `/ca.crt`, CRL) | `https://access-ca.sandbox.walletmap.eu` |
 
-TLS je per host přes cert-manager a `letsencrypt-issuer`. Správa EJBCA, RC signer, Trust Validator a `eaa-provider` zůstávají interní.
+TLS je per host přes cert-manager a `letsencrypt-issuer`. Vydávací API access-ca, RC signer, Trust Validator a `eaa-provider` zůstávají interní.
 
 ## Záloha
 
@@ -70,7 +70,7 @@ Záloha obsahuje:
 
 - dump provozních databází aplikačními účty,
 - Opaque Kubernetes Secrets z `edw-sbx` kromě Helm release Secretů,
-- PVC EUDIPLO, Status List, trust a EJBCA, pokud pody existují.
+- PVC EUDIPLO, Status List, trust a access-ca, pokud pody existují.
 
 Zálohu EUDIPLO samotného dál umí `eudiplo-accept.yaml` do `$HOME/wallet-sandbox/backups/eudiplo/`. Podpis APK zálohujte z `~/.config/wallet-sandbox/apk-signing/`.
 

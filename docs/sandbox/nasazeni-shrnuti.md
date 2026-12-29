@@ -10,7 +10,7 @@ Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze 
 - Přístupové certifikáty vydává lehká access-ca pod bootstrap WRPAC CA (issue #162): registrátor i hub shim jsou na ni přepnutí a ověření testovacím certifikátem s revokací. LoTE `WRPACProviders` (sekvence 8) má tři entity: bootstrap WRPAC CA, access-ca a EJBCA CA, dokud Lu nepřeregistruje verifier a PID Issuer. Pozor na cache LoTE v peněžence, po změně důvěry může být potřeba ji vyčistit.
 - Verifier registrátoru je registrovaný standardní cestou: přístupový certifikát vydala EJBCA, WRPRC podepsal registrátor, etapa 05 verifier přepnula a přihlášení do registrátoru po vyčištění cache peněženky prošlo (27. 12. 2026).
 - PID Issuer je registrovaný stejně (intended use `pid-issuer-1`), etapa 04 ho přepnula na registrovaný certifikát a WRPRC a opakované vydání PID prošlo i s verifikací registračního certifikátu v peněžence (28. 12. 2026). mDL a learning credential WRPRC nepokrývá, u nich peněženka hlásí, že ověření vydavatele neproběhlo.
-- Rozcestník má záložky Rozcestník, Architektura, Certifikáty, LoTE, Strom PKI a Wallet lifecycle a kartu access-ca. Snapshot PKI má 26 certifikátů včetně access-ca, registrovaných přístupových certifikátů a management PKI EJBCA.
+- Rozcestník má záložky Rozcestník, Architektura, Certifikáty, LoTE, Strom PKI a Wallet lifecycle a kartu access-ca. Snapshot PKI má 26 certifikátů včetně access-ca, registrovaných přístupových certifikátů a EJBCA CA z LoTE.
 - Swagger Wallet Provideru je opravený, `/swagger/openapi.json` vrací 200. Chart má `imagePullPolicy: Always`, aby se sandboxové opravy image se stejným tagem po restartu skutečně stáhly.
 - Vznikl MCP server k EUDIPLO: všech 180 management operací jako nástroje s anglickými popisy, včetně zápisových a mazacích, s OAuth 2.1 pro připojení do cloudového ChatGPT a statickým bearer tokenem jako zálohou.
 
@@ -40,7 +40,7 @@ Tyto služby nemají veřejný Ingress. Ready stav doložily příslušné workf
 | --- | --- | --- | --- |
 | PKI | OpenSSL bootstrap v Secretu `sandbox-pki` | LoTE publikované, bootstrap CA zůstávají pro wallet a PID issuer | — |
 | Trust Validator | `v0.2.1-alpha`, všechny LoTE kontexty včetně PID a WRPAC/WRPRC | Atestace peněženky prochází při vydání PID | Odmítnutí atestace jiného podepisovatele |
-| EJBCA | CE `9.6.3`, CA `PID Issuer CA - CZ 02` a `EU 02` | Už nevydává; registrátor i hub shim jedou přes access-ca. Deployment se odstraňuje v kroku 6 issue #162, EJBCA CA v LoTE zůstává do přeregistrace | Odstranění deploymentu |
+| EJBCA | Odstraněná (issue #162, krok 6); chart, workflow i deployment pryč | EJBCA CA zůstává jen entitou v LoTE z ConfigMapu `ejbca-ca-certs`, zbylé Secrets, PVC a MariaDB databáze se uklidí po přeregistraci | Přeregistrace verifieru a PID Issueru |
 | TSA | `sandbox-tsa:0.1.0` | RC signer ji volá interně | — |
 | RC signer | commit `c0ab35cd21b59fe93567ed450e4582eb0918ed40` | WRPRC vydávané registrátorem procházejí ověřením v peněžence | — |
 | eaa-provider | interní attribute provider | Etapa 07 Ready | Vydání a prezentace EAA |
@@ -67,7 +67,7 @@ Známá díra verze 0.2.0: authorize endpoint neověřuje `client_id` a `redirec
 | 02 | Charty, databáze a APK buildy existují, APK na fyzickém telefonu aktualizované několikrát |
 | 03 | PKI a podepsané LoTE publikované, EJBCA CA přidané do `WRPACProviders` |
 | 04 | Keycloak, PID Issuer, Wallet Provider, Status List a Trust Validator běží. Operátorský PID vydaný v obou formátech, PID Issuer registrovaný. Zbývá tester a deaktivace účtu |
-| 05 | Registrátor, verifier, EJBCA, RC signer a TSA běží. Verifier registrovaný a přihlášení ověřené |
+| 05 | Registrátor, verifier, access-ca, RC signer a TSA běží. Verifier registrovaný a přihlášení ověřené |
 | 06 | Čeká na registraci EUDIPLO přes hub shim |
 | 07 | EUDIPLO 11.3.0 a `eaa-provider` na cíli. EAA issuance, prezentace a životní cyklus zbývají |
 | 08 | Runbook a zkouška obnovy hotové. Celý předávací scénář zbývá |

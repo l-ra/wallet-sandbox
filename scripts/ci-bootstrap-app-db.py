@@ -44,12 +44,6 @@ OPERATIONAL_SERVICES = (
         "username": "wallet_sandbox_rp_registrar",
         "secret": "rp-registrar-db",
     },
-    {
-        "engine": "MARIADB",
-        "database": "wallet_sandbox_ejbca",
-        "username": "wallet_sandbox_ejbca",
-        "secret": "ejbca-db",
-    },
 )
 
 RESTORE_SERVICES = (
@@ -76,12 +70,6 @@ RESTORE_SERVICES = (
         "database": "wallet_sandbox_restore_rp_registrar",
         "username": "wallet_sandbox_restore_rp_registrar",
         "secret": "rp-registrar-db",
-    },
-    {
-        "engine": "MARIADB",
-        "database": "wallet_sandbox_restore_ejbca",
-        "username": "wallet_sandbox_restore_ejbca",
-        "secret": "ejbca-db",
     },
 )
 

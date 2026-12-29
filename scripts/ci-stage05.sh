@@ -45,22 +45,12 @@ rollout_or_diagnose() {
 helm upgrade --install sandbox-tsa sandbox-tsa --namespace "$namespace"
 rollout_or_diagnose sandbox-tsa 5m
 
-helm upgrade --install ejbca ejbca --namespace "$namespace" \
-  --set-string "database.host=${MARIADB_HOST}" \
-  --set-string "database.port=${MARIADB_PORT}"
-# EJBCA přijímá klientské certifikáty jen od CA známých při startu podu;
-# ManagementCA vznikla až po prvním startu, proto restart při každé etapě 05.
-kubectl -n "$namespace" rollout restart deployment/ejbca
 helm upgrade --install rprc-signer rprc-signer --namespace "$namespace"
 helm upgrade --install rp-verifier rp-verifier --namespace "$namespace"
 # Secrets verifieru se při každém běhu znovu připravují; pod je musí načíst znovu.
 kubectl -n "$namespace" rollout restart deployment/rp-verifier
 
 failed=0
-if ! kubectl -n "$namespace" rollout status deployment/ejbca --timeout=10m; then
-  bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/ejbca || true
-  failed=1
-fi
 if ! kubectl -n "$namespace" rollout status deployment/rprc-signer --timeout=5m; then
   bash scripts/ci-rollout-diagnose.sh "$namespace" deployment/rprc-signer || true
   failed=1

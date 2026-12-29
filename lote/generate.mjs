@@ -174,6 +174,25 @@ const lists = [
 // ConfigMap ejbca-ca-certs. Bez nich má WRPACProviders jen bootstrap entitu.
 // Self-signed EJBCA CA vydává i CRL, proto jsou stejné certifikáty v obou službách.
 const ejbcaCerts = ['ejbca-cz-ca', 'ejbca-eu-ca'].filter(certExists).map(derB64);
+// Access CA (issue #162): podřízená CA pod bootstrap WRPAC CA, přes kterou
+// registrátor i hub shim vydávají přístupové certifikáty. Veřejný certifikát
+// dodá publikace LoTE z https://access-ca.sandbox.walletmap.eu/ca.crt jako
+// access-ca.crt; bez něj má WRPACProviders jen bootstrap a případně EJBCA
+// entitu. Access CA vydává i CRL, proto je stejný certifikát v obou službách.
+const accessCaEntity = certExists('access-ca')
+  ? {
+      name: 'Wallet Sandbox Access CA',
+      website: 'https://access-ca.sandbox.walletmap.eu',
+      infoPrefix: 'http://uri.etsi.org/19602/ListOfTrustedEntities/WRPACProvider/',
+      issuanceCert: derB64('access-ca'),
+      revocationCert: derB64('access-ca'),
+      issuanceType: 'http://uri.etsi.org/19602/SvcType/WRPAC/Issuance',
+      revocationType: 'http://uri.etsi.org/19602/SvcType/WRPAC/Revocation',
+      issuanceName: 'WRPAC Issuance (access-ca)',
+      revocationName: 'WRPAC Revocation (access-ca)',
+    }
+  : null;
+
 const ejbcaEntity = ejbcaCerts.length
   ? {
       name: 'Wallet Sandbox EJBCA WRPAC CA',
@@ -233,6 +252,9 @@ for (const list of lists) {
 
   let lote = createLote(scheme);
   lote = addTrustedEntity(lote, built);
+  if (list.file === 'WRPACProviders.jwt' && accessCaEntity) {
+    lote = addTrustedEntity(lote, entity(accessCaEntity));
+  }
   if (list.file === 'WRPACProviders.jwt' && ejbcaEntity) {
     lote = addTrustedEntity(lote, entity(ejbcaEntity));
   }

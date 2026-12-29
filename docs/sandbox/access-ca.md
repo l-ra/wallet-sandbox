@@ -4,8 +4,8 @@ Rozhodnutí Lu z 2026-12-29 (issue #162): EJBCA je pro lehký sandbox těžká
 komponenta a má být úplně odstraněna. Přístupové certifikáty (WRPAC)
 vydává vlastní služba `access-ca` (Python + `cryptography`), podřízená CA
 pod bootstrap `Wallet Sandbox WRPAC CA`. Tahle stránka popisuje službu a její napojení podle plánu z issue #162:
-krok 1 služba, krok 3 registrátor, krok 4 hub shim; LoTE a
-odstranění EJBCA jsou další kroky.
+krok 1 služba, krok 3 registrátor, krok 4 hub shim, krok 5 LoTE
+přes access-ca a rozcestník; odstranění EJBCA je další krok.
 
 ## Proč vlastní služba
 
@@ -209,9 +209,21 @@ certifikát z CSR jen s CN, zkontroluje DN, SAN, EKU a CDP a hned ho
 revokuje. Plná HTTP cesta shimu vyžaduje operátorský `hash_pid`, tu
 ověří až Lu z EUDIPLO.
 
+## LoTE WRPACProviders
+
+LoTE `WRPACProviders` nese access-ca jako samostatnou důvěryhodnou
+entitu `Wallet Sandbox Access CA` (Issuance i Revocation, stejný
+certifikát) vedle bootstrap WRPAC CA a EJBCA CA. Publikace
+`pki-lote.yaml` bere veřejný certifikát z
+`https://access-ca.sandbox.walletmap.eu/ca.crt`, ověří subject a řetěz
+pod bootstrap WRPAC CA a bez něj selže. Ověření veřejného LoTE
+kontroluje všechny tři entity a shodu certifikátu access-ca
+s veřejným `/ca.crt`. EJBCA CA v LoTE zůstane, dokud Lu
+nepřeregistruje verifier a PID Issuer na certifikáty z access-ca.
+
 ## Otevřené body dalších kroků
 
-- LoTE `WRPACProviders` s novou CA, snapshot PKI a rozcestník.
+- Snapshot PKI a rozcestník s kartou access-ca.
 - Odstranění EJBCA z deploymentu, chartu a workflow; EJBCA CA v LoTE
   zůstane, dokud Lu nepřeregistruje verifier a PID Issuer.
 - Rotace tokenu a klíče CA zatím nemá automatiku; nový klíč CA znamená

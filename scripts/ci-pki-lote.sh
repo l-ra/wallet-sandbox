@@ -105,6 +105,34 @@ else
   printf 'ConfigMap ejbca-ca-certs zatím není; LoTE WRPACProviders bude jen s bootstrap CA.\n'
 fi
 
+# Veřejný certifikát access-ca patří do LoTE WRPACProviders (issue #162).
+# Bere se z veřejného /ca.crt a ověří se subject i řetěz pod bootstrap
+# WRPAC CA; bez něj publikace selže, aby důvěryhodná entita tiše nezmizela.
+mkdir -p "$pki_dir/public"
+access_ca_ok=false
+for attempt in 1 2 3 4 5 6; do
+  if curl --silent --show-error --fail --max-time 30 \
+      https://access-ca.sandbox.walletmap.eu/ca.crt \
+      -o "$pki_dir/public/access-ca.crt"; then
+    access_ca_ok=true
+    break
+  fi
+  sleep 10
+done
+if [[ $access_ca_ok != true ]]; then
+  fail 'Veřejný certifikát access-ca z https://access-ca.sandbox.walletmap.eu/ca.crt se nepodařilo stáhnout.'
+fi
+subject=$(openssl x509 -in "$pki_dir/public/access-ca.crt" -noout -subject -nameopt RFC2253)
+if [[ $subject != *"CN=Wallet Sandbox Access CA"* ]]; then
+  fail "Veřejný certifikát access-ca má neočekávaný subject: ${subject}"
+fi
+if ! openssl verify -CAfile "$pki_dir/public/root.crt" \
+    -untrusted "$pki_dir/public/wrpac-ca.crt" \
+    "$pki_dir/public/access-ca.crt" >/dev/null; then
+  fail 'Certifikát access-ca neověřil řetěz pod bootstrap WRPAC CA a kořenem.'
+fi
+printf 'Veřejný certifikát access-ca se přidá do LoTE WRPACProviders; řetěz pod WRPAC CA sedí.\n'
+
 sequence=1
 if kubectl -n "$namespace" get configmap lote-publication >/dev/null 2>&1; then
   current=$(kubectl -n "$namespace" get configmap lote-publication -o jsonpath='{.data.sequence}')

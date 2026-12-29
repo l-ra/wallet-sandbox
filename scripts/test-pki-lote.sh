@@ -71,6 +71,22 @@ if [[ $(printf '%s\n' "$entities" | head -n 1) != 2 ]] \
   exit 1
 fi
 rm -f "$PKI_DIR/public/ejbca-cz-ca.crt" "$PKI_DIR/public/ejbca-eu-ca.crt"
+
+# S certifikátem access-ca má WRPACProviders druhou entitu Wallet Sandbox
+# Access CA s jedním certifikátem v Issuance i Revocation (issue #162).
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$workdir/access-ca.key" \
+  -out "$PKI_DIR/public/access-ca.crt" -days 2 \
+  -subj "/C=CZ/O=Wallet Sandbox/CN=Wallet Sandbox Access CA" \
+  -addext 'basicConstraints=critical,CA:TRUE' >/dev/null 2>&1
+node lote/generate.mjs >/dev/null
+node lote/verify.mjs
+entities=$(wrpac_entities)
+if [[ $(printf '%s\n' "$entities" | head -n 1) != 2 ]] \
+  || ! printf '%s\n' "$entities" | grep -qx 'Wallet Sandbox Access CA 1 1'; then
+  printf 'WRPACProviders s certifikátem access-ca nemá druhou entitu access-ca.\n' >&2
+  exit 1
+fi
+rm -f "$PKI_DIR/public/access-ca.crt"
 node lote/generate.mjs >/dev/null
 node lote/verify.mjs
 

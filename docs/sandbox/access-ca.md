@@ -3,9 +3,9 @@
 Rozhodnutí Lu z 2026-12-29 (issue #162): EJBCA je pro lehký sandbox těžká
 komponenta a má být úplně odstraněna. Přístupové certifikáty (WRPAC)
 vydává vlastní služba `access-ca` (Python + `cryptography`), podřízená CA
-pod bootstrap `Wallet Sandbox WRPAC CA`. Tahle stránka popisuje krok 1
-plánu z issue #162, tedy samotnou službu; napojení registrátoru a hub
-shimu, LoTE a odstranění EJBCA jsou další kroky.
+pod bootstrap `Wallet Sandbox WRPAC CA`. Tahle stránka popisuje službu a její napojení podle plánu z issue #162:
+krok 1 služba, krok 3 registrátor; hub shim, LoTE a odstranění EJBCA
+jsou další kroky.
 
 ## Proč vlastní služba
 
@@ -176,10 +176,27 @@ Stav po nasazení: služba běží v namespace `edw-sbx`, CA platí do
 včetně interního vydání a revokace testovacího certifikátu (v evidenci
 je 0 platných a 1 revokovaný záznam).
 
+## Napojení registrátoru
+
+Registrátor RP (image `rp-registrar:v0.2.2`) volá místo EJBCA REST
+tohle API: patch v `images/rp-registrar/Dockerfile` nahradí upstream
+funkce `getJsonBody`, `getTrustManagerOfCACertificate` a
+`http_post_requests_with_custom_ssl_context` delegací na modul
+`app.access_ca` a cestu `/wallet_rp/certificate` namíří na
+`POST {ACCESS_CA_URL}/v1/certificates`. DN včetně
+`organizationIdentifier` a SAN DNS+URI se berou z CSR, které registrátor
+sestaví z registrace; token čte pod ze Secretu `access-ca-auth`.
+Vydaný P12 nese jen listový certifikát jako dosud. Registrace fyzické
+osoby bez `organizationIdentifier` a `O` access-ca odmítne; sandbox
+registruje právnické osoby. Ověření po nasazení dělá
+`scripts/ci-rp-registrar-access-ca.py` ve workflow `helm-install.yaml`:
+v podu registrátoru patchovanými funkcemi vydá testovací certifikát,
+zkontroluje DN, SAN, EKU a CDP a hned ho revokuje.
+
 ## Otevřené body dalších kroků
 
-- Napojení registrátoru místo EJBCA REST a hub shimu na tohle API
-  (token ze Secretu `access-ca-auth`, DN podle registrace).
+- Napojení hub shimu na tohle API (token ze Secretu `access-ca-auth`,
+  DN podle registrace EUDIPLO).
 - LoTE `WRPACProviders` s novou CA, snapshot PKI a rozcestník.
 - Odstranění EJBCA z deploymentu, chartu a workflow; EJBCA CA v LoTE
   zůstane, dokud Lu nepřeregistruje verifier a PID Issuer.

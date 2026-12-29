@@ -4,3 +4,4 @@ Veřejně přes access-ca.sandbox.walletmap.eu jde jen health, certifikát CA a 
 Lokální test scripts/test-access-ca.py prošel včetně vydání, odmítnutí bez organizationIdentifier, revokace a ověření CRL. Cíl se z této revize ještě neměnil.
 Image access-ca 0.1.0 publikován do GHCR pro linux/amd64 a linux/arm64 a služba nasazena přes helm-install do namespace edw-sbx; workflow založilo Secrety access-ca a access-ca-auth z bootstrap PKI.
 Živé ověření prošlo: veřejné health a CRL odpovídají, podpis CRL i řetězec access-ca, WRPAC CA a kořen sedí, veřejné /v1 vrací 404 a interní test vydal a hned revokoval testovací certifikát, jehož sériové číslo je ve veřejném CRL; platný testovací certifikát nezůstává.
+Registrátor RP je napojený na access-ca místo EJBCA REST, DN včetně organizationIdentifier a SAN bere z CSR registrace; nasazení a živé ověření v této revizi ještě neproběhly.

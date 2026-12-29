@@ -82,7 +82,7 @@ if python3 scripts/ci-stage05.py registrar-ready; then
   kubectl -n "$namespace" rollout restart deployment/rp-registrar
   rollout_or_diagnose rp-registrar 5m
 else
-  printf 'Registrátor se nenasadil: chybí klientský P12 z EJBCA. P12 lze vydat workflow ejbca-registrar-p12.yaml a potom znovu spustit etapu 05.\n'
+  printf 'Registrátor se nenasadil: chybí token access-ca. Nejprve nasaďte access-ca workflow helm-install.yaml a potom znovu spustit etapu 05.\n'
 fi
 
 printf 'Služby etapy 05 jsou připravené v rozsahu dostupných Secretů. Tajné hodnoty se nevypisují.\n'

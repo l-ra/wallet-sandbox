@@ -273,6 +273,14 @@ jobs:
           NAMESPACE: ${{ inputs.namespace }}
         run: bash scripts/ci-eudiplo-mcp.sh verify
 
+      - name: Ověřit vydání registrátoru přes access-ca
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar' && inputs.namespace == 'edw-sbx'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          python3 -m pip install --quiet -r images/access-ca/requirements.txt
+          python3 scripts/ci-rp-registrar-access-ca.py
+
       - name: Ověřit živou access-ca
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'access-ca' && inputs.namespace == 'edw-sbx'
         env:

@@ -67,8 +67,15 @@ grep -q '/authentication' scripts/ci-stage05-verify.sh
 grep -q 'eudi-openid4vp://' scripts/ci-stage05-verify.sh
 
 rendered=$(helm template rp-registrar rp-registrar --namespace edw-sbx)
-grep -q 'CA_HOST' <<<"$rendered"
-grep -q 'ejbca:8443' <<<"$rendered"
+grep -q 'ACCESS_CA_URL' <<<"$rendered"
+grep -q 'http://access-ca:8080' <<<"$rendered"
+grep -q 'access-ca-auth' <<<"$rendered"
+if grep -q 'ejbca:8443' <<<"$rendered"; then
+  printf 'Chart registrátoru stále odkazuje na EJBCA.\n' >&2
+  exit 1
+fi
+grep -q 'build_payload' images/rp-registrar/Dockerfile
+grep -q 'COPY access_ca.py' images/rp-registrar/Dockerfile
 grep -q 'rp-verifier.sandbox.walletmap.eu' <<<"$rendered"
 grep -q 'imagePullPolicy: Always' <<<"$rendered"
 grep -q 'ghcr.io/l-ra/wallet-sandbox/rp-registrar:v0.2.2' <<<"$rendered"

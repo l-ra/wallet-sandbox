@@ -1,0 +1,6 @@
+apiVersion: v2
+name: access-ca
+description: Lehká CA pro přístupové certifikáty (WRPAC)
+version: 0.1.0
+appVersion: "0.1.0"
+type: application

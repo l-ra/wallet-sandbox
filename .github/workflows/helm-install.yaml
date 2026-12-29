@@ -76,7 +76,7 @@ jobs:
         run: bash scripts/ci-eudiplo-secret.sh
 
       - name: Založit aplikační databáze
-        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo' && inputs.chart != 'rozcestnik' && inputs.chart != 'rp-registrar-ui' && inputs.chart != 'eudiplo-mcp'
+        if: steps.kube.outputs.ready == 'true' && inputs.chart != 'eudiplo' && inputs.chart != 'rozcestnik' && inputs.chart != 'rp-registrar-ui' && inputs.chart != 'eudiplo-mcp' && inputs.chart != 'access-ca'
         env:
           POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
           POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
@@ -99,6 +99,14 @@ jobs:
         env:
           NAMESPACE: ${{ inputs.namespace }}
         run: bash scripts/ci-eudiplo-mcp.sh prepare
+
+      - name: Založit materiál access-ca do Secretů
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'access-ca'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          python3 -m pip install --quiet -r images/access-ca/requirements.txt
+          python3 scripts/ci-access-ca.py prepare
 
       - name: Helm upgrade --install
         if: steps.kube.outputs.ready == 'true'
@@ -264,6 +272,12 @@ jobs:
         env:
           NAMESPACE: ${{ inputs.namespace }}
         run: bash scripts/ci-eudiplo-mcp.sh verify
+
+      - name: Ověřit živou access-ca
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'access-ca' && inputs.namespace == 'edw-sbx'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-access-ca.py verify
 
       - name: Bez KUBECONFIG se cluster nemění
         if: steps.kube.outputs.ready != 'true'

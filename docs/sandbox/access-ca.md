@@ -4,8 +4,8 @@ Rozhodnutí Lu z 2026-12-29 (issue #162): EJBCA je pro lehký sandbox těžká
 komponenta a má být úplně odstraněna. Přístupové certifikáty (WRPAC)
 vydává vlastní služba `access-ca` (Python + `cryptography`), podřízená CA
 pod bootstrap `Wallet Sandbox WRPAC CA`. Tahle stránka popisuje službu a její napojení podle plánu z issue #162:
-krok 1 služba, krok 3 registrátor; hub shim, LoTE a odstranění EJBCA
-jsou další kroky.
+krok 1 služba, krok 3 registrátor, krok 4 hub shim; LoTE a
+odstranění EJBCA jsou další kroky.
 
 ## Proč vlastní služba
 
@@ -193,10 +193,24 @@ registruje právnické osoby. Ověření po nasazení dělá
 v podu registrátoru patchovanými funkcemi vydá testovací certifikát,
 zkontroluje DN, SAN, EKU a CDP a hned ho revokuje.
 
+## Napojení hub shimu
+
+Hub shim v UI registrátoru (`images/rp-registrar-ui/server.py`, verze
+0.3.8) podepisuje CSR z EUDIPLO přes tohle API místo EJBCA REST. CSR
+nese jen `CN=<keyId>`, shim posílá parametry entity podle registrace
+(`CN=EUDIPLO sandbox`, `O=Wallet Sandbox`, `C=CZ`,
+`organizationIdentifier=EORCZ-CZ-SANDBOX-001`) a SAN DNS i URI hostu
+`eudiplo.sandbox.walletmap.eu`; token čte pod ze Secretu
+`access-ca-auth`. Revokace přístupového certifikátu shimu jde přes
+revoke endpoint access-ca podle sériového čísla. Ověření po nasazení
+dělá `scripts/ci-rp-registrar-ui-access-ca.py` ve workflow
+`helm-install.yaml`: v podu UI funkcemi shimu vydá testovací
+certifikát z CSR jen s CN, zkontroluje DN, SAN, EKU a CDP a hned ho
+revokuje. Plná HTTP cesta shimu vyžaduje operátorský `hash_pid`, tu
+ověří až Lu z EUDIPLO.
+
 ## Otevřené body dalších kroků
 
-- Napojení hub shimu na tohle API (token ze Secretu `access-ca-auth`,
-  DN podle registrace EUDIPLO).
 - LoTE `WRPACProviders` s novou CA, snapshot PKI a rozcestník.
 - Odstranění EJBCA z deploymentu, chartu a workflow; EJBCA CA v LoTE
   zůstane, dokud Lu nepřeregistruje verifier a PID Issuer.

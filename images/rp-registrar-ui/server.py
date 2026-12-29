@@ -18,7 +18,6 @@ import re
 import secrets
 import ssl
 import subprocess
-import tempfile
 import threading
 import time
 import uuid
@@ -56,16 +55,20 @@ K8S_CA_FILE = os.environ.get(
     "K8S_CA_FILE", "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
 )
 # Hub-kompatibilní shim (issue #101, varianta A): EUDIPLO volá Organization
-# API německého EUDI Hubu, shim ho překládá na registrátor a EJBCA.
-EJBCA_URL = os.environ.get(
-    "EJBCA_URL", "https://ejbca:8443/ejbca/ejbca-rest-api/v1").rstrip("/")
-EJBCA_P12_FILE = os.environ.get(
-    "EJBCA_P12_FILE", "/etc/registrator-ui/ejbca/client.p12")
-EJBCA_CA_FILE = os.environ.get(
-    "EJBCA_CA_FILE", "/etc/registrator-ui/ejbca/management-ca.pem")
-EJBCA_CERT_PROFILE = os.environ.get("EJBCA_CERT_PROFILE", "WRPAC")
-EJBCA_EE_PROFILE = os.environ.get("EJBCA_EE_PROFILE", "WRPAC2")
-EJBCA_CA_NAME = os.environ.get("EJBCA_CA_NAME", "PID Issuer CA - CZ 02")
+# API německého EUDI Hubu, shim ho překládá na registrátor a access-ca
+# (issue #162). Token access-ca čte pod ze Secretu access-ca-auth.
+ACCESS_CA_URL = os.environ.get(
+    "ACCESS_CA_URL", "http://access-ca:8080").rstrip("/")
+# Registrovaná identita EUDIPLO v sandboxu; DN přístupového certifikátu
+# doplní access-ca podle registrace, ne podle CSR (CSR má jen CN=<keyId>).
+HUB_ACCESS_SUBJECT = {
+    "common_name": "EUDIPLO sandbox",
+    "organization": "Wallet Sandbox",
+    "country": "CZ",
+    "organization_identifier": "EORCZ-CZ-SANDBOX-001",
+}
+HUB_ACCESS_SAN_DNS = ["eudiplo.sandbox.walletmap.eu"]
+HUB_ACCESS_SAN_URI = ["https://eudiplo.sandbox.walletmap.eu/"]
 HUB_ORG_ID = "3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b"  # EUDIPLO vyžaduje UUID
 HUB_ORG = {
     "id": HUB_ORG_ID,
@@ -106,7 +109,6 @@ _auth_starts = {}
 _hub = {"credential_requests": {}, "credential_issuances": {},
         "access_certificates": {}, "registration_certificates": {}}
 _hub_token_cache = {}  # sha256(token) -> čas ověření; token sám se nedrží
-_ejbca_pem = None
 
 
 def now():
@@ -567,82 +569,58 @@ def hub_credentials(value):
     return creds
 
 
-def ejbca_configured():
-    return bool(os.environ.get("EJBCA_USERNAME")
-                and os.environ.get("EJBCA_PASSWORD")
-                and Path(EJBCA_P12_FILE).exists())
-
-
-def ejbca_client_pem():
-    """P12 klientský certifikát převede openssl do tmpfs; heslo jen přes env."""
-    global _ejbca_pem
-    if _ejbca_pem:
-        return _ejbca_pem
-    tmp = Path(tempfile.mkdtemp(prefix="ejbca-client-"))
-    cert_pem, key_pem = tmp / "client.pem", tmp / "client-key.pem"
-    env = dict(os.environ)
-    for args, out in (
-            (["-clcerts", "-nokeys"], cert_pem),
-            (["-nocerts", "-nodes"], key_pem)):
-        result = subprocess.run(
-            ["openssl", "pkcs12", "-in", EJBCA_P12_FILE, "-out", str(out),
-             "-passin", "env:CLIENTP12_ARCHIVE_PASSWORD"] + args,
-            env=env, capture_output=True, timeout=30)
-        if result.returncode != 0:
-            raise HubError(502, "Client P12 for EJBCA could not be read.")
-    _ejbca_pem = (str(cert_pem), str(key_pem))
-    return _ejbca_pem
-
-
-def ejbca_enroll(csr_pem):
-    """Podepíše CSR přes EJBCA REST stejně jako registrátor; vrací DER."""
-    if not ejbca_configured():
+def access_ca_call(method, path, body=None):
+    token = os.environ.get("ACCESS_CA_TOKEN", "")
+    if not token:
         raise HubError(
-            501, "EJBCA is not configured for the registrar shim "
-                 "(missing client P12 or EJBCA credentials).")
-    cert_pem, key_pem = ejbca_client_pem()
-    if Path(EJBCA_CA_FILE).exists():
-        ctx = ssl.create_default_context(cafile=EJBCA_CA_FILE)
-        # EJBCA běží pod interním jménem služby, certifikát nemusí sedět.
-        ctx.check_hostname = False
-    else:
-        # Stejně jako registrátor (verify=False); jen uvnitř clusteru.
-        ctx = ssl._create_unverified_context()
-    ctx.load_cert_chain(cert_pem, key_pem)
-    body = {
-        "certificate_request": csr_pem,
-        "certificate_profile_name": EJBCA_CERT_PROFILE,
-        "end_entity_profile_name": EJBCA_EE_PROFILE,
-        "certificate_authority_name": EJBCA_CA_NAME,
-        "username": os.environ["EJBCA_USERNAME"],
-        "password": os.environ["EJBCA_PASSWORD"],
-        "include_chain": True,
-        # CSR z EUDIPLO má jen CN=<keyId>. EJBCA CE nezná
-        # organizationIdentifier jako DN pole EE profilu, proto subject_dn
-        # nese jen CN/O/C (jako registrátor); SAN dodává subject_alt_name,
-        # aby client_id x509_san_dns seděl. organizationIdentifier v
-        # certifikátu zatím chybí, WRPRC sub ho nese.
-        "subject_dn": "CN=EUDIPLO sandbox,O=Wallet Sandbox,C=CZ",
-        "subject_alt_name": (
-            "dNSName=eudiplo.sandbox.walletmap.eu,"
-            "uniformResourceIdentifier=https://eudiplo.sandbox.walletmap.eu/"),
-    }
+            501, "access-ca is not configured for the registrar shim "
+                 "(missing ACCESS_CA_TOKEN from Secret access-ca-auth).")
     req = urllib.request.Request(
-        EJBCA_URL + "/certificate/pkcs10enroll",
-        data=json.dumps(body).encode(), method="POST",
+        ACCESS_CA_URL + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
         headers={"Content-Type": "application/json",
-                 "Accept": "application/json"})
+                 "Accept": "application/json",
+                 "Authorization": f"Bearer {token}"})
     try:
-        with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
-            result = json.loads(resp.read().decode())
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
-        raise HubError(502, f"EJBCA refused CSR enrollment (HTTP {exc.code}).")
+        detail = ""
+        try:
+            detail = json.loads(exc.read().decode()).get("detail", "")
+        except Exception:
+            pass
+        raise HubError(
+            502, f"access-ca refused the request (HTTP {exc.code}): {detail}")
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
-        raise HubError(502, "EJBCA is not reachable for CSR enrollment.")
+        raise HubError(502, "access-ca is not reachable.")
+
+
+def access_ca_enroll(csr_pem):
+    """Podepíše CSR z EUDIPLO přes access-ca; vrací (DER, sériové číslo).
+
+    DN doplní access-ca podle registrace organizace
+    (organizationIdentifier=EORCZ-CZ-SANDBOX-001, aby seděl s sub WRPRC)
+    a SAN nese host EUDIPLO, aby client_id x509_san_dns seděl.
+    """
+    result = access_ca_call("POST", "/v1/certificates", {
+        "csr_pem": csr_pem,
+        "subject": HUB_ACCESS_SUBJECT,
+        "san_dns": HUB_ACCESS_SAN_DNS,
+        "san_uri": HUB_ACCESS_SAN_URI,
+    })
     try:
-        return base64.b64decode(result["certificate"], validate=True)
+        der = base64.b64decode(result["certificate_der_b64"], validate=True)
+        return der, result["serial_number"]
     except (KeyError, TypeError, ValueError):
-        raise HubError(502, "EJBCA answered without a certificate.")
+        raise HubError(502, "access-ca answered without a certificate.")
+
+
+def access_ca_revoke(serial_number):
+    """Revokuje přístupový certifikát v access-ca podle sériového čísla."""
+    return access_ca_call(
+        "POST", f"/v1/certificates/{serial_number}/revoke",
+        {"reason": "cessation_of_operation"})
 
 
 def cert_info(der):
@@ -679,7 +657,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.7"
+    server_version = "rp-registrar-ui/0.3.8"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -923,7 +901,7 @@ class Handler(BaseHTTPRequestHandler):
             csr = body.get("csr")
             if not isinstance(csr, str) or "CERTIFICATE REQUEST" not in csr:
                 raise HubError(400, "Request carries no PEM CSR.")
-            der = ejbca_enroll(csr)
+            der, serial = access_ca_enroll(csr)
             cert_id = str(uuid.uuid4())
             obj = {
                 "id": cert_id,
@@ -933,7 +911,7 @@ class Handler(BaseHTTPRequestHandler):
                 **cert_info(der),
             }
             with _lock:
-                store[cert_id] = {"obj": obj, "der": der}
+                store[cert_id] = {"obj": obj, "der": der, "serial": serial}
             return self.send_json(201, obj)
         if len(tail) == 2 and tail[1] == "download" and method == "GET":
             entry = store.get(tail[0])
@@ -941,8 +919,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise HubError(404, "Unknown access certificate.")
             return self.send_bytes(200, entry["der"], "application/pkix-cert")
         if len(tail) == 2 and tail[1] == "revoke" and method == "POST":
-            raise HubError(
-                501, "Revocation is not supported by the sandbox registrar.")
+            entry = store.get(tail[0])
+            if not entry:
+                raise HubError(404, "Unknown access certificate.")
+            if entry.get("serial"):
+                access_ca_revoke(entry["serial"])
+            entry["obj"]["status"] = "revoked"
+            return self.send_json(200, entry["obj"])
         raise HubError(404, "Unknown hub endpoint.")
 
     def hub_credential_requests(self, method, tail, body, token):

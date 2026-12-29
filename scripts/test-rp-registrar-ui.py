@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HASH_PID = "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
 state = {"entities": {}, "next_id": 1, "secret": None, "secrets": {}, "cert_calls": 0,
-         "ejbca_bodies": [], "access_der": None}
+         "access_ca_calls": [], "access_der": None}
 
 
 def entity_list(name):
@@ -135,23 +135,34 @@ class MockK8s(BaseHTTPRequestHandler):
         return self.reply(200, secret)
 
 
-class MockEjbca(BaseHTTPRequestHandler):
+class MockAccessCa(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def reply(self, status, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(length) or b"{}")
-        state["ejbca_bodies"].append(body)
-        payload = json.dumps({
-            "certificate": base64.b64encode(state["access_der"]).decode(),
-            "serial_number": "1",
-        }).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
+        state["access_ca_calls"].append(
+            (self.path, self.headers.get("Authorization"), body))
+        if self.path == "/v1/certificates":
+            if self.headers.get("Authorization") != "Bearer test-access-token":
+                return self.reply(401, {"detail": "unauthorized"})
+            return self.reply(201, {
+                "certificate_der_b64": base64.b64encode(
+                    state["access_der"]).decode(),
+                "serial_number": "AB12",
+            })
+        if self.path == "/v1/certificates/AB12/revoke":
+            return self.reply(200, {"status": "revoked", "crl_number": 3})
+        return self.reply(404, {"detail": "not found"})
 
 
 def openssl(*args, cwd):
@@ -159,31 +170,10 @@ def openssl(*args, cwd):
                    capture_output=True)
 
 
-def make_ejbca_fixtures(tmp):
-    """CA, server cert, klientské P12, access cert a CSR pro mock EJBCA."""
-    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes",
-            "-keyout", "ca.key", "-out", "ca.pem", "-days", "2",
-            "-subj", "/CN=Test Management CA",
-            "-addext", "basicConstraints=critical,CA:TRUE",
-            "-addext", "keyUsage=critical,keyCertSign,cRLSign", cwd=tmp)
-    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "srv.key",
-            "-out", "srv.csr", "-subj", "/CN=127.0.0.1", cwd=tmp)
-    Path(tmp, "srv.ext").write_text(
-        "[v3]\nsubjectAltName=IP:127.0.0.1\n")
-    openssl("x509", "-req", "-in", "srv.csr", "-CA", "ca.pem",
-            "-CAkey", "ca.key", "-CAcreateserial", "-out", "srv.pem",
-            "-days", "2", "-extfile", "srv.ext", "-extensions", "v3",
-            cwd=tmp)
-    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "cli.key",
-            "-out", "cli.csr", "-subj", "/CN=rp-registrar", cwd=tmp)
-    openssl("x509", "-req", "-in", "cli.csr", "-CA", "ca.pem",
-            "-CAkey", "ca.key", "-CAcreateserial", "-out", "cli.pem",
-            "-days", "2", cwd=tmp)
-    openssl("pkcs12", "-export", "-inkey", "cli.key", "-in", "cli.pem",
-            "-out", "client.p12", "-passout", "pass:test-p12-password",
-            cwd=tmp)
-    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "access.key",
-            "-out", "access.csr",
+def make_access_fixtures(tmp):
+    """Access cert a CSR jen s CN pro mock access-ca (jako z EUDIPLO)."""
+    openssl("req", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", "access.key", "-out", "access.csr",
             "-subj", "/CN=EUDIPLO sandbox,O=Wallet Sandbox,C=CZ", cwd=tmp)
     openssl("req", "-x509", "-key", "access.key", "-out", "access.pem",
             "-days", "30",
@@ -192,8 +182,9 @@ def make_ejbca_fixtures(tmp):
             cwd=tmp)
     openssl("x509", "-in", "access.pem", "-outform", "DER",
             "-out", "access.der", cwd=tmp)
-    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "eudiplo.key",
-            "-out", "eudiplo.csr", "-subj", "/CN=eudiplo-access", cwd=tmp)
+    openssl("req", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", "eudiplo.key", "-out", "eudiplo.csr",
+            "-subj", "/CN=eudiplo-access", cwd=tmp)
     state["access_der"] = Path(tmp, "access.der").read_bytes()
     return Path(tmp, "eudiplo.csr").read_text()
 
@@ -237,13 +228,8 @@ def main():
     registrar, registrar_port = serve(MockRegistrar)
     k8s, k8s_port = serve(MockK8s)
     tmp = tempfile.mkdtemp(prefix="hub-shim-test-")
-    csr_pem = make_ejbca_fixtures(tmp)
-    ejbca = ThreadingHTTPServer(("127.0.0.1", 0), MockEjbca)
-    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ctx.load_cert_chain(f"{tmp}/srv.pem", f"{tmp}/srv.key")
-    ejbca.socket = ctx.wrap_socket(ejbca.socket, server_side=True)
-    threading.Thread(target=ejbca.serve_forever, daemon=True).start()
-    ejbca_port = ejbca.server_address[1]
+    csr_pem = make_access_fixtures(tmp)
+    access_ca, access_ca_port = serve(MockAccessCa)
     env = dict(os.environ)
     env.update({
         "PORT": "18099",
@@ -251,12 +237,8 @@ def main():
         "K8S_API_URL": f"http://127.0.0.1:{k8s_port}",
         "K8S_TOKEN": "test-token",
         "NAMESPACE": "edw-sbx",
-        "EJBCA_URL": f"https://127.0.0.1:{ejbca_port}/ejbca/ejbca-rest-api/v1",
-        "EJBCA_P12_FILE": f"{tmp}/client.p12",
-        "EJBCA_CA_FILE": f"{tmp}/ca.pem",
-        "CLIENTP12_ARCHIVE_PASSWORD": "test-p12-password",
-        "EJBCA_USERNAME": "test-user",
-        "EJBCA_PASSWORD": "test-password",
+        "ACCESS_CA_URL": f"http://127.0.0.1:{access_ca_port}",
+        "ACCESS_CA_TOKEN": "test-access-token",
     })
     proc = subprocess.Popen(
         [sys.executable, str(ROOT / "images/rp-registrar-ui/server.py")],
@@ -519,7 +501,7 @@ def main():
             headers=hub)
         assert json.loads(text)["items"][0]["id"] == issuance_id, text
 
-        # Přístupový certifikát z CSR přes mock EJBCA.
+        # Přístupový certifikát z CSR přes mock access-ca.
         status, _, text = call(
             base, "POST", org + "/access-certificates", {
                 "name": "eudiplo-access", "csr": csr_pem,
@@ -531,12 +513,13 @@ def main():
         assert access["status"] == "valid" and access["expirationDate"], text
         assert access["clientId"] == \
             "x509_san_dns:eudiplo.sandbox.walletmap.eu", text
-        assert state["ejbca_bodies"][0]["certificate_authority_name"] == \
-            "PID Issuer CA - CZ 02"
-        assert "organizationIdentifier" not in \
-            state["ejbca_bodies"][0]["subject_dn"]
-        assert "dNSName=eudiplo.sandbox.walletmap.eu" in \
-            state["ejbca_bodies"][0]["subject_alt_name"]
+        path, auth, body = state["access_ca_calls"][0]
+        assert path == "/v1/certificates" and auth == "Bearer test-access-token"
+        assert body["subject"]["organization_identifier"] == \
+            "EORCZ-CZ-SANDBOX-001"
+        assert body["subject"]["common_name"] == "EUDIPLO sandbox"
+        assert body["san_dns"] == ["eudiplo.sandbox.walletmap.eu"]
+        assert body["san_uri"] == ["https://eudiplo.sandbox.walletmap.eu/"]
         status, raw = call_bytes(
             base, "GET",
             org + f"/access-certificates/{access['id']}/download",
@@ -546,10 +529,13 @@ def main():
             base, "GET", org + "/access-certificates?environment=sandbox&limit=100",
             headers=hub)
         assert json.loads(text)["items"][0]["id"] == access["id"], text
-        status, _, _ = call(
+        status, _, text = call(
             base, "POST", org + f"/access-certificates/{access['id']}/revoke",
             {"revocationReason": "cessationOfOperation"}, headers=hub)
-        assert status == 501, status
+        assert status == 200, text
+        assert json.loads(text)["status"] == "revoked", text
+        assert state["access_ca_calls"][-1][0] == \
+            "/v1/certificates/AB12/revoke"
 
         assert all(HASH_PID not in text for text in seen), "hash_pid unikl do UI"
         print("Test UI registrátoru prošel.")
@@ -557,7 +543,7 @@ def main():
         proc.terminate()
         registrar.shutdown()
         k8s.shutdown()
-        ejbca.shutdown()
+        access_ca.shutdown()
 
 
 if __name__ == "__main__":

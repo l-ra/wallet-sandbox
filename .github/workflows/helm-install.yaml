@@ -267,6 +267,14 @@ jobs:
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar-ui' && inputs.namespace == 'edw-sbx'
         run: bash scripts/ci-rp-registrar-ui-verify.sh
 
+      - name: Ověřit hub shim přes access-ca
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar-ui' && inputs.namespace == 'edw-sbx'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: |
+          python3 -m pip install --quiet -r images/access-ca/requirements.txt
+          python3 scripts/ci-rp-registrar-ui-access-ca.py
+
       - name: Ověřit živé MCP EUDIPLO
         if: steps.kube.outputs.ready == 'true' && inputs.chart == 'eudiplo-mcp' && inputs.namespace == 'edw-sbx'
         env:

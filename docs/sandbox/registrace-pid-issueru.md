@@ -3,8 +3,8 @@
 PID Issuer (`pid.sandbox.walletmap.eu`) se zaregistruje standardním
 způsobem v registrátoru, stejně jako verifier registrátoru
 ([registrace-verifieru.md](registrace-verifieru.md)): přístupový
-certifikát (WRPAC) vydá EJBCA skrz registrátor, registrační certifikát
-(WRPRC) podepíše registrátor přes RC signer mimo EJBCA.
+certifikát (WRPAC) vydá access-ca skrz registrátor, registrační certifikát
+(WRPRC) podepíše registrátor přes RC signer.
 
 Důvod: se zapnutou kontrolou registračních certifikátů v peněžence
 vydání PID zablokuje hláška „Issuance blocked“, dokud PID Issuer běží

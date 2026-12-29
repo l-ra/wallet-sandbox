@@ -124,14 +124,14 @@ esac
                 for line in first_secrets.splitlines()
                 if line.startswith("password=")
             ]
-            self.assertEqual(len(passwords), 6)
+            self.assertEqual(len(passwords), 5)
             for password in passwords:
                 self.assertNotIn(password, combined)
                 self.assertNotIn(password, (root / "args").read_text())
 
             sql = (root / "sql").read_text()
             self.assertIn("wallet_sandbox_keycloak", sql)
-            self.assertIn("wallet_sandbox_ejbca", sql)
+            self.assertNotIn("wallet_sandbox_ejbca", sql)
             self.assertIn("'wallet_sandbox_rp_registrar'@'%'", sql)
             self.assertNotIn("SUPERUSER", sql.replace("NOSUPERUSER", ""))
             self.assertIn("CREATE ROLE wallet_sandbox_keycloak LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE", sql)
@@ -175,7 +175,7 @@ esac
             self.assertEqual(result.returncode, 0, result.stderr)
             restore_sql = (restore_root / "sql").read_text()
             self.assertIn("wallet_sandbox_restore_keycloak", restore_sql)
-            self.assertIn("wallet_sandbox_restore_ejbca", restore_sql)
+            self.assertNotIn("wallet_sandbox_restore_ejbca", restore_sql)
             self.assertNotIn("wallet_sandbox_keycloak", restore_sql.replace("wallet_sandbox_restore_keycloak", ""))
             combined = result.stdout + result.stderr
             self.assertNotIn(env["POSTGRES_BOOTSTRAP_PASSWORD"], combined)

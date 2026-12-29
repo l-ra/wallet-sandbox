@@ -3,7 +3,7 @@
 Krok 1 konsolidace PKI (issue #105). Verifier registrátoru
 (`rp-verifier.sandbox.walletmap.eu`) se zaregistruje standardním způsobem
 jako relying party v registrátoru a jeho přístupový certifikát (WRPAC)
-vydá EJBCA skrz registrátor. Registrační certifikát (WRPRC) podepíše
+vydá access-ca skrz registrátor. Registrační certifikát (WRPRC) podepíše
 registrátor přes RC signer mimo EJBCA; není to X.509 certifikát, ale
 podepsaný JWT token.
 
@@ -22,9 +22,9 @@ jako předtím.
   přes GitHub Actions; postup níže začíná až po jejím potvrzení.
 - Peněženka v telefonu s operátorským mdoc PID (`sandbox-operator`).
   SD-JWT formát k přihlášení do registrátoru nestačí.
-- EJBCA CA je v LoTE `WRPACProviders` (nasazeno 26. 12. 2026,
-  sequence 7). Peněženka si LoTE cachuje 24 hodin; pokud prezentace
-  hlásí neověřenou relying party, restartuj aplikaci peněženky.
+- Access CA i EJBCA CA jsou v LoTE `WRPACProviders` (sekvence 8).
+  Peněženka si LoTE cachuje 24 hodin; pokud prezentace hlásí
+  neověřenou relying party, restartuj aplikaci peněženky.
 
 ## Postup operátora
 
@@ -74,7 +74,7 @@ jako předtím.
    seznam registrací `/wrp`.
 3. Operátor zopakuje přihlášení v UI registrátoru (kroky 1–2 výše).
    Úspěch znamená, že peněženka přijala registrovaný přístupový
-   certifikát z EJBCA i registrovaný WRPRC.
+   certifikát z access-ca i registrovaný WRPRC.
 
 ## Návratová cesta
 

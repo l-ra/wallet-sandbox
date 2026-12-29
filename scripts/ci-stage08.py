@@ -15,7 +15,6 @@ DB_SECRETS = (
     "pid-issuer-db",
     "wallet-provider-db",
     "rp-registrar-db",
-    "ejbca-db",
 )
 DUMPS = (
     ("POSTGRES", "keycloak-db", "wallet_sandbox_keycloak", "wallet_sandbox_restore_keycloak", "keycloak.sql"),
@@ -28,13 +27,12 @@ DUMPS = (
         "wallet-provider.sql",
     ),
     ("MARIADB", "rp-registrar-db", "wallet_sandbox_rp_registrar", "wallet_sandbox_restore_rp_registrar", "rp-registrar.sql"),
-    ("MARIADB", "ejbca-db", "wallet_sandbox_ejbca", "wallet_sandbox_restore_ejbca", "ejbca.sql"),
 )
 VOLUMES = (
     ("eudiplo-api", "api", "/app/data", "eudiplo-data.tar", ()),
     ("status-list", "status-list", "/var/opt/status_lists", "status-list-data.tar", ()),
     ("trust", "trust", "/usr/share/nginx/html", "trust-data.tar", ("index.html", "./index.html")),
-    ("ejbca", "ejbca", "/mnt/persistent", "ejbca-data.tar", ()),
+    ("access-ca", "access-ca", "/data", "access-ca-data.tar", ()),
 )
 VOLUME_RESTORE_SCRIPT = (
     "set -eu; dest=$1; tmp=$dest/.wallet-sandbox-restore; "

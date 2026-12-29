@@ -14,7 +14,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 - EUDIPLO 11.3.0 běží v namespace `edw-sbx` jako release `default`. Veřejné HTTPS na `eudiplo.sandbox.walletmap.eu` a `eudiplo-api.sandbox.walletmap.eu` odpovídá. Ostatní sandboxové služby jádra jsou nasazené, včetně registrátoru na `rp-registry.sandbox.walletmap.eu`. Chart a values v Gitu samy o sobě nejsou důkazem běžící instance; důkazem jsou worklogy a přímé HTTPS.
 - Veřejná DNS jména `*.sandbox.walletmap.eu` se překládají na `hamp.r73.info`. EUDIPLO má certifikát pro každý host přes cert-manager a `letsencrypt-issuer`, bez wildcardu. Kontrola přístupů DNS ani TLS sama neověřuje.
 - Veřejná rozhraní se ověřují přímými HTTPS requesty na hostname. Na adresu Ingress ve `status.loadBalancer` se nečeká; infrastruktura ji nenastavuje.
-- Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP, EJBCA a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
+- Na `hamp.r73.info` už běží PostgreSQL a MariaDB. Sandbox využije obě stávající instance. PostgreSQL bude sloužit pro Keycloak, PID Issuer a Wallet Provider. MariaDB bude sloužit pro registrátor RP a případný Trusted List Manager. Pro každou službu vznikne samostatná sandboxová databáze a aplikační účet. Databáze a aplikační účty při nasazení založí bootstrapový účet daného enginu; podrobnosti jsou v oddílu [Databáze a bootstrap](#databáze-a-bootstrap).
 - Evidenci osob i jejich přihlášení zajistí Keycloak. Referenční PID Issuer vydává PID z uživatelských atributů. Referenční Wallet Provider vydává WIA a KA. Referenční Verifier Endpoint obsluhuje přihlášení do registrátoru. EUDIPLO obsluhuje prezentaci v cílovém scénáři.
 - První build je Android, s připnutým release `2026.12.44-Demo` a vlastní variantou `sandbox`. Počítáme s fyzickým telefonem. Matice verzí je v [docs/versions.md](versions.md) podle pravidla nejnovější stabilní, jinak nejnovější vydaná verze; úkol eviduje [#18](https://github.com/l-ra/wallet-sandbox/issues/18). Služby na cíli běží na připnutých verzích. Kompatibilita APK na telefonu zatím ověřená není.
 - Pro vlastní důvěru použijeme podepsané LoTE podle ETSI TS 119 602. Etapa 09 je přeskočená: XML TL a LoTL se nepřidávají a jádro zůstává na podepsaných LoTE. Etapa 03 PKI založila a LoTE publikovala na `trust.sandbox.walletmap.eu`. EUDIPLO při ověření PID připíná certifikát podepisovatele LoTE k `PIDProviders.jwt`. Testovací EAA používá `PubEAAProviders.jwt` a atestaci peněženky `WalletProviders.jwt`.
@@ -39,7 +39,7 @@ Druhá etapa přidá SD-JWT PID, správu životního cyklu testovacích dokladů
 | Rozcestník a architektura | `https://rozcestnik.sandbox.walletmap.eu` |
 | Access CA (veřejně jen health, CA a CRL) | `https://access-ca.sandbox.walletmap.eu` |
 
-Aplikace se připojí z Kubernetes ke stávajícím databázím na serveru přes interní síť. Helm values budou obsahovat parametry připojení a odkazy na Kubernetes Secrets. Správa EJBCA, Registration RC Signer a Trust Validator využijí interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
+Aplikace se připojí z Kubernetes ke stávajícím databázím na serveru přes interní síť. Helm values budou obsahovat parametry připojení a odkazy na Kubernetes Secrets. Vydávací API access-ca, Registration RC Signer a Trust Validator využijí interní Kubernetes Services. Správcovský přístup k veřejně adresovaným aplikacím omezíme na operátory.
 
 ## Databáze a bootstrap
 
@@ -79,7 +79,7 @@ Cílový postup při nasazení, před Helm instalací služby:
 
 Postup je opakovatelný: druhé spuštění existující databáze, účty ani Kubernetes Secrets nemění, pokud Secret i účet existují a heslo sedí. Když účet existuje a bootstrap ho podle modelu enginu spravovat nemůže, běh skončí chybou bez vypsání tajných hodnot. Zkouška obnovy v etapě 08 použije stejný bootstrap s `NAMESPACE=edw-sbx-restore` a databázemi `wallet_sandbox_restore_*`. Názvy Secretů zůstanou stejné, protože leží v jiném namespace.
 
-Aplikační databáze a aplikační Kubernetes Secrets zakládá workflow `.github/workflows/app-db-bootstrap.yaml`. Stejný bootstrap běží před Helm instalací služby, která databázi potřebuje. Provozní databáze Keycloak, PID Issuer, Wallet Provider, registrátor RP a EJBCA už na cíli existují.
+Aplikační databáze a aplikační Kubernetes Secrets zakládá workflow `.github/workflows/app-db-bootstrap.yaml`. Stejný bootstrap běží před Helm instalací služby, která databázi potřebuje. Provozní databáze Keycloak, PID Issuer, Wallet Provider a registrátor RP už na cíli existují.
 
 Bootstrap účty jsou založené a kontrola přístupů je ověřila. Další práce na cíli jde jen přes GitHub Actions.
 

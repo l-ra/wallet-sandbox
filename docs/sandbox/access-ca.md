@@ -5,7 +5,7 @@ komponenta a má být úplně odstraněna. Přístupové certifikáty (WRPAC)
 vydává vlastní služba `access-ca` (Python + `cryptography`), podřízená CA
 pod bootstrap `Wallet Sandbox WRPAC CA`. Tahle stránka popisuje službu a její napojení podle plánu z issue #162:
 krok 1 služba, krok 3 registrátor, krok 4 hub shim, krok 5 LoTE
-přes access-ca a rozcestník; odstranění EJBCA je další krok.
+přes access-ca a rozcestník, krok 6 odstranění EJBCA.
 
 ## Proč vlastní služba
 
@@ -221,11 +221,22 @@ kontroluje všechny tři entity a shodu certifikátu access-ca
 s veřejným `/ca.crt`. EJBCA CA v LoTE zůstane, dokud Lu
 nepřeregistruje verifier a PID Issuer na certifikáty z access-ca.
 
-## Otevřené body dalších kroků
+## Odstranění EJBCA
 
-- Snapshot PKI a rozcestník s kartou access-ca.
-- Odstranění EJBCA z deploymentu, chartu a workflow; EJBCA CA v LoTE
-  zůstane, dokud Lu nepřeregistruje verifier a PID Issuer.
+EJBCA je odstraněná z deploymentu, chartu, workflow i etapy 05
+(issue #162, krok 6). Deployment z clusteru odstraňuje ruční workflow
+`ejbca-remove.yaml`; záměrně nemaže ConfigMap `ejbca-ca-certs`
+(EJBCA CA dál zůstává entitou v LoTE), zbylé EJBCA Secrets, PVC
+`ejbca-data` ani MariaDB databázi `wallet_sandbox_ejbca`. Ty se
+uklidí až po přeregistraci verifieru a PID Issueru na certifikáty
+z access-ca; postup pro Lu je v
+[preregistrace-access-ca.md](preregistrace-access-ca.md).
+
+## Otevřené body
+
+- Přeregistrace verifieru, PID Issueru a EUDIPLO na certifikáty
+  z access-ca (vyžaduje operátorský PID na telefonu), potom odebrání
+  entity EJBCA CA z LoTE a úklid zbylých EJBCA Secretů, PVC a databáze.
 - Rotace tokenu a klíče CA zatím nemá automatiku; nový klíč CA znamená
   novou podřízenou CA a přeregistraci, token se rotuje smazáním Secretu
   `access-ca-auth` a opakovaným `prepare` plus restartem volajících.

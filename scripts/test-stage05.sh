@@ -55,7 +55,6 @@ fi
 
 bash scripts/helm-lint.sh rp-registrar rp-registrar edw-sbx
 bash scripts/helm-lint.sh rp-verifier rp-verifier edw-sbx
-bash scripts/helm-lint.sh ejbca ejbca edw-sbx
 bash scripts/helm-lint.sh rprc-signer rprc-signer edw-sbx
 bash scripts/helm-lint.sh sandbox-tsa sandbox-tsa edw-sbx
 python3 -m py_compile scripts/ci-stage05.py scripts/ci-stage04.py images/sandbox-tsa/server.py
@@ -90,10 +89,6 @@ grep -q 'file:///keys/verifier.jks' <<<"$rendered"
 grep -q 'VERIFIER_INTENDEDUSES_0_ID' <<<"$rendered"
 grep -q 'key: VERIFIER_INTENDEDUSES_0_ID' <<<"$rendered"
 grep -q 'VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE' <<<"$rendered"
-
-rendered=$(helm template ejbca ejbca --namespace edw-sbx)
-grep -q 'TLS_SETUP_ENABLED' <<<"$rendered"
-grep -q '8443' <<<"$rendered"
 
 rendered=$(helm template rprc-signer rprc-signer --namespace edw-sbx)
 grep -q 'TIMESTAMP_AUTHORITY_CERTIFICATE_FILEPATH' <<<"$rendered"

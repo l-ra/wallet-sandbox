@@ -258,7 +258,7 @@ def check_verifier_san(leaf: Path) -> None:
         fail(
             "Registrovaný přístupový certifikát verifieru nemá SAN DNS "
             f"{VERIFIER_DNS}; verifier se nepřepíná a zůstává na bootstrap "
-            "certifikátech. Zkontrolujte supportURI registrace a profil EJBCA."
+            "certifikátech. Zkontrolujte supportURI registrace a vydání přes access-ca."
         )
 
 
@@ -509,8 +509,6 @@ def main() -> int:
         ensure_verifier_keystore(pki_dir, work)
         ensure_tsa_material(pki_dir, work)
         ensure_registrar_material(pki_dir)
-        if not secret_exists("ejbca-env"):
-            apply_secret("ejbca-env", literals={"TLS_SETUP_ENABLED": "simple"})
         print("Secrets etapy 05 jsou připravené. Tajné hodnoty se nevypisují.")
         return 0
     if command == "schema":

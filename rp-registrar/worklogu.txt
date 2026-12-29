@@ -14,3 +14,4 @@ Etapa 05 po helm upgrade restartuje deployment registrátoru, aby se při stejn�
 Opraveno načítání důvěryhodných CA registrátoru: Secret nese pid-ca.pem (upstream čte jen .pem) a image klíčuje CA podle subjectu, protože PID CA je intermediate. Bez toho registrátor odmítal PID hláškou Certificate wasnt emitted by a Trusted CA a UI chybový text uložilo jako hash_pid.
 Opraven zdvojený endpoint EJBCA v image registrátoru; EJBCA na původní cestu vracela 404 a vydání přístupového certifikátu padalo. Cíl se z této revize ještě neměnil.
 Registrátor bere API klíč Status Listu ze Secretu a zemi CZ místo testovací FC. Cíl se z této revize ještě neměnil.
+Registrátor vydává přístupové certifikáty přes interní access-ca místo EJBCA REST: patch image deleguje na app.access_ca, chart bere token ze Secretu access-ca-auth a klientský P12 ani EJBCA env už nemountuje; cíl se z této revize ještě neměnil a tajné hodnoty se nevypsaly.

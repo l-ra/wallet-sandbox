@@ -64,43 +64,46 @@ if text.count(old) != 1:
 init.write_text(text.replace(old, new, 1))
 if "issuer=certificate.subject" not in init.read_text():
     raise SystemExit("Patch trusted CA registrátoru se nepodařil.")
-# Upstream endpoint EJBCA je zdvojený (.../pkcs10enroll/certificate/pkcs10enroll)
-# a EJBCA na něj vrací 404. Správná cesta je jednoduchá.
-ejbca_cfg = pathlib.Path("/app/app/app_config/EJBCA_config.py")
-text = ejbca_cfg.read_text()
-old = 'endpoint= "/certificate/pkcs10enroll/certificate/pkcs10enroll"'
-new = 'endpoint= "/certificate/pkcs10enroll"'
-if text.count(old) != 1:
-    raise SystemExit("Registrátor v0.2.2 nemá právě jeden zdvojený EJBCA endpoint.")
-ejbca_cfg.write_text(text.replace(old, new, 1))
-if "pkcs10enroll/certificate" in ejbca_cfg.read_text():
-    raise SystemExit("Patch EJBCA endpointu registrátoru se nepodařil.")
-# EJBCA CE nezná organizationIdentifier jako DN pole EE profilu a enroll
-# bez subject_dn validuje DN z CSR. Posíláme proto subject_dn bez
-# organizationIdentifier; plné DN včetně něj nese CSR a cert profil má
-# povolený DN override, takže se dostane do vydaného certifikátu.
+# Přístupové certifikáty vydává interní access-ca místo EJBCA REST
+# (issue #162). Upstream funkce getJsonBody, getTrustManagerOfCACertificate
+# a http_post_requests_with_custom_ssl_context se nahradí delegací na
+# app.access_ca (kopíruje se do image níže); cesta /wallet_rp/certificate
+# pak volá POST {ACCESS_CA_URL}/v1/certificates s bearer tokenem ze
+# Secretu access-ca-auth. DN včetně organizationIdentifier a SAN nese
+# CSR registrátoru, access-ca je převezme z parametrů entity.
+import re
 text = ejbca_func.read_text()
-old = "    return payload\n\ndef getTrustManagerOfCACertificate"
-new = (
-    "    try:\n"
-    "        _csr = x509.load_pem_x509_csr(certificateRequest.encode())\n"
-    "        _parts = []\n"
-    "        for _attr in _csr.subject:\n"
-    "            if _attr.oid.dotted_string == '2.5.4.97':\n"
-    "                continue\n"
-    "            _short = {'2.5.4.3': 'CN', '2.5.4.10': 'O', '2.5.4.6': 'C', '2.5.4.7': 'L', '2.5.4.8': 'ST'}.get(_attr.oid.dotted_string, _attr.oid.dotted_string)\n"
-    "            _parts.append(f'{_short}={_attr.value}')\n"
-    "        if _parts:\n"
-    "            payload['subject_dn'] = ','.join(_parts)\n"
-    "    except Exception:\n"
-    "        pass\n"
-    "    return payload\n\ndef getTrustManagerOfCACertificate"
-)
+replacements = [
+    (r"def getJsonBody\(.*?\n(?=\ndef getTrustManagerOfCACertificate)",
+     "def getJsonBody(certificateRequest, certificateAuthorityName, countryName):\n"
+     "    from app.access_ca import build_payload\n"
+     "    return build_payload(certificateRequest)\n"),
+    (r"def getTrustManagerOfCACertificate\(.*?\n(?=\ndef http_post_requests)",
+     "def getTrustManagerOfCACertificate(ManagementCA):\n"
+     "    # P12 nese jen listový certifikát jako dosud; řetěz CA je v LoTE\n"
+     "    # WRPACProviders a na veřejném /chain.pem access-ca.\n"
+     "    return None\n"),
+    (r"def http_post_requests_with_custom_ssl_context\(.*?\n(?=\ndef generateCertificateRequest)",
+     "def http_post_requests_with_custom_ssl_context(trust_manager, key_manager_filepath, key_manager_password, url, json_body, headers):\n"
+     "    from app.access_ca import EnrollResponse, enroll\n"
+     "    return EnrollResponse(enroll(url, json_body, os.getenv('ACCESS_CA_TOKEN', '')))\n"),
+]
+for pattern, replacement in replacements:
+    text, count = re.subn(pattern, replacement, text, flags=re.S)
+    if count != 1:
+        raise SystemExit(f"Patch access-ca registrátoru nenašel právě jeden cíl: {pattern}")
+ejbca_func.write_text(text)
+if "pkcs10enroll" in ejbca_func.read_text() or "build_payload" not in ejbca_func.read_text():
+    raise SystemExit("Patch access-ca registrátoru se nepodařil.")
+routes = pathlib.Path("/app/app/RPR_routes.py")
+text = routes.read_text()
+old = '    postUrl = "https://" + ejbca.cahost + "/ejbca/ejbca-rest-api/v1" + ejbca.endpoint'
+new = '    postUrl = os.getenv("ACCESS_CA_URL", "http://access-ca:8080").rstrip("/") + "/v1/certificates"'
 if text.count(old) != 1:
-    raise SystemExit("Registrátor v0.2.2 nemá právě jeden return payload v getJsonBody.")
-ejbca_func.write_text(text.replace(old, new, 1))
-if "payload['subject_dn']" not in ejbca_func.read_text():
-    raise SystemExit("Patch subject_dn registrátoru se nepodařil.")
+    raise SystemExit("Registrátor v0.2.2 nemá právě jeden postUrl EJBCA.")
+routes.write_text(text.replace(old, new, 1))
+if "ejbca.cahost" in routes.read_text():
+    raise SystemExit("Patch postUrl access-ca registrátoru se nepodařil.")
 # Status List sandboxu zná země CZ a WS a vyžaduje skutečný API klíč;
 # upstream posílá zemi FC a klíč test.
 routes = pathlib.Path("/app/app/RPR_routes.py")
@@ -124,6 +127,8 @@ routes.write_text(text)
 
 PY
 
+COPY access_ca.py /app/app/access_ca.py
+RUN python -m py_compile /app/app/access_ca.py /app/app/EJBCA_and_DB_func.py /app/app/RPR_routes.py
 WORKDIR /app
 RUN python -m pip install --upgrade pip \
     && pip install --no-cache-dir -r app/requirements.txt

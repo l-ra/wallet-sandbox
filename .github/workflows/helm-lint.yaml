@@ -88,3 +88,8 @@ jobs:
         run: |
           python3 -m pip install --quiet -r images/access-ca/requirements.txt
           python3 scripts/test-access-ca.py
+
+      - name: Test klienta access-ca registrátoru
+        run: |
+          python3 -m pip install --quiet -r images/access-ca/requirements.txt
+          python3 scripts/test-rp-registrar-access-ca.py

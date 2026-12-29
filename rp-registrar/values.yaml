@@ -27,10 +27,14 @@ database:
   name: wallet_sandbox_rp_registrar
   existingSecret: rp-registrar-db
 
-existingSecret: rp-registrar-env
 trustedCasSecret: rp-registrar-trusted-cas
 wrprcSecret: rp-registrar-wrprc
-ejbcaClientSecret: rp-registrar-ejbca
+
+# Přístupové certifikáty vydává interní access-ca (issue #162); bearer
+# token čte pod ze Secretu access-ca-auth, hodnota v Gitu není.
+accessCa:
+  url: http://access-ca:8080
+  authSecret: access-ca-auth
 
 persistence:
   enabled: false

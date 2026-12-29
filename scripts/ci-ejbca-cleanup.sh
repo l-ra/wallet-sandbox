@@ -86,6 +86,9 @@ with tempfile.TemporaryDirectory() as td:
                             "operation": "EQUAL"}]),
         ("subject-like", [{"property": "SUBJECT_DN", "value": TARGET_CN,
                            "operation": "LIKE"}]),
+        ("subject-like-wildcard", [{"property": "SUBJECT_DN",
+                                    "value": "%" + TARGET_CN + "%",
+                                    "operation": "LIKE"}]),
         ("username", [{"property": "USERNAME", "value": "rp-registrar",
                        "operation": "EQUAL"}]),
     ]
@@ -103,8 +106,16 @@ with tempfile.TemporaryDirectory() as td:
                 print(f"Hledání {label}: {str(msg)[:200]}")
             continue
         search_ok = True
-        for item in data.get("certificates") or []:
+        items = data.get("certificates") or []
+        print(f"Hledání {label}: nalezeno {len(items)} certifikátů, "
+              f"klíče odpovědi {sorted(data.keys())}")
+        for item in items:
             subject = field(item, "subject_dn", "subjectDn", "subjectDN", "subject")
+            if label == "username":
+                print("Certifikát end entity: subject={} serial={} status={}".format(
+                    subject,
+                    field(item, "serial_number", "serialNumber", "serial"),
+                    field(item, "status", "certificate_status")))
             if cn_of(subject) != TARGET_CN:
                 continue
             serial = field(item, "serial_number", "serialNumber", "serial")

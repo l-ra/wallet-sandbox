@@ -19,3 +19,17 @@ MCP klient se připojí na URL `https://eudiplo-mcp.sandbox.walletmap.eu/mcp` tr
 ## Nasazení a ověření
 
 Image se publikuje workflow `ghcr-publish.yaml` s volbou `eudiplo-mcp`, nasazení workflow `helm-install.yaml` s chartem `eudiplo-mcp`, release `eudiplo-mcp`, namespace `edw-sbx`. Workflow před instalací připraví Secret s tokenem a po rolloutu ověří živé MCP: initialize, počet nástrojů 180 a read-only volání `app_controller_get_version`, aniž by vypsalo token. Lokální mock test je `scripts/test-eudiplo-mcp.py`.
+
+## OAuth 2.1 a připojení do ChatGPT
+
+Od verze 0.2.0 je MCP server zároveň OAuth 2.1 resource serverem i minimálním authorization serverem podle MCP authorization spec, aby šel připojit jako konektor do cloudového ChatGPT. Statický bearer token dál funguje pro klienty, kteří ho umí poslat.
+
+- Protected Resource Metadata (RFC 9728): `GET /.well-known/oauth-protected-resource` (i varianta `/.well-known/oauth-protected-resource/mcp`) vrací `resource` `https://eudiplo-mcp.sandbox.walletmap.eu/mcp`, `authorization_servers` a scope `mcp`.
+- Neautorizovaný požadavek na `/mcp` vrací 401 s hlavičkou `WWW-Authenticate: Bearer resource_metadata="https://eudiplo-mcp.sandbox.walletmap.eu/.well-known/oauth-protected-resource", scope="mcp"`.
+- Authorization server metadata: `GET /.well-known/oauth-authorization-server` s endpointy `/oauth/authorize`, `/oauth/token` a `/oauth/register`.
+- Dynamic client registration (RFC 7591): `POST /oauth/register` přijme `redirect_uris` (jen https, případně http://localhost) a vydá veřejného klienta bez secretu; registrace klientů a autorizační kódy žijí jen v paměti procesu, po restartu se klient registruje znovu.
+- Authorization code flow s povinným PKCE S256 a resource indicatorem (RFC 8707): authorize stránka žádá operátorský token (stejná hodnota jako statický bearer token ze Secretu `eudiplo-mcp-auth`), po schválení přesměruje zpět s jednorázovým kódem (platnost 5 minut).
+- Token endpoint vydává JWT access token (HS256, platnost 1 hodina, `aud` je resource URL, scope `mcp`) a refresh token (platnost 30 dní). Podpisový klíč je odvozený z operátorského tokenu, takže tokeny přežijí restart služby; JWKS se nepublikuje, tokeny ověřuje jen samotná služba.
+- Připojení v ChatGPT: přidat MCP konektor s URL `https://eudiplo-mcp.sandbox.walletmap.eu/mcp` a autentizací OAuth; ChatGPT si klienta zaregistruje samo, přesměruje na authorize stránku sandboxu, operátor zadá token ze Secretu a schválí. Žádný client id ani secret se ručně nevyplňuje.
+
+Omezení: jeden scope `mcp` pro všechny nástroje včetně mazacích, žádní per-klient uživatelé ani revokace jednotlivých tokenů; zneplatnění všech OAuth tokenů i statického přístupu znamená rotaci tokenu v Secretu `eudiplo-mcp-auth` a restart služby.

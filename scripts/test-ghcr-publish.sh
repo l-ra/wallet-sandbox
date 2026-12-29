@@ -73,5 +73,5 @@ grep -q 'FROM python:3.15.3-alpine3.25' images/rp-registrar-ui/Dockerfile || fai
 printf 'Kontrola multiplatformní publikace GHCR prošla.\n'
 
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/eudiplo-mcp' eudiplo-mcp/values.yaml || fail 'Chart eudiplo-mcp neukazuje na sandboxový image.'
-grep -q 'eudiplo-mcp) tag="0.1.0"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná MCP EUDIPLO na 0.1.0.'
+grep -q 'eudiplo-mcp) tag="0.2.0"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná MCP EUDIPLO na 0.2.0.'
 

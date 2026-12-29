@@ -42,7 +42,7 @@ jobs:
             sandbox-tsa) tag="0.1.0" ;;
             rozcestnik) tag="0.4.5" ;;
             rp-registrar-ui) tag="0.3.7" ;;
-            eudiplo-mcp) tag="0.1.0" ;;
+            eudiplo-mcp) tag="0.2.0" ;;
             *) printf 'Neznámý image.\n' >&2; exit 1 ;;
           esac
           ref="ghcr.io/${{ github.repository_owner }}/wallet-sandbox/${image}:${tag}"

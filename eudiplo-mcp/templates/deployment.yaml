@@ -38,6 +38,8 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.eudiplo.tenantSecret | quote }}
                   key: CLIENT_SECRET
+            - name: PUBLIC_BASE_URL
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
             - name: MCP_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:

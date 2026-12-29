@@ -94,16 +94,28 @@ with tempfile.TemporaryDirectory() as td:
         if "BEGIN CERTIFICATE" not in text:
             compact = re.sub(r"\s+", "", text)
             der = None
-            for altchars in (None, b"-_"):
-                try:
-                    padded = compact + "=" * (-len(compact) % 4)
-                    candidate = base64.b64decode(padded, altchars=altchars,
-                                                 validate=altchars is None)
-                except Exception:
-                    continue
+            # EJBCA vrací certifikát dvojitě base64-kódovaný, dekóduje se
+            # proto opakovaně, dokud nevznikne DER (začíná 0x30).
+            for _ in range(3):
+                candidate = None
+                for altchars in (None, b"-_"):
+                    try:
+                        padded = compact + "=" * (-len(compact) % 4)
+                        decoded = base64.b64decode(
+                            padded, altchars=altchars,
+                            validate=altchars is None)
+                    except Exception:
+                        continue
+                    if decoded[:1] == b"\x30" or all(
+                            32 <= byte < 127 for byte in decoded[:64]):
+                        candidate = decoded
+                        break
+                if candidate is None:
+                    break
                 if candidate[:1] == b"\x30":
                     der = candidate
                     break
+                compact = re.sub(r"\s+", "", candidate.decode("ascii"))
             if der is None and re.fullmatch(r"[0-9a-fA-F]+", compact) \
                     and len(compact) % 2 == 0:
                 der = bytes.fromhex(compact)

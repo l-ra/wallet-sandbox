@@ -93,8 +93,22 @@ with tempfile.TemporaryDirectory() as td:
         text = str(raw).strip()
         if "BEGIN CERTIFICATE" not in text:
             compact = re.sub(r"\s+", "", text)
-            if re.fullmatch(r"[0-9a-fA-F]+", compact) and len(compact) % 2 == 0:
-                compact = base64.b64encode(bytes.fromhex(compact)).decode()
+            der = None
+            for altchars in (None, b"-_"):
+                try:
+                    padded = compact + "=" * (-len(compact) % 4)
+                    candidate = base64.b64decode(padded, altchars=altchars,
+                                                 validate=altchars is None)
+                except Exception:
+                    continue
+                if candidate[:1] == b"\x30":
+                    der = candidate
+                    break
+            if der is None and re.fullmatch(r"[0-9a-fA-F]+", compact) \
+                    and len(compact) % 2 == 0:
+                der = bytes.fromhex(compact)
+            if der is not None:
+                compact = base64.b64encode(der).decode()
             lines = [compact[i:i + 64] for i in range(0, len(compact), 64)]
             text = ("-----BEGIN CERTIFICATE-----\n" + "\n".join(lines)
                     + "\n-----END CERTIFICATE-----\n")
@@ -105,8 +119,10 @@ with tempfile.TemporaryDirectory() as td:
              "-subject", "-issuer"],
             capture_output=True, text=True)
         if out.returncode != 0:
-            print("openssl x509 selhalo: format={} délka={} chyba={}".format(
+            print("openssl x509 selhalo: format={} délka={} znaky={} chyba={}".format(
                 item.get("response_format"), len(str(raw)),
+                "".join(sorted(set(str(raw)) - set(
+                    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"))),
                 out.stderr.strip()[:200]))
             return None, None
         subject = issuer = None

@@ -10,3 +10,4 @@ Hub shim posílá EJBCA subject_dn bez organizationIdentifier a SAN přes subjec
 QR přihlášení má větší tichou zónu a CSS ho neořezává, verze UI 0.3.5; cíl se z této revize ještě neměnil.
 QR SVG dostává viewBox, CSS škálování ho neořezává, verze UI 0.3.6; cíl se z této revize ještě neměnil.
 Šablona PID Issuer cílí do vlastního Secretu pid-issuer-registration se Support URI hostu PID Issueru, RBAC rozšířené na tři Secrety, verze UI 0.3.7; cíl se z této revize ještě neměnil.
+Hub shim podepisuje CSR z EUDIPLO přes access-ca místo EJBCA REST, DN včetně organizationIdentifier doplní access-ca podle registrace a revokace jde přes access-ca; verze UI 0.3.8, cíl se z této revize ještě neměnil a tajné hodnoty se nevypsaly.

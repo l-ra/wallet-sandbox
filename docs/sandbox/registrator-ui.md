@@ -18,7 +18,7 @@ Nová služba `rp-registrar-ui` v namespace `edw-sbx`, veřejný host
 image `ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui:0.3.3` z
 `images/rp-registrar-ui/` (základ `python:3.15.3-alpine3.25`, jediná
 závislost `segno==1.6.6` pro QR kód, stejně jako upstream registrátor,
-plus `openssl` pro klientské P12 a parsování certifikátů hub shimu).
+plus `openssl` pro parsování certifikátů hub shimu).
 
 Backend je Python jen se standardní knihovnou. Volá veřejné API registrátoru
 `https://rp-registry.sandbox.walletmap.eu` a Kubernetes API v clusteru.
@@ -92,29 +92,28 @@ Překlad:
   best-effort přes šablonu PID Issueru) shim získá z registrátoru
   (`/intended_use/certificate`) a JWT drží v paměti pro stažení.
 - Access certificate: registrátor CSR neumí, takže shim CSR z EUDIPLO
-  podepíše přes EJBCA REST (`pkcs10enroll`, profily WRPAC, CA
-  `PID Issuer CA - CZ 02`) stejně jako registrátor, s mTLS klientským P12
-  ze Secretů `rp-registrar-ejbca` a `rp-registrar-env` (chart je mountuje
-  volitelně; bez nich endpoint vrací 501). P12 se při prvním použití
-  převede `openssl` do tmpfs, heslo jde jen přes prostředí. Server EJBCA
-  se ověřuje proti `management-ca.pem` bez kontroly jména hosta; bez CA
-  souboru se neověřuje, stejně jako v registrátoru, a to jen uvnitř
-  clusteru. CSR z EUDIPLO má subject jen `CN=<keyId>`, shim proto posílá
-  `subject_dn` s registrovanou identitou včetně
-  `organizationIdentifier=EORCZ-CZ-SANDBOX-001`, aby seděl s `sub` WRPRC.
-  Jestli EJBCA `subject_dn` přijme a profil WRPAC takový subject povolí,
-  ověří až živý test.
+  podepíše přes interní access-ca (issue #162) na
+  `POST http://access-ca:8080/v1/certificates` s bearer tokenem ze
+  Secretu `access-ca-auth` (chart ho předává jako `ACCESS_CA_TOKEN`;
+  bez něj endpoint vrací 501). CSR z EUDIPLO má subject jen
+  `CN=<keyId>`, shim proto posílá parametry entity podle registrace:
+  `CN=EUDIPLO sandbox`, `O=Wallet Sandbox`, `C=CZ` a
+  `organizationIdentifier=EORCZ-CZ-SANDBOX-001`, aby DN sedělo s `sub`
+  WRPRC, a SAN DNS i URI hostu `eudiplo.sandbox.walletmap.eu`, aby
+  seděl `client_id` `x509_san_dns`. Vydavatel je podřízená
+  `Wallet Sandbox Access CA` pod bootstrap WRPAC CA.
 - Chyby jsou problem JSON s `detail`, jak klient EUDIPLO čeká. Revokace
-  přístupových i registračních certifikátů vrací 501, registrátor ji neumí;
+  přístupového certifikátu jde přes access-ca podle sériového čísla;
+  revokace registračních certifikátů vrací 501, registrátor ji neumí.
   EUDIPLO revokaci volá jen best-effort při neuložení certifikátu.
 
 Omezení: stav shimu (mapování credential requestů na intended uses,
 seznamy, vydané certifikáty) je jen v paměti procesu. Restart ho ztrácí;
 stažení certifikátů v EUDIPLO probíhá hned po vytvoření a credential
 request se po restartu založí znovu, takže to pro sandbox stačí.
-Předpokladem důvěry peněženky zůstává přidání EJBCA CA do LoTE
-`WRPACProviders`; bez něj peněženka přístupový certifikát z registrátoru
-odmítne, i když registrace přes shim projde.
+Předpokladem důvěry peněženky je access-ca v LoTE `WRPACProviders`
+(krok 5 issue #162); bez něj peněženka přístupový certifikát odmítne,
+i když registrace přes shim projde.
 
 ## Oprávnění a rizika
 

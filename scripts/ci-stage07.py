@@ -200,6 +200,18 @@ def main() -> int:
     presentation_id = pick_presentation_config(configs) if list_status == 200 else None
     if not presentation_id:
         print("Prezentace mdoc PID chybí. Issuance konfigurace se přeskočí.")
+        if isinstance(configs, list):
+            for config in configs:
+                if isinstance(config, dict):
+                    creds = (config.get("dcql_query") or {}).get("credentials") or []
+                    summary = [
+                        (c.get("id"), (c.get("meta") or {}).get("doctype_value"),
+                         [claim.get("path") for claim in c.get("claims") or []])
+                        for c in creds if isinstance(c, dict)
+                    ]
+                    print(f"  konfigurace {config.get('id')}: {summary}")
+        else:
+            print(f"  seznam konfigurací má tvar {type(configs).__name__}")
     else:
         seed = fill_wallet_trust(load_json("issuance.json"), der_b64)
         seed["authorizationServers"][0]["presentationConfigId"] = presentation_id

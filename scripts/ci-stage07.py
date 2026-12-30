@@ -223,8 +223,15 @@ def main() -> int:
         issuance = merge_issuance(live if live_status == 200 else None, seed, issuer_jwt)
         if (issuance.get("signedMetadata") or {}).get("keyChainId") == "eudiplo-access":
             kc_status, chains = stage06.http_json("GET", "/api/key-chain", token)
-            ids = [c.get("id") for c in chains if isinstance(c, dict)] if isinstance(chains, list) else type(chains).__name__
-            print(f"Key chainy tenantu: {ids}")
+            if isinstance(chains, list):
+                for chain in chains:
+                    if isinstance(chain, dict):
+                        keys = chain.get("keys") or []
+                        print(f"Key chain {chain.get('id')}: pole {sorted(chain)}, klíče {[sorted(k) if isinstance(k, dict) else type(k).__name__ for k in keys]}")
+            else:
+                print(f"Seznam key chainů má tvar {type(chains).__name__}")
+            print(f"Živá issuance pole: {sorted(live) if isinstance(live, dict) else type(live).__name__}")
+            print(f"Živé signedMetadata: {(live or {}).get('signedMetadata') if isinstance(live, dict) else None}")
         post_status, post_payload = stage06.http_json("POST", "/api/issuer/config", token, issuance)
         if post_status not in (200, 201):
             fail(f"POST issuance config vrátil HTTP {post_status}.{api_detail(post_payload)}")

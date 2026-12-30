@@ -14,7 +14,8 @@
   <p id="session-state" class="state">Zjišťuji stav session…</p>
 </header>
 
-<main>
+<nav class="tabs"><button type="button" data-tab="main" class="active">Registrace</button><button type="button" data-tab="database">Databáze</button></nav>
+<main id="tab-main">
 <section id="public">
   <h2>Veřejné registrace</h2>
   <p>Obsah podepsaného seznamu <code>/wrp</code> registrátoru (podpis UI neověřuje).</p>
@@ -47,28 +48,6 @@
   </label>
   <button id="load-entity" type="button">Vypsat entitu</button>
   <pre id="mine-out" class="out"></pre>
-</section>
-
-<section id="dashboard" hidden>
-  <h2>Databáze</h2>
-  <p>Přehled registrační databáze, jen pro čtení. Kliknutím na registraci
-  nebo entitu se zobrazí detail; vazby mezi entitami jsou klikací.</p>
-  <button id="load-dashboard" type="button">Načíst databázi</button>
-  <label>Hledat <input id="dash-search" type="search"
-    placeholder="název, identifier, supportURI…"></label>
-  <p id="dash-state" class="state"></p>
-  <div id="dash-cards" class="cards"></div>
-  <h3>Registrace</h3>
-  <div class="table-wrap"><table id="dash-regs"></table></div>
-  <div id="dash-detail"></div>
-  <h3>Prohlížečka entit</h3>
-  <div class="browser">
-    <div id="dash-types"></div>
-    <div>
-      <div class="table-wrap"><table id="dash-entities"></table></div>
-      <div id="dash-entity-detail"></div>
-    </div>
-  </div>
 </section>
 
 <section id="hub-token" hidden>
@@ -148,6 +127,21 @@
   <pre id="cert-out" class="out"></pre>
 </section>
 </main>
+<section id="dashboard" hidden>
+  <div class="dash-head"><h2>Databáze</h2>
+  <button id="load-dashboard" type="button">Načíst databázi</button>
+  <label>Hledat <input id="dash-search" type="search" placeholder="název, identifier, supportURI…"></label>
+  <p id="dash-state" class="state"></p></div>
+  <div id="dash-cards" class="cards"></div>
+  <nav id="dash-crumb" class="crumb"></nav>
+  <div id="dash-split" class="split">
+    <div class="split-left"><div class="table-wrap"><table id="dash-entities"></table></div></div>
+    <div id="dash-drag" class="drag" title="Přetáhnout pro změnu šířky"></div>
+    <div class="split-right" id="dash-detail"><p>Vyber entitu ze seznamu.</p></div>
+  </div>
+</section>
+
+
 
 <footer>
   <p>API registrátoru: <a href="https://rp-registry.sandbox.walletmap.eu/guide">guide</a> ·

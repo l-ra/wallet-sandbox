@@ -872,8 +872,8 @@ def main():
         assert body["subject"]["organization_identifier"] == \
             "EORCZ-CZ-SANDBOX-001"
         assert body["subject"]["common_name"] == "EUDIPLO sandbox"
-        assert body["san_dns"] == ["eudiplo.sandbox.walletmap.eu"]
-        assert body["san_uri"] == ["https://eudiplo.sandbox.walletmap.eu/"]
+        assert body["san_dns"] == ["eudiplo.sandbox.walletmap.eu", "eudiplo-api.sandbox.walletmap.eu"]
+        assert body["san_uri"] == ["https://eudiplo.sandbox.walletmap.eu/", "https://eudiplo-api.sandbox.walletmap.eu/"]
         status, raw = call_bytes(
             base, "GET",
             org + f"/access-certificates/{access['id']}/download",

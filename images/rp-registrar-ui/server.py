@@ -97,8 +97,8 @@ HUB_ACCESS_SUBJECT = {
     "country": "CZ",
     "organization_identifier": "EORCZ-CZ-SANDBOX-001",
 }
-HUB_ACCESS_SAN_DNS = ["eudiplo.sandbox.walletmap.eu"]
-HUB_ACCESS_SAN_URI = ["https://eudiplo.sandbox.walletmap.eu/"]
+HUB_ACCESS_SAN_DNS = ["eudiplo.sandbox.walletmap.eu", "eudiplo-api.sandbox.walletmap.eu"]
+HUB_ACCESS_SAN_URI = ["https://eudiplo.sandbox.walletmap.eu/", "https://eudiplo-api.sandbox.walletmap.eu/"]
 HUB_ORG_ID = "3f6b8f2e-7a1c-4d5e-9b0a-1c2d3e4f5a6b"  # EUDIPLO vyžaduje UUID
 HUB_ORG = {
     "id": HUB_ORG_ID,
@@ -1181,7 +1181,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.20"
+    server_version = "rp-registrar-ui/0.3.21"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

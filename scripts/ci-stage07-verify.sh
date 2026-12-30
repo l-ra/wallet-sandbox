@@ -30,10 +30,10 @@ expect_ok() {
 
 expect_ok "https://eudiplo-api.sandbox.walletmap.eu/health"
 expect_ok "https://pid.sandbox.walletmap.eu/.well-known/openid-credential-issuer"
-code=$(http_code "https://eudiplo-api.sandbox.walletmap.eu/.well-known/openid-credential-issuer/issuers/sandbox" || true)
-if [[ $code == 200 ]]; then
-  printf 'HTTPS issuer metadata EUDIPLO vrátilo 200.\n'
+metadata=$(curl --silent --show-error --max-time 30 "https://eudiplo-api.sandbox.walletmap.eu/.well-known/openid-credential-issuer/issuers/sandbox" || true)
+if [[ $metadata == *'"authorization_servers":["https://eudiplo-api.sandbox.walletmap.eu/issuers/sandbox/authorization-servers/pid-login"]'* ]]; then
+  printf 'Issuer metadata EUDIPLO nesou oid4vp autorizační server pid-login.\n'
 else
-  printf 'Issuer metadata EUDIPLO zatím neodpovídají; konfigurace čeká na LoTE a registraci.\n'
+  fail 'Issuer metadata EUDIPLO nenesou oid4vp autorizační server pid-login; issuance by běžela bez prezentace PID.'
 fi
 printf 'Veřejné HTTPS etapy 07 je ověřené v dostupném rozsahu.\n'

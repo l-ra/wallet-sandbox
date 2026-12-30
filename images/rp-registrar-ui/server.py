@@ -534,16 +534,36 @@ def sync_intended_use_credentials(hash_pid, intended_use_id,
 
 
 def sync_wallet_rp_associations(hash_pid, wrp_id, provided_ids,
-                                entitlements, steps):
-    """Doplní chybějící provided attestations a entitlements registrace.
+                                entitlements, steps, intended_use_id=None):
+    """Doplní chybějící vazby existující registrace.
 
-    Stejný důvod jako u intended use: existující registrace se jen
-    znovu použije a nový WRPRC by bez synchronizace nekryl mDL ani
-    learning credential. Entitlements upstream aktualizovat neumí,
-    proto sandboxový endpoint /wallet_rp/update_entitlement.
+    Existující registrace se jen znovu použije, takže bez synchronizace
+    by nový WRPRC nekryl mDL ani learning credential a nové intended
+    use z hub shimu (hub-*, hub-iss-*) by zůstalo bez vazby na wallet_rp:
+    registrátor pak /intended_use/certificate odmítne HTTP 400
+    "doesn't have a Wallet Relying Party associated" (2026-12-30,
+    intended use 7 registrace EUDIPLO wrp_id 3). Vazbu doplní upstream
+    /wallet_rp/update_intended_use; volá se jen když v list výpisu
+    registrace chybí, protože upstream odmítá i opakované navázání.
+    Entitlements upstream aktualizovat neumí, proto sandboxový
+    endpoint /wallet_rp/update_entitlement.
     """
     item = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id,
                        "wallet_rp") or {}
+    if intended_use_id is not None:
+        linked = {entry.get("id")
+                  for entry in item.get("intendedUses") or []
+                  if isinstance(entry, dict)}
+        linked |= {value for value in item.get("intendedUse_ids") or []
+                   if isinstance(value, int)}
+        if intended_use_id not in linked:
+            registrar("POST", "/wallet_rp/update_intended_use", {
+                "hash_pid": hash_pid, "wrp_id": wrp_id,
+                "intended_use_ids": [intended_use_id],
+            })
+            steps.append({"step": "Navázané intended use na registraci",
+                          "id": wrp_id, "reused": False,
+                          "added": [intended_use_id]})
     existing_provided = {entry.get("id")
                          for entry in item.get("providedAttestation") or []
                          if isinstance(entry, dict)}
@@ -849,7 +869,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "tradeName": f["tradeName"],
         }]}, steps)
     sync_wallet_rp_associations(hash_pid, wrp_id, provided_ids,
-                                entitlements, steps)
+                                entitlements, steps,
+                                intended_use_id=intended_use_id)
     print(f"wizard template={template} wrp_id={wrp_id} "
           f"intended_use_id={intended_use_id} "
           f"intended_use_identifier={iu_identifier} "
@@ -877,6 +898,19 @@ class HubError(Exception):
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail
+
+
+def safe_registrar_detail(exc, token=""):
+    """Zpráva registrátoru pro log a odpověď shimu, bez tokenu/PID.
+
+    Shim dřív zprávu zahazoval ("Registrar request failed.") a důvod
+    HTTP 400 registrátoru nešel z logů ani z UI EUDIPLO zjistit
+    (2026-12-30). Zpráva se ořízne a případný výskyt tokenu nahradí.
+    """
+    detail = " ".join(str(exc.message or "").split())[:300]
+    if token:
+        detail = detail.replace(token, "[redacted]")
+    return detail or f"HTTP {exc.status}"
 
 
 def hub_verify_token(token):
@@ -1007,7 +1041,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.14"
+    server_version = "rp-registrar-ui/0.3.15"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1193,6 +1227,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def hub(self, method, path):
         """Organization API EUDI Hubu nad registrátorem (issue #101)."""
+        token = ""
         try:
             auth = self.headers.get("Authorization") or ""
             token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
@@ -1240,7 +1275,12 @@ class Handler(BaseHTTPRequestHandler):
         except HubError as exc:
             return self.send_problem(exc.status, exc.detail)
         except RegistrarError as exc:
-            return self.send_problem(502, "Registrar request failed.")
+            detail = safe_registrar_detail(exc, token)
+            print(f"hub registrar error status={exc.status} "
+                  f"detail={detail!r}", flush=True)
+            return self.send_problem(
+                502, f"Registrar request failed (HTTP {exc.status}): "
+                     f"{detail}")
 
     def hub_access(self, method, tail, body):
         store = _hub["access_certificates"]

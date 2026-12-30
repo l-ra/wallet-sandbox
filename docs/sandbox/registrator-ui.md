@@ -110,6 +110,11 @@ Překlad:
   `eu.europa.ec.eudi.pid.1.given_name`) a s vlastním
   `intendedUseIdentifier` `hub-<id>`. Seznam credential requests shim drží
   v paměti, aby EUDIPLO našlo shodný request a znovu ho použilo.
+  Průvodce nové intended use naváže na existující registraci přes
+  `/wallet_rp/update_intended_use`; bez vazby registrátor
+  `/intended_use/certificate` odmítá HTTP 400 ("doesn't have a Wallet
+  Relying Party associated", živě 2026-12-30 u intended use 7 a
+  registrace EUDIPLO `wrp_id` 3, shim tehdy důvod zahazoval).
 - Registration certificate pro credential request (i credential issuance,
   best-effort přes šablonu PID Issueru) shim získá z registrátoru
   (`/intended_use/certificate`) a JWT drží v paměti pro stažení.
@@ -124,7 +129,9 @@ Překlad:
   WRPRC, a SAN DNS i URI hostu `eudiplo.sandbox.walletmap.eu`, aby
   seděl `client_id` `x509_san_dns`. Vydavatel je podřízená
   `Wallet Sandbox Access CA` pod bootstrap WRPAC CA.
-- Chyby jsou problem JSON s `detail`, jak klient EUDIPLO čeká. Revokace
+- Chyby jsou problem JSON s `detail`, jak klient EUDIPLO čeká; chyba
+  registrátoru se do `detail` i logu propíše včetně její zprávy a HTTP
+  stavu, bez tokenu. Revokace
   přístupového certifikátu jde přes access-ca podle sériového čísla;
   revokace registračních certifikátů vrací 501, registrátor ji neumí.
   EUDIPLO revokaci volá jen best-effort při neuložení certifikátu.

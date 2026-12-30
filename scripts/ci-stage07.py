@@ -226,8 +226,8 @@ def main() -> int:
             if isinstance(chains, list):
                 for chain in chains:
                     if isinstance(chain, dict):
-                        keys = chain.get("keys") or []
-                        print(f"Key chain {chain.get('id')}: pole {sorted(chain)}, klíče {[sorted(k) if isinstance(k, dict) else type(k).__name__ for k in keys]}")
+                        cert = chain.get("activeCertificate")
+                        print(f"Key chain {chain.get('id')}: usageType={chain.get('usageType')} type={chain.get('type')} popis={chain.get('description')!r} cert={type(cert).__name__}:{len(cert) if isinstance(cert, str) else ''}")
             else:
                 print(f"Seznam key chainů má tvar {type(chains).__name__}")
             print(f"Živá issuance pole: {sorted(live) if isinstance(live, dict) else type(live).__name__}")

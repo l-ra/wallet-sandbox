@@ -193,6 +193,23 @@ const accessCaEntity = certExists('access-ca')
     }
   : null;
 
+// PID Issuer vydává vedle PID i mDL a learning credential jako Pub-EAA
+// (entitlement PUB_EAA_Provider) a podepisuje je listem pod PID Issuer CA.
+// Bez jeho entity v PubEAAProviders by řetěz mDL/learning proti kotvě
+// Pub-EAA CA neprošel, i když peněženka typy jako Pub-EAA klasifikuje.
+const pidIssuerPubEaaEntity = {
+  name: 'Wallet Sandbox PID Issuer',
+  website: 'https://pid.sandbox.walletmap.eu',
+  infoPrefix: 'http://uri.etsi.org/19602/ListOfTrustedEntities/PubEAAProvider/',
+  issuanceCert: derB64('pid-ca'),
+  revocationCert: derB64('pid-status-ca'),
+  issuanceType: 'http://uri.etsi.org/19602/SvcType/PubEAA/Issuance',
+  revocationType: 'http://uri.etsi.org/19602/SvcType/PubEAA/Revocation',
+  issuanceName: 'Pub-EAA Issuance (PID Issuer)',
+  revocationName: 'Pub-EAA Revocation (PID Issuer)',
+  issuanceStatus: 'http://uri.etsi.org/19602/PubEAAProvidersList/SvcStatus/notified',
+};
+
 const ejbcaEntity = ejbcaCerts.length
   ? {
       name: 'Wallet Sandbox EJBCA WRPAC CA',
@@ -252,6 +269,14 @@ for (const list of lists) {
 
   let lote = createLote(scheme);
   lote = addTrustedEntity(lote, built);
+  if (list.file === 'PubEAAProviders.jwt') {
+    const pidEntity = entity(pidIssuerPubEaaEntity);
+    pidEntity.TrustedEntityInformation.TEAddress.TEElectronicAddress.push({
+      lang: 'en',
+      uriValue: `${pidIssuerPubEaaEntity.infoPrefix}EU`,
+    });
+    lote = addTrustedEntity(lote, pidEntity);
+  }
   if (list.file === 'WRPACProviders.jwt' && accessCaEntity) {
     lote = addTrustedEntity(lote, entity(accessCaEntity));
   }

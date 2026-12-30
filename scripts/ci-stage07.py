@@ -85,15 +85,19 @@ def merge_issuance(live: object, seed: dict, issuer_jwt: str | None) -> dict:
     return issuance
 
 
-def pick_presentation_config(configs: object) -> tuple[str, str] | None:
+def pick_presentation_config(configs: object, preferred_id: str | None = None) -> tuple[str, str] | None:
     """Najdi prezentaci mdoc PID se jménem a příjmením; jméno nemusí být seedové.
 
     Operátor si konfigurace zakládá v UI pod vlastními jmény a s WRPRC
     z hub registrace, seedové mdoc-pid-name pak v EUDIPLO vůbec nemusí být.
+    Prezentace nastavená v živé issuance konfiguraci má přednost: subject
+    binding dokladu se musí vázat na její credential query, jinak issuance
+    po úspěšné prezentaci spadne (2026-12-31, pid verification basic).
     """
     if not isinstance(configs, list):
         return None
     fallback = None
+    preferred = None
     for config in configs:
         if not isinstance(config, dict) or not config.get("id"):
             continue
@@ -106,10 +110,12 @@ def pick_presentation_config(configs: object) -> tuple[str, str] | None:
                 ("eu.europa.ec.eudi.pid.1", "family_name"),
             }
             if needed <= paths:
-                if config["id"] == "mdoc-pid-name":
+                if config["id"] == preferred_id:
+                    preferred = (config["id"], credential.get("id") or "pid")
+                elif config["id"] == "mdoc-pid-name" and not preferred_id:
                     return config["id"], credential.get("id") or "pid"
                 fallback = fallback or (config["id"], credential.get("id") or "pid")
-    return fallback
+    return preferred or fallback
 
 
 def ensure_presentation(token: str, config: dict) -> None:
@@ -182,7 +188,13 @@ def main() -> int:
     )
 
     list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
-    picked = pick_presentation_config(configs) if list_status == 200 else None
+    live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
+    preferred_id = None
+    if live_status == 200 and isinstance(live, dict):
+        for server in live.get("authorizationServers") or []:
+            if isinstance(server, dict) and server.get("type") == "oid4vp":
+                preferred_id = server.get("presentationConfigId")
+    picked = pick_presentation_config(configs, preferred_id) if list_status == 200 else None
     presentation_id, credential_query_id = picked if picked else (None, None)
 
     credential = load_json("credential-eaa-membership.json")
@@ -218,7 +230,6 @@ def main() -> int:
         seed = fill_wallet_trust(load_json("issuance.json"), der_b64)
         seed["authorizationServers"][0]["presentationConfigId"] = presentation_id
         print(f"Issuance pid-login použije prezentaci {presentation_id}.")
-        live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
         issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
         issuance = merge_issuance(live if live_status == 200 else None, seed, issuer_jwt)
         if (issuance.get("signedMetadata") or {}).get("keyChainId") == "eudiplo-access":

@@ -139,6 +139,9 @@ assert merged["signedMetadata"]["keyChainId"] == "live-key"
 assert stage07.merge_issuance(None, seed, "OLD")["registrationCertificate"]["jwt"] == "OLD"
 assert stage07.pick_presentation_config([{"id": "pid_verificaion", "dcql_query": {"credentials": [{"id": "pid_mso_mdoc", "meta": {"doctype_value": "eu.europa.ec.eudi.pid.1"}, "claims": [{"path": ["eu.europa.ec.eudi.pid.1", "given_name"]}, {"path": ["eu.europa.ec.eudi.pid.1", "family_name"]}]}]}}]) == ("pid_verificaion", "pid_mso_mdoc")
 assert stage07.pick_presentation_config([]) is None
+def _cfg(cid, qid):
+    return {"id": cid, "dcql_query": {"credentials": [{"id": qid, "meta": {"doctype_value": "eu.europa.ec.eudi.pid.1"}, "claims": [{"path": ["eu.europa.ec.eudi.pid.1", "given_name"]}, {"path": ["eu.europa.ec.eudi.pid.1", "family_name"]}]}]}}
+assert stage07.pick_presentation_config([_cfg("pid_verificaion", "pid_mso_mdoc"), _cfg("pid-verification-basic", "pid_basic")], "pid-verification-basic") == ("pid-verification-basic", "pid_basic")
 print("Merge issuance obnoví pid-login a zachová živý WRPRC i podepsaná metadata.")
 PYEOF
 

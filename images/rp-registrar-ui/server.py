@@ -46,6 +46,28 @@ TEMPLATE_SECRETS = {
     "pid-issuer": "pid-issuer-registration",
     "rp-verifier": "rp-verifier-registration",
 }
+# Cílový Secret určuje, čí registrace smí certifikáty nést. Přístupový
+# certifikát odvozuje CN ze trade_name a SAN ze supportURI záznamu
+# wallet_rp, takže zápis cizí registrace do Secretu (např. certifikát
+# verifieru do pid-issuer-registration, opakovaně 2026-12-29/30) musí
+# backend odmítnout ještě před vydáním, ne až etapa při přepnutí.
+SECRET_REGISTRATIONS = {
+    "eudiplo-rp-registration": {
+        "trade_name": "EUDIPLO sandbox",
+        "support_host": "rozcestnik.sandbox.walletmap.eu",
+        "intended_use_identifier": "eudiplo-1",
+    },
+    "pid-issuer-registration": {
+        "trade_name": "PID Issuer sandbox",
+        "support_host": "pid.sandbox.walletmap.eu",
+        "intended_use_identifier": "pid-issuer-1",
+    },
+    "rp-verifier-registration": {
+        "trade_name": "RP Verifier sandbox",
+        "support_host": "rp-verifier.sandbox.walletmap.eu",
+        "intended_use_identifier": "rp-verifier-1",
+    },
+}
 SECRET_WRITE_ENABLED = os.environ.get("SECRET_WRITE_ENABLED", "true") == "true"
 K8S_API_URL = os.environ.get("K8S_API_URL", "https://kubernetes.default.svc").rstrip("/")
 K8S_TOKEN_FILE = os.environ.get(
@@ -299,13 +321,17 @@ def find_existing(items, marker, match_key=None):
     """Najde položku s přesnou shodou markeru; vrací její ID.
 
     S match_key se marker porovnává jen s hodnotou daného klíče
-    (např. intendedUseIdentifier), jinak s libovolnou přesnou
-    řetězcovou hodnotou položky. Nikdy podřetězcově.
+    (např. intendedUseIdentifier; může jít o více tvarů klíče, reálný
+    registrátor vrací trade_name, create payload tradeName), jinak
+    s libovolnou přesnou řetězcovou hodnotou položky. Nikdy podřetězcově.
     """
     if not marker:
         return None
-    if match_key and any(_has_key(item, match_key) for item in items):
-        matcher = lambda item: _contains_key_exact(item, match_key, marker)
+    keys = (match_key,) if isinstance(match_key, str) else tuple(
+        match_key or ())
+    if keys and any(_has_key(item, key) for item in items for key in keys):
+        matcher = lambda item: any(
+            _contains_key_exact(item, key, marker) for key in keys)
     else:
         matcher = lambda item: _contains_exact(item, marker)
     for item in items:
@@ -337,6 +363,84 @@ def ensure_entity(hash_pid, entity, marker, payload, steps, label,
     created = first_id(registrar("POST", f"/{entity}/create", body))
     steps.append({"step": label, "id": created, "reused": False})
     return created
+
+
+def _item_by_id(items, wanted_id):
+    for item in items:
+        if isinstance(item, dict) and item_id(item) == wanted_id:
+            return item
+    return None
+
+
+def validate_certificate_target(hash_pid, wrp_id, intended_use_id,
+                                secret_name, iu_identifier=None):
+    """Ověří, že wrp_id/intended_use_id patří registraci cílového Secretu.
+
+    Registrátor vydá přístupový certifikát s CN = trade_name a SAN
+    z supportURI záznamu wallet_rp a WRPRC pro dané intended use.
+    Bez téhle kontroly UI zapsalo certifikát verifieru do Secretu
+    PID Issueru a etapa 04 přepnutí odmítla kvůli SAN. Vrací popis
+    registrace pro odpověď a log; při neshodě vyhodí RegistrarError
+    a nic se nevydá ani nezapíše.
+    """
+    expected = SECRET_REGISTRATIONS[secret_name]
+    wrp = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id)
+    if wrp is None:
+        raise RegistrarError(
+            400, f"Registrace wallet_rp id {wrp_id} v registrátoru "
+                 f"neexistuje; spusť průvodce znovu.")
+    # Reálný registrátor vrací trade_name, mock a create payload tradeName.
+    trade_name = wrp.get("trade_name") or wrp.get("tradeName")
+    support_uris = wrp.get("supportURI") or []
+    if isinstance(support_uris, str):
+        support_uris = [support_uris]
+    support_hosts = [urllib.parse.urlparse(uri).hostname
+                     for uri in support_uris if isinstance(uri, str)]
+    intended = _item_by_id(
+        list_items(hash_pid, "intended_use"), intended_use_id)
+    if intended is None:
+        raise RegistrarError(
+            400, f"Intended use id {intended_use_id} v registrátoru "
+                 f"neexistuje; spusť průvodce znovu.")
+    identifier = intended.get("intendedUseIdentifier")
+    problems = []
+    if trade_name != expected["trade_name"]:
+        problems.append(
+            f"registrace je {trade_name!r}, ne {expected['trade_name']!r}")
+    if expected["support_host"] not in support_hosts:
+        problems.append(
+            f"supportURI registrace je {support_uris}, "
+            f"ne host {expected['support_host']}")
+    if identifier != expected["intended_use_identifier"]:
+        problems.append(
+            f"intended use je {identifier!r}, "
+            f"ne {expected['intended_use_identifier']!r}")
+    if iu_identifier and iu_identifier != identifier:
+        problems.append(
+            f"formulář posílá intended_use_identifier {iu_identifier!r}, "
+            f"registrátor má {identifier!r}")
+    # Vazba intended use na registraci: reálný tvar nese wrp_id
+    # u intended use a intendedUses u wallet_rp, mock intendedUse_ids.
+    owner = intended.get("wrp_id")
+    if isinstance(owner, int) and owner != wrp_id:
+        problems.append(
+            f"intended use patří registraci wrp_id {owner}, ne {wrp_id}")
+    linked = [entry.get("id") for entry in wrp.get("intendedUses") or []
+              if isinstance(entry, dict)]
+    linked += [value for value in wrp.get("intendedUse_ids") or []
+               if isinstance(value, int)]
+    if linked and intended_use_id not in linked:
+        problems.append(
+            f"intended use id {intended_use_id} není navázané na "
+            f"registraci wrp_id {wrp_id}")
+    if problems:
+        raise RegistrarError(
+            400, f"Certifikáty se nevydají: pro Secret {secret_name} "
+                 + "; ".join(problems)
+                 + ". Spusť průvodce správné šablony a hned po něm "
+                   "generuj certifikáty.")
+    return {"trade_name": trade_name, "supportURI": support_uris,
+            "intended_use_identifier": identifier}
 
 
 def credential_meta(fmt, type_value):
@@ -558,7 +662,29 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "supportURI": [f["supportURI"]],
             "tradeName": f["tradeName"],
         }]},
-        steps, "Wallet Relying Party")
+        steps, "Wallet Relying Party",
+        match_key=("trade_name", "tradeName"))
+    # Nalezená registrace musí nést supportURI šablony; jinak by
+    # přístupový certifikát dostal SAN cizí služby. Reálný registrátor
+    # vrací trade_name a supportURI, mock tradeName.
+    wrp_item = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id)
+    if wrp_item is not None:
+        support_uris = wrp_item.get("supportURI") or []
+        if isinstance(support_uris, str):
+            support_uris = [support_uris]
+        expected_host = urllib.parse.urlparse(f["supportURI"]).hostname
+        hosts = [urllib.parse.urlparse(uri).hostname
+                 for uri in support_uris if isinstance(uri, str)]
+        if hosts and expected_host not in hosts:
+            raise RegistrarError(
+                409, f"Existující registrace {f['tradeName']!r} "
+                     f"(wrp_id {wrp_id}) má supportURI {support_uris}, "
+                     f"ne {f['supportURI']}; certifikát by nesl cizí SAN. "
+                     f"Registraci je třeba opravit v registrátoru.")
+    print(f"wizard template={template} wrp_id={wrp_id} "
+          f"intended_use_id={intended_use_id} "
+          f"intended_use_identifier={iu_identifier} "
+          f"secret_name={TEMPLATE_SECRETS[template]}", flush=True)
     return {"template": template, "steps": steps,
             "wrp_id": wrp_id, "intended_use_id": intended_use_id,
             "intended_use_identifier": iu_identifier,
@@ -712,7 +838,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.9"
+    server_version = "rp-registrar-ui/0.3.10"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1198,6 +1324,13 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(password, str) or len(password) < 12:
             raise RegistrarError(400, "Heslo PKCS#12 musí mít aspoň 12 znaků.")
         hash_pid = sess["hash_pid"]
+        target = validate_certificate_target(
+            hash_pid, wrp_id, intended_use_id, secret_name, iu_identifier)
+        print(f"certificates wrp_id={wrp_id} "
+              f"intended_use_id={intended_use_id} "
+              f"secret_name={secret_name} "
+              f"trade_name={target['trade_name']!r} "
+              f"supportURI={target['supportURI']}", flush=True)
         access = registrar("POST", "/wallet_rp/certificate", {
             "hash_pid": hash_pid, "wrp_id": wrp_id, "password": password,
         })
@@ -1231,6 +1364,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {
             "written_keys": keys, "secret_name": secret_name,
             "namespace": NAMESPACE, "certificate": presentation,
+            "registration": target,
         })
 
 

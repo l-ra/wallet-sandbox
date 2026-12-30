@@ -306,32 +306,51 @@ def main():
         entity_list("wallet_rp").append({
             "wallet_rp_id": 9003, "tradeName": "PID Issuer sandbox kopie",
         })
-        # Reálný tvar registrátoru: trade_name, wrp_id, vnořený
-        # SupervisoryAuthority s formURI cizí služby a intendedUses.
-        # Průvodce PID Issueru nesmí vzít záznam verifieru ani se
-        # nechat zmást formURI.
-        entity_list("wallet_rp").append({
-            "wrp_id": 9004, "provider_id": 1,
-            "trade_name": "RP Verifier sandbox",
-            "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
-            "intendedUses": [{"id": 9001, "identifier": "rp-verifier-1"}],
-            "SupervisoryAuthority": {
-                "name": "Sandbox supervisory authority",
-                "formURI": ["https://pid.sandbox.walletmap.eu/"],
-            },
+        # Reálný tvar registrátoru včetně pořadí klíčů: Flask jsonify
+        # řadí klíče abecedně, takže provider_id (sdílený všemi
+        # registracemi, hodnota 1) stojí před wrp_id. Regrese
+        # 2026-12-30: item_id bralo první *_id a průvodce vracel
+        # wrp_id=1 pro všechny šablony. Záznamy v pořadí
+        # verifier/pid/eudiplo, wrp_id 1/2/3.
+        entity_list("intended_use").append({
+            "intendedUseIdentifier": "pid-issuer-1",
+            "intended_use_id": 9007, "wrp_id": 2,
         })
-        # Regrese 2026-12-30: záznam PID Issueru nese supportURI
-        # verifieru; průvodce ho musí opravit přes update_support_uri,
-        # protože intended use pid-issuer-1 patří jemu.
+        entity_list("intended_use").append({
+            "intendedUseIdentifier": "eudiplo-1",
+            "intended_use_id": 9006, "wrp_id": 3,
+        })
         entity_list("wallet_rp").append({
-            "wrp_id": 9005, "provider_id": 2,
-            "trade_name": "PID Issuer sandbox",
-            "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
-            "intendedUses": [{"identifier": "pid-issuer-1"}],
             "SupervisoryAuthority": {
+                "formURI": ["https://pid.sandbox.walletmap.eu/"],
                 "name": "Sandbox supervisory authority",
-                "formURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
             },
+            "intendedUses": [{"id": 9001, "identifier": "rp-verifier-1"}],
+            "provider_id": 1,
+            "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
+            "trade_name": "RP Verifier sandbox",
+            "wrp_id": 1,
+        })
+        # Záznam PID Issueru nese supportURI verifieru; průvodce ho
+        # musí opravit přes update_support_uri, protože intended use
+        # pid-issuer-1 patří jemu.
+        entity_list("wallet_rp").append({
+            "SupervisoryAuthority": {
+                "formURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
+                "name": "Sandbox supervisory authority",
+            },
+            "intendedUses": [{"id": 9007, "identifier": "pid-issuer-1"}],
+            "provider_id": 1,
+            "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
+            "trade_name": "PID Issuer sandbox",
+            "wrp_id": 2,
+        })
+        entity_list("wallet_rp").append({
+            "intendedUses": [{"id": 9006, "identifier": "eudiplo-1"}],
+            "provider_id": 1,
+            "supportURI": ["https://rozcestnik.sandbox.walletmap.eu/"],
+            "trade_name": "EUDIPLO sandbox",
+            "wrp_id": 3,
         })
         wizard_results = {}
         for template in ("eudiplo", "eudiplo", "pid-issuer"):
@@ -348,11 +367,13 @@ def main():
             }[template], result
             assert result["intended_use_id"] not in (9001, 9002), result
             assert result["wrp_id"] != 9003, result
+            if template == "eudiplo":
+                assert result["wrp_id"] == 3, result
             if template == "pid-issuer":
-                assert result["wrp_id"] == 9005, result
-                assert state.get("support_uri_updates") == [9005], state
+                assert result["wrp_id"] == 2, result
+                assert state.get("support_uri_updates") == [2], state
                 pid_item = [w for w in entity_list("wallet_rp")
-                            if w.get("wrp_id") == 9005][0]
+                            if w.get("wrp_id") == 2][0]
                 assert pid_item["supportURI"] == [
                     "https://pid.sandbox.walletmap.eu/"], pid_item
             wizard_results.setdefault(template, []).append(result)
@@ -361,7 +382,8 @@ def main():
         # Druhý běh eudiplo šablony nesmí vytvořit duplicitní WRP ani
         # intended use a šablony nesmí sdílet intended use.
         assert len([w for w in entity_list("wallet_rp")
-                    if w.get("tradeName") == "EUDIPLO sandbox"]) == 1
+                    if (w.get("trade_name") or w.get("tradeName"))
+                    == "EUDIPLO sandbox"]) == 1
         assert wizard_results["eudiplo"][0]["intended_use_id"] == \
             wizard_results["eudiplo"][1]["intended_use_id"]
         assert wizard_results["pid-issuer"][0]["intended_use_id"] != \
@@ -411,7 +433,7 @@ def main():
                 if (w.get("trade_name") or w.get("tradeName"))
                 == "RP Verifier sandbox"]
         assert len(wrps) == 1, wrps
-        assert result["wrp_id"] == 9004, result
+        assert result["wrp_id"] == 1, result
         assert wrps[0]["supportURI"] == [
             "https://rp-verifier.sandbox.walletmap.eu/"]
         creds = [c for c in entity_list("credential")

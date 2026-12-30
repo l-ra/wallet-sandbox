@@ -77,6 +77,11 @@ Tok:
    přes sandboxový endpoint registrátoru
    `/wallet_rp/update_support_uri` (upstream update supportURI
    neumí), záznam bez vazby na intended use šablony nepřepisuje.
+   ID záznamů registrátoru se čte podle entity (`wrp_id` u
+   wallet_rp, `provider_id` u providera a obdobně ostatní), nikdy
+   jako první klíč končící `_id`: Flask jsonify řadí klíče
+   abecedně, takže záznam wallet_rp nese sdílený `provider_id`
+   před `wrp_id` a průvodce jinak vrací cizí ID.
 
 ## Hub shim pro EUDIPLO (issue #101, varianta A)
 

@@ -222,16 +222,18 @@ def main() -> int:
         issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
         issuance = merge_issuance(live if live_status == 200 else None, seed, issuer_jwt)
         if (issuance.get("signedMetadata") or {}).get("keyChainId") == "eudiplo-access":
+            # Seedové jméno v tenantu není; access chain se pozná podle usageType.
             kc_status, chains = stage06.http_json("GET", "/api/key-chain", token)
-            if isinstance(chains, list):
-                for chain in chains:
-                    if isinstance(chain, dict):
-                        cert = chain.get("activeCertificate")
-                        print(f"Key chain {chain.get('id')}: usageType={chain.get('usageType')} type={chain.get('type')} popis={chain.get('description')!r} cert={type(cert).__name__}:{len(cert) if isinstance(cert, str) else ''}")
+            access = next(
+                (c["id"] for c in chains if isinstance(c, dict) and c.get("usageType") == "access"),
+                None,
+            ) if isinstance(chains, list) else None
+            if access:
+                issuance["signedMetadata"] = {"keyChainId": access}
+                print(f"Signed metadata podepíše access key chain {access}.")
             else:
-                print(f"Seznam key chainů má tvar {type(chains).__name__}")
-            print(f"Živá issuance pole: {sorted(live) if isinstance(live, dict) else type(live).__name__}")
-            print(f"Živé signedMetadata: {(live or {}).get('signedMetadata') if isinstance(live, dict) else None}")
+                issuance.pop("signedMetadata", None)
+                print("Access key chain chybí, signed metadata se vynechají.")
         post_status, post_payload = stage06.http_json("POST", "/api/issuer/config", token, issuance)
         if post_status not in (200, 201):
             fail(f"POST issuance config vrátil HTTP {post_status}.{api_detail(post_payload)}")

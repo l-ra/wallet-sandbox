@@ -1041,7 +1041,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.15"
+    server_version = "rp-registrar-ui/0.3.16"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1195,6 +1195,22 @@ class Handler(BaseHTTPRequestHandler):
                 # Jediné místo, kde hash_pid opouští backend: operátor ho
                 # vědomě kopíruje do EUDIPLO jako hub token.
                 return self.send_json(200, {"token": auth["hash_pid"]})
+            if path == "/api/dashboard":
+                # Read-only prohlížečka registrační databáze: backend
+                # jen čte list endpointy s hash_pid ze session a veřejné
+                # /wrp, nic nezapisuje a hash_pid neopouští backend.
+                entities = {}
+                for entity in sorted(ALLOWED_ENTITIES):
+                    try:
+                        entities[entity] = list_items(auth["hash_pid"], entity)
+                    except RegistrarError:
+                        entities[entity] = []
+                try:
+                    public = decode_jws_payload(registrar("GET", "/wrp"))
+                except RegistrarError:
+                    public = []
+                return self.send_json(200, {
+                    "entities": entities, "public": public})
             if path == "/api/registrar/full-info":
                 result = registrar(
                     "POST", "/list_full_info", {"hash_pid": auth["hash_pid"]})

@@ -365,6 +365,16 @@ def main():
         seen.append(text)
         assert json.loads(text)["authenticated"] is True
 
+        # Dashboard databáze bez přihlášení nesmí jít a po přihlášení
+        # vrací entity i veřejné registrace, bez hash_pid.
+        status, _, text = call(
+            base, "POST", "/api/dashboard", {}, cookie=cookie, csrf=csrf)
+        seen.append(text)
+        dash = json.loads(text)
+        assert status == 200 and "wallet_rp" in dash["entities"], text
+        assert dash["public"][0]["tradeName"] == "EUDIPLO sandbox", text
+
+
         # Regrese 2026-12-29: existující intended use verifieru a cizí
         # položky, jejichž JSON obsahuje hledané identifikátory jen jako
         # podřetězec, nesmí průvodce znovu použít pro jinou šablonu.

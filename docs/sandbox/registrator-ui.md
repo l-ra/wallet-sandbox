@@ -177,3 +177,14 @@ Akceptace na cíli až po nasazení: přihlášení operátorským mdoc PID,
 registrace EUDIPLO a PID Issueru průvodcem, zápis Secretu, kontrola klíčů
 v UI bez hodnot a následná etapa 06. Do nasazení se cíl z této revize
 nemění a registrace se neprovádí.
+
+## Dashboard databáze
+
+Po přihlášení PID je v UI sekce Databáze: read-only prohlížečka
+registrační databáze. Karty ukazují počty entit, tabulka registrací
+trade name, supportURI, intended uses a entitlements, detail registrace
+hlavičku, intended uses a veřejný záznam z `/wrp`. Prohlížečka entit
+nabízí typy s počty, tabulku záznamů, detail klíč–hodnota, klikací
+vazby přes `*_id` a vyhledávání. Backend endpoint `POST /api/dashboard`
+jen čte list endpointy registrátoru s `hash_pid` ze session a veřejné
+`/wrp`; nic nezapisuje a `hash_pid` neopouští backend.

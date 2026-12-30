@@ -41,13 +41,9 @@ DESCRIPTIONS = {
     "Wallet Sandbox Pub-EAA CA": "Mezilehlá CA pro veřejné EAA (Pub-EAA). Kotva důvěry v LoTE PubEAAProviders.",
     "Wallet Sandbox Pub-EAA Status CA": "Mezilehlá CA pro stavové seznamy Pub-EAA. Revokační služba v LoTE PubEAAProviders.",
     "Wallet Sandbox LoTE Signer": "Podepisuje všechny LoTE seznamy důvěry. Jeho veřejný certifikát je vložený v sandboxovém APK peněženky.",
-    "PID Issuer CA - CZ 02": "Samostatná self-signed CA v EJBCA, která dřív vydávala přístupové certifikáty registrovaných relying parties pro zemi CZ. V LoTE WRPACProviders zůstává, dokud Lu nepřeregistruje verifier a PID Issuer na certifikáty z access-ca.",
-    "PID Issuer CA - EU 02": "Záložní samostatná self-signed CA v EJBCA. V LoTE WRPACProviders zůstává spolu s CZ CA, dokud Lu nepřeregistruje verifier a PID Issuer na certifikáty z access-ca.",
     "Wallet Sandbox TSA": "Certifikát interní časové autority (EKU timeStamping) pro RC signer registrátoru.",
-    "ManagementCA": "Interní CA EJBCA kontejneru (quickstart). Vydává klientské certifikáty pro mTLS přístup k EJBCA REST a správě; není součástí sandboxové PKI ani LoTE.",
-    "rp-registrar": "Klientský certifikát registrátoru RP pro mTLS volání EJBCA REST při vydávání přístupových certifikátů. Vydala ManagementCA, privátní klíč je v Secretu rp-registrar-ejbca.",
-    "RP Verifier sandbox": "Registrovaný přístupový certifikát verifieru registrátoru, zatím vydaný EJBCA CA; po přeregistraci ho vydá access-ca. Podepisuje OpenID4VP requesty při přihlášení PID.",
-    "PID Issuer sandbox": "Registrovaný přístupový certifikát PID Issueru, zatím vydaný EJBCA CA; po přeregistraci ho vydá access-ca. Nese metadata issueru a ověřuje ho peněženka při vydání PID.",
+    "RP Verifier sandbox": "Registrovaný přístupový certifikát verifieru registrátoru vydaný access-ca. Podepisuje OpenID4VP requesty při přihlášení PID.",
+    "PID Issuer sandbox": "Registrovaný přístupový certifikát PID Issueru vydaný access-ca. Nese metadata issueru a ověřuje ho peněženka při vydání PID.",
 }
 
 # Certifikáty, které nejsou veřejně stažitelné; v přehledu jsou jen s popisem.
@@ -58,13 +54,8 @@ PARENTS = {
     "Wallet Sandbox Wallet Status": "Wallet Sandbox Wallet Status CA",
     "Wallet Sandbox WRPRC Status": "Wallet Sandbox WRPRC Status CA",
     "Wallet Sandbox TSA": "Wallet Sandbox Root CA",
-    # CA v EJBCA; jejich nadřazená autorita není veřejně známá.
-    "PID Issuer CA - CZ 02": "",
-    "PID Issuer CA - EU 02": "",
-    "ManagementCA": "",
-    "rp-registrar": "ManagementCA",
-    "RP Verifier sandbox": "PID Issuer CA - CZ 02",
-    "PID Issuer sandbox": "PID Issuer CA - CZ 02",
+    "RP Verifier sandbox": "Wallet Sandbox Access CA",
+    "PID Issuer sandbox": "Wallet Sandbox Access CA",
 }
 
 UNPUBLISHED = [
@@ -75,11 +66,7 @@ UNPUBLISHED = [
     "Wallet Sandbox Wallet Provider",
     "Wallet Sandbox Wallet Status",
     "Wallet Sandbox WRPRC Status",
-    "PID Issuer CA - CZ 02",
-    "PID Issuer CA - EU 02",
     "Wallet Sandbox TSA",
-    "ManagementCA",
-    "rp-registrar",
 ]
 
 

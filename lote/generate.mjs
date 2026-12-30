@@ -170,15 +170,13 @@ const lists = [
   },
 ];
 
-// EJBCA CA registrátoru (issue #102): veřejné certifikáty dodá etapa 05 přes
-// ConfigMap ejbca-ca-certs. Bez nich má WRPACProviders jen bootstrap entitu.
-// Self-signed EJBCA CA vydává i CRL, proto jsou stejné certifikáty v obou službách.
-const ejbcaCerts = ['ejbca-cz-ca', 'ejbca-eu-ca'].filter(certExists).map(derB64);
 // Access CA (issue #162): podřízená CA pod bootstrap WRPAC CA, přes kterou
 // registrátor i hub shim vydávají přístupové certifikáty. Veřejný certifikát
 // dodá publikace LoTE z https://access-ca.sandbox.walletmap.eu/ca.crt jako
-// access-ca.crt; bez něj má WRPACProviders jen bootstrap a případně EJBCA
-// entitu. Access CA vydává i CRL, proto je stejný certifikát v obou službách.
+// access-ca.crt; bez něj má WRPACProviders jen bootstrap entitu.
+// Access CA vydává i CRL, proto je stejný certifikát v obou službách.
+// EJBCA CA (PID Issuer CA - CZ 02 / EU 02) už v LoTE není: verifier i PID
+// Issuer běží na certifikátech z access-ca (issue #162).
 const accessCaEntity = certExists('access-ca')
   ? {
       name: 'Wallet Sandbox Access CA',
@@ -210,19 +208,6 @@ const pidIssuerPubEaaEntity = {
   issuanceStatus: 'http://uri.etsi.org/19602/PubEAAProvidersList/SvcStatus/notified',
 };
 
-const ejbcaEntity = ejbcaCerts.length
-  ? {
-      name: 'Wallet Sandbox EJBCA WRPAC CA',
-      website: 'https://rp-registry.sandbox.walletmap.eu',
-      infoPrefix: 'http://uri.etsi.org/19602/ListOfTrustedEntities/WRPACProvider/',
-      issuanceCert: ejbcaCerts,
-      revocationCert: ejbcaCerts,
-      issuanceType: 'http://uri.etsi.org/19602/SvcType/WRPAC/Issuance',
-      revocationType: 'http://uri.etsi.org/19602/SvcType/WRPAC/Revocation',
-      issuanceName: 'WRPAC Issuance (EJBCA)',
-      revocationName: 'WRPAC Revocation (EJBCA)',
-    }
-  : null;
 
 const keyPath = join(privateDir, 'lote-signer.key');
 if (!existsSync(keyPath)) fail('Chybí privátní klíč podepisovatele LoTE.');
@@ -279,9 +264,6 @@ for (const list of lists) {
   }
   if (list.file === 'WRPACProviders.jwt' && accessCaEntity) {
     lote = addTrustedEntity(lote, entity(accessCaEntity));
-  }
-  if (list.file === 'WRPACProviders.jwt' && ejbcaEntity) {
-    lote = addTrustedEntity(lote, entity(ejbcaEntity));
   }
 
   const schema = validateLote(lote);

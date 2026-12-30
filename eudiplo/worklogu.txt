@@ -60,3 +60,4 @@ Z main 96ad54a etapa 07 založila konfiguraci sandbox-membership. Issuance se p�
 Po nasazení registrátoru veřejné HTTPS eudiplo a eudiplo-api /health znovu vrátily 200. Secret eudiplo-rp-registration stále chybí, protože registrace EUDIPLO v registrátoru neproběhla. Tajné hodnoty se nevypsaly.
 Issuance EAA padala na claims webhooku 404, protože živá issuance konfigurace měla built-in autorizační server bez prezentace PID místo oid4vp pid-login; etapa 07 nově pid-login obnoví a živý WRPRC i podepsaná metadata zachová.
 Prezentace PID v EUDIPLO má credential id pid_mso_mdoc, ne seedové pid; výběr prezentace, subjectBinding i claims webhook se srovnaly na skutečné id.
+Etapa 07 respektuje prezentaci nastavenou v zive issuance konfiguraci a subject binding dokladu vaze na jeji credential query.

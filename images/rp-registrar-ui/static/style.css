@@ -49,3 +49,25 @@ tr.active { background: #8883; }
 ul.plain { margin: 0; padding-left: 1.1rem; }
 .kv.nested { grid-template-columns: 140px 1fr; }
 @media (max-width: 700px) { .split { grid-template-columns: 1fr; } .drag { display: none; } }
+table.fixed-cols { table-layout: fixed; width: 100%; }
+.chip { display: inline-block; position: relative; border: 1px solid #8888;
+  border-radius: 999px; padding: .05rem .55rem; margin: .1rem 0;
+  background: #8882; white-space: nowrap; cursor: help; }
+.chip:hover::after, .chip:focus::after { content: attr(data-tip);
+  position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5;
+  white-space: pre-line; background: Canvas; color: CanvasText;
+  border: 1px solid #8888; border-radius: 8px; padding: .45rem .6rem;
+  box-shadow: 0 4px 16px #0004; font-size: .85rem; min-width: 220px; }
+.detail-tabs { display: flex; gap: .4rem; margin-bottom: .8rem; }
+.detail-tabs button.active { font-weight: 700; text-decoration: underline; }
+.json-view { font-family: ui-monospace, monospace; font-size: .88rem;
+  overflow: auto; background: #8881; border-radius: 8px; padding: .7rem; }
+.json-node { margin-left: 1.1rem; }
+.json-node > summary { cursor: pointer; margin-left: -1.1rem; }
+.json-line { margin-left: 1.1rem; }
+.json-key { color: #7c3aed; } .json-string { color: #15803d; }
+.json-number { color: #b45309; } .json-bool { color: #2563eb; }
+.json-null { color: #888; font-style: italic; }
+@media (prefers-color-scheme: dark) {
+  .json-key { color: #c4b5fd; } .json-string { color: #86efac; }
+  .json-number { color: #fcd34d; } .json-bool { color: #93c5fd; } }

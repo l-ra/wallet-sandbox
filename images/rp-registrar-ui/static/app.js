@@ -218,7 +218,7 @@ document.querySelectorAll("[data-tab]").forEach((b) =>
   }));
 
 // --- Databáze: read-only prohlížečka registrační databáze ---
-let dash = null, dashType = "wallet_rp", dashPath = [];
+let dash = null, dashType = "wallet_rp", dashPath = [], dashDetailTab = "detail";
 const ENTITY_LABELS = {
   wallet_rp: "Registrace (wallet RP)", intended_use: "Intended uses",
   provider: "Provideři", legal_entity: "Legal entities",
@@ -273,6 +273,58 @@ const textOf = (v) => {
   return String(v);
 };
 
+
+const ATTR_NAMES = {
+  family_name: "Příjmení", given_name: "Jméno", birth_date: "Datum narození",
+  issuing_authority: "Vydávající autorita", issuing_country: "Země vydání",
+  document_number: "Číslo dokladu", expiry_date: "Platnost do",
+  issue_date: "Datum vydání", portrait: "Fotografie", sex: "Pohlaví",
+  nationality: "Státní příslušnost", resident_address: "Adresa bydliště",
+  resident_city: "Město bydliště", resident_postal_code: "PSČ bydliště",
+  resident_country: "Země bydliště", age_over_18: "Starší 18 let",
+  driving_privileges: "Řidičská oprávnění", birth_place: "Místo narození",
+  personal_administrative_number: "Osobní identifikační číslo",
+};
+const ATTR_TYPES = {
+  birth_date: "datum", expiry_date: "datum", issue_date: "datum",
+  portrait: "obrázek (bajty)", age_over_18: "boolean",
+  driving_privileges: "seznam oprávnění",
+};
+const claimInfo = (claim) => {
+  const path = asList(claim?.path ?? claim).map(String);
+  const id = path[path.length - 1] || "";
+  return { path, identifier: path.join("."), id,
+    name: claim?.name || ATTR_NAMES[id] || id.replaceAll("_", " "),
+    type: claim?.type || claim?.data_type || ATTR_TYPES[id] || "text" };
+};
+const chipsHtml = (claims) => {
+  const list = asList(claims).filter(Boolean);
+  if (!list.length) return "—";
+  return list.map((c) => { const a = claimInfo(c);
+    return `<span class="chip" tabindex="0" data-tip="${esc(`Identifikátor: ${a.identifier}\nTyp: ${a.type}`)}">${esc(a.name)}</span>`;
+  }).join(" ");
+};
+const metaKey = (item) => `${item?.format}|${textOf(item?.meta)}`;
+const claimsOf = (type, item) => {
+  if (asList(item?.claims).length) return item.claims;
+  const creds = [];
+  for (const key of ["credential_ids", "credentials", "credential_id"])
+    for (const v of asList(item?.[key]))
+      creds.push(typeof v === "object" ? v : findEntity("credential", v));
+  if (creds.filter(Boolean).length)
+    return creds.filter(Boolean).flatMap((c) => asList(c.claims));
+  if (type === "provided_attestation") {
+    const match = (dash?.entities.credential || []).find((c) => metaKey(c) === metaKey(item));
+    if (match) return match.claims;
+  }
+  return [];
+};
+const entityName = (type, id) => {
+  const t = findEntity(type, id);
+  return t ? labelOf(t, type) : `#${id}`;
+};
+const htmlCell = (html) => ({ html });
+
 // Lidské sloupce seznamu pro každý typ entity: [nadpis, hodnota]
 const COLUMNS = {
   wallet_rp: [["Obchodní název", (r) => labelOf(r)], ["Support URI", (r) => textOf(r.supportURI)],
@@ -281,14 +333,16 @@ const COLUMNS = {
   intended_use: [["Identifier", (r) => r.intendedUseIdentifier || r.identifier],
     ["Účel", (r) => textOf(r.purpose)], ["Vytvořeno", (r) => r.createdAt],
     ["Registrace", (r) => r.wrp_id != null ? labelOf(findEntity("wallet_rp", r.wrp_id) || {}, "wallet_rp") : ""]],
-  provider: [["Název", (r) => labelOf(r)], ["Legal entity", (r) => r.legal_entity_id],
+  provider: [["Typ poskytovatele", (r) => r.providerType || r.provider_type || labelOf(r)],
+    ["Legal entity", (r) => htmlCell(refBtn("legal_entity",
+      r.legal_entity_id ?? r.legalEntityId ?? r.legal_entity?.id))],
     ["Kontakt", (r) => r.email || r.phone || ""]],
   legal_entity: [["Právní název", (r) => r.legalName || labelOf(r)], ["Země", (r) => r.country],
     ["Identifikátor", (r) => textOf(r.identifier || r.identifiers)]],
   credential: [["Formát", (r) => r.format], ["Typ dokladu", (r) => textOf(r.meta)],
-    ["Atributy", (r) => asList(r.claims).map(textOf).join(", ")]],
+    ["Atributy", (r) => htmlCell(chipsHtml(claimsOf("credential", r)))]],
   provided_attestation: [["Formát", (r) => r.format], ["Typ dokladu", (r) => textOf(r.meta)],
-    ["Atributy", (r) => asList(r.claims).map(textOf).join(", ")]],
+    ["Atributy", (r) => htmlCell(chipsHtml(claimsOf("provided_attestation", r)))]],
   policy: [["Typ", (r) => shortEnt(r.type || "")], ["URI", (r) => r.uri || r.policyURI || ""]],
   legal_person: [["Právní název", (r) => r.legalName || labelOf(r)], ["Země", (r) => r.country]],
   natural_person: [["Jméno", (r) => labelOf(r)], ["Země", (r) => r.country]],
@@ -299,11 +353,17 @@ const COLUMNS = {
     ["Kontakt", (r) => r.email || r.uri || ""]],
 };
 
+const COL_WIDTHS = { credential: [1, 3, 5], intended_use: [1, 4, 1, 2] };
 function valueHtml(key, v) {
   if (v == null || v === "") return "—";
-  const refType = key.endsWith("_id") ? key.slice(0, -3) : null;
+  if (key === "claims") return chipsHtml(v);
+  const refType = key.endsWith("_id") ? key.slice(0, -3)
+    : key === "legalEntityId" ? "legal_entity" : null;
   if (refType && dash?.entities[refType] && typeof v === "number")
     return refBtn(refType, v);
+  if ((key === "credential_ids" || key === "credentials") && Array.isArray(v))
+    return v.map((x) => typeof x === "object" ? chipsHtml(x.claims)
+      : refBtn("credential", x)).join("<br>") || "—";
   if (key === "intendedUses")
     return asList(v).map((u) => refBtn("intended_use", u.id)).join("<br>") || "—";
   if (key === "entitlements")
@@ -327,23 +387,65 @@ function valueHtml(key, v) {
   return esc(s);
 }
 
-function detailHtml(type, item) {
-  let html = `<h3>${esc(ENTITY_LABELS[type] || type)}: ${esc(labelOf(item, type))}</h3>`;
-  html += "<dl class='kv'>" + Object.entries(item).map(([k, v]) =>
-    `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
+const kvHtml = (entries) => "<dl class='kv'>" + entries.map(([k, v]) =>
+  `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
+const attrsTable = (claims) => {
+  const list = asList(claims).filter(Boolean);
+  if (!list.length) return "<p>Žádné atributy.</p>";
+  return "<table class='attrs'><tr><th>Atribut</th><th>Datový typ</th><th>Identifikátor</th></tr>" +
+    list.map((c) => { const a = claimInfo(c);
+      return `<tr><td>${esc(a.name)}</td><td>${esc(a.type)}</td><td><code>${esc(a.identifier)}</code></td></tr>`;
+    }).join("") + "</table>";
+};
+function jsonHtml(v, key) {
+  const k = key === undefined ? "" :
+    `<span class="json-key">${esc(JSON.stringify(key))}</span>: `;
+  if (v === null) return k + `<span class="json-null">null</span>`;
+  if (typeof v === "string") return k + `<span class="json-string">${esc(JSON.stringify(v))}</span>`;
+  if (typeof v === "number") return k + `<span class="json-number">${v}</span>`;
+  if (typeof v === "boolean") return k + `<span class="json-bool">${v}</span>`;
+  const entries = Array.isArray(v) ? v.map((x, i) => [i, x]) : Object.entries(v);
+  const [open, close] = Array.isArray(v) ? ["[", "]"] : ["{", "}"];
+  if (!entries.length) return k + open + close;
+  return `<details open class="json-node"><summary>${k}${open} <small>${entries.length} ${Array.isArray(v) ? "položek" : "klíčů"}</small></summary>` +
+    entries.map(([ek, x]) => `<div class="json-line">${jsonHtml(x, Array.isArray(v) ? undefined : ek)}</div>`).join("") +
+    `<div>${close}</div></details>`;
+}
+function detailBodyHtml(type, item) {
+  const rest = (skip) => Object.entries(item).filter(([k]) => !skip.includes(k));
+  if (type === "credential")
+    return "<h4>Metadata</h4>" + kvHtml(rest(["claims"])) +
+      "<h4>Atributy</h4>" + attrsTable(claimsOf(type, item));
+  if (type === "intended_use")
+    return kvHtml([["purpose", item.purpose],
+      ["intendedUseIdentifier", item.intendedUseIdentifier || item.identifier]]) +
+      "<h4>Atributy</h4><p>" + chipsHtml(claimsOf(type, item)) + "</p>" +
+      kvHtml(rest(["purpose", "intendedUseIdentifier", "identifier", "claims"]));
+  if (type === "provided_attestation")
+    return kvHtml([["format", item.format], ["meta", item.meta]]) +
+      "<h4>Atributy</h4><p>" + chipsHtml(claimsOf(type, item)) + "</p>" +
+      kvHtml(rest(["format", "meta", "claims"]));
+  let html = kvHtml(Object.entries(item));
   if (type === "wallet_rp") {
     const pub = asList(dash.public).find(
       (x) => (x.tradeName || x.trade_name) === labelOf(item, type));
-    if (pub) html += "<h4>Veřejný záznam /wrp</h4><dl class='kv'>" +
-      Object.entries(pub).map(([k, v]) =>
-        `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
-    const ius = asList(item.intendedUses).map((u) => findEntity("intended_use", u.id)).filter(Boolean);
-    for (const u of ius)
+    if (pub) html += "<h4>Veřejný záznam /wrp</h4>" + kvHtml(Object.entries(pub));
+    for (const u of asList(item.intendedUses)
+        .map((x) => findEntity("intended_use", x.id)).filter(Boolean))
       html += `<h4>Intended use ${esc(labelOf(u, "intended_use"))}</h4>` +
-        "<dl class='kv'>" + Object.entries(u).map(([k, v]) =>
-          `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
+        detailBodyHtml("intended_use", u);
   }
   return html;
+}
+function detailHtml(type, item) {
+  const tabs = `<nav class="detail-tabs">` +
+    [["detail", "Detail"], ["json", "JSON"]].map(([t, label]) =>
+      `<button type="button" data-detail-tab="${t}" class="${dashDetailTab === t ? "active" : ""}">${label}</button>`).join("") +
+    "</nav>";
+  return `<h3>${esc(ENTITY_LABELS[type] || type)}: ${esc(labelOf(item, type))}</h3>` + tabs +
+    (dashDetailTab === "json"
+      ? `<div class="json-view">${jsonHtml(item)}</div>`
+      : detailBodyHtml(type, item));
 }
 
 function renderCrumb() {
@@ -372,10 +474,15 @@ function renderDashboard() {
   const cols = COLUMNS[dashType] || [["Název", (r) => labelOf(r, dashType)]];
   const items = dashFilter(dash.entities[dashType] || []);
   const active = dashPath[dashPath.length - 1];
+  const widths = COL_WIDTHS[dashType];
+  const total = widths ? widths.reduce((a, b) => a + b, 0) : 0;
+  $("dash-entities").className = widths ? "fixed-cols" : "";
   $("dash-entities").innerHTML =
+    (widths ? "<colgroup>" + widths.map((w) =>
+      `<col style="width:${w / total * 100}%">`).join("") + "</colgroup>" : "") +
     "<tr>" + cols.map(([h]) => `<th>${esc(h)}</th>`).join("") + "</tr>" +
     items.map((i) => `<tr class="clickable${active && active.type === dashType && active.id === idOf(i, dashType) ? " active" : ""}" data-entity="${idOf(i, dashType)}">` +
-      cols.map(([, f]) => `<td>${esc(f(i) ?? "")}</td>`).join("") + "</tr>").join("");
+      cols.map(([, f]) => { const v = f(i); return `<td>${v && typeof v === "object" ? v.html : esc(v ?? "")}</td>`; }).join("") + "</tr>").join("");
   renderCrumb();
 }
 $("load-dashboard").addEventListener("click", async () => {
@@ -391,6 +498,11 @@ $("load-dashboard").addEventListener("click", async () => {
 });
 $("dash-search").addEventListener("input", renderDashboard);
 $("dashboard").addEventListener("click", (event) => {
+  const dtab = event.target.closest("[data-detail-tab]");
+  if (dtab) { dashDetailTab = dtab.dataset.detailTab;
+    const step = dashPath[dashPath.length - 1];
+    if (step) $("dash-detail").innerHTML =
+      detailHtml(step.type, findEntity(step.type, step.id)); return; }
   const jump = event.target.closest("[data-jump]");
   if (jump) { const [t, id] = jump.dataset.jump.split(":"); return openEntity(t, Number(id)); }
   const crumb = event.target.closest("[data-crumb]");

@@ -221,6 +221,10 @@ def main() -> int:
         live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
         issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
         issuance = merge_issuance(live if live_status == 200 else None, seed, issuer_jwt)
+        if (issuance.get("signedMetadata") or {}).get("keyChainId") == "eudiplo-access":
+            kc_status, chains = stage06.http_json("GET", "/api/key-chain", token)
+            ids = [c.get("id") for c in chains if isinstance(c, dict)] if isinstance(chains, list) else type(chains).__name__
+            print(f"Key chainy tenantu: {ids}")
         post_status, post_payload = stage06.http_json("POST", "/api/issuer/config", token, issuance)
         if post_status not in (200, 201):
             fail(f"POST issuance config vrátil HTTP {post_status}.{api_detail(post_payload)}")

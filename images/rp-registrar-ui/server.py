@@ -81,6 +81,14 @@ K8S_CA_FILE = os.environ.get(
 # (issue #162). Token access-ca čte pod ze Secretu access-ca-auth.
 ACCESS_CA_URL = os.environ.get(
     "ACCESS_CA_URL", "http://access-ca:8080").rstrip("/")
+# Read-only klient EUDIPLO (jen role issuance:read, Secret
+# rp-registrar-ui-eudiplo) pro doplnění claims, když EUDIPLO v hub
+# credential issuance/requestu pošle prázdné claims. Bez credentials
+# shim dál používá zástupný claim. Tenant admin sem nepatří.
+EUDIPLO_API_URL = os.environ.get(
+    "EUDIPLO_API_URL", "https://eudiplo-api.sandbox.walletmap.eu").rstrip("/")
+EUDIPLO_CLIENT_ID = os.environ.get("EUDIPLO_CLIENT_ID", "")
+EUDIPLO_CLIENT_SECRET = os.environ.get("EUDIPLO_CLIENT_SECRET", "")
 # Registrovaná identita EUDIPLO v sandboxu; DN přístupového certifikátu
 # doplní access-ca podle registrace, ne podle CSR (CSR má jen CN=<keyId>).
 HUB_ACCESS_SUBJECT = {
@@ -131,6 +139,8 @@ _auth_starts = {}
 _hub = {"credential_requests": {}, "credential_issuances": {},
         "access_certificates": {}, "registration_certificates": {}}
 _hub_token_cache = {}  # sha256(token) -> čas ověření; token sám se nedrží
+_eudiplo_token_cache = {"token": "", "expires": 0.0}
+_eudiplo_lock = threading.Lock()
 
 
 def now():
@@ -938,6 +948,107 @@ def hub_texts(value):
             and isinstance(t.get("content"), str)]
 
 
+def eudiplo_token(force=False):
+    """Access token read-only klienta EUDIPLO (client_credentials).
+
+    Cache do expirace minus rezerva. Token ani secret se nelogují;
+    chyby nesou jen HTTP stav nebo třídu výjimky.
+    """
+    with _eudiplo_lock:
+        if not force and _eudiplo_token_cache["token"] \
+                and now() < _eudiplo_token_cache["expires"] - 30:
+            return _eudiplo_token_cache["token"]
+    body = urllib.parse.urlencode({
+        "grant_type": "client_credentials",
+        "client_id": EUDIPLO_CLIENT_ID,
+        "client_secret": EUDIPLO_CLIENT_SECRET,
+    }).encode()
+    req = urllib.request.Request(
+        EUDIPLO_API_URL + "/api/oauth2/token", data=body, method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded",
+                 "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode())
+    token = payload.get("access_token")
+    if not token:
+        raise ValueError("token response without access_token")
+    try:
+        expires_in = float(payload.get("expires_in", 300))
+    except (TypeError, ValueError):
+        expires_in = 300
+    with _eudiplo_lock:
+        _eudiplo_token_cache["token"] = token
+        _eudiplo_token_cache["expires"] = now() + expires_in
+    return token
+
+
+def eudiplo_credential_configs():
+    """GET /api/issuer/credentials (scope issuance:read)."""
+    for attempt in (0, 1):
+        req = urllib.request.Request(
+            EUDIPLO_API_URL + "/api/issuer/credentials", method="GET",
+            headers={"Authorization": f"Bearer {eudiplo_token(force=attempt > 0)}",
+                     "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError as exc:
+            if exc.code == 401 and attempt == 0:
+                continue  # expirovaný token v cache; jeden čerstvý pokus
+            raise
+
+
+def eudiplo_claims(cred_format, cred_type):
+    """Claims z konfigurace dokladu v EUDIPLO, nebo (None, důvod).
+
+    Shoda podle formátu a typu: dc+sd-jwt přes vct (řetězec, nebo
+    objekt s klíčem vct), mso_mdoc přes config.docType. Claims jsou
+    cesty fields[].path konfigurace.
+    """
+    if not EUDIPLO_CLIENT_ID or not EUDIPLO_CLIENT_SECRET:
+        return None, "EUDIPLO client credentials are not configured"
+    try:
+        configs = eudiplo_credential_configs()
+    except urllib.error.HTTPError as exc:
+        return None, f"EUDIPLO credentials list returned HTTP {exc.code}"
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        return None, f"EUDIPLO is not reachable ({exc.__class__.__name__})"
+    if not isinstance(configs, list):
+        return None, "EUDIPLO credentials list is not an array"
+    for config in configs:
+        if not isinstance(config, dict):
+            continue
+        inner = config.get("config") or {}
+        if not isinstance(inner, dict) or inner.get("format") != cred_format:
+            continue
+        if cred_format == "dc+sd-jwt":
+            vct = config.get("vct")
+            if isinstance(vct, dict):
+                vct = vct.get("vct")
+            if vct != cred_type:
+                continue
+        elif inner.get("docType", inner.get("doctype")) != cred_type:
+            continue
+        claims = []
+        for field in config.get("fields") or []:
+            if not isinstance(field, dict):
+                continue
+            path = field.get("path")
+            if isinstance(path, str):
+                path = [path]
+            if not isinstance(path, list) or not path or any(
+                    not isinstance(seg, (str, int)) or str(seg) == ""
+                    for seg in path):
+                continue
+            claim = {"path": [str(seg) for seg in path]}
+            if claim not in claims:
+                claims.append(claim)
+        if claims:
+            return claims, ""
+        return None, "matching EUDIPLO credential config has no fields"
+    return None, "no matching EUDIPLO credential config"
+
+
 def hub_credentials(value):
     creds = []
     for cred in value or []:
@@ -959,11 +1070,22 @@ def hub_credentials(value):
             # EUDIPLO u credential issuance bez definovaných claims
             # posílá prázdný seznam; registrátor credential bez claims
             # odmítne jako Missing required fields (2026-12-30,
-            # urn:wallet-sandbox:eaa:membership:1). Doplní se zástupný
-            # claim, aby entita šla založit a WRPRC kryl typ dokladu.
-            claims = [{"path": [cred["type"], "given_name"]}
-                      if cred["format"] == "mso_mdoc"
-                      else {"path": ["given_name"]}]
+            # urn:wallet-sandbox:eaa:membership:1). Claims se proto
+            # stáhnou z konfigurace dokladu v EUDIPLO (fields[].path)
+            # read-only klientem; když to nejde, zástupný claim zajistí,
+            # že entita jde založit a WRPRC kryje aspoň typ dokladu.
+            claims, reason = eudiplo_claims(cred["format"], cred["type"])
+            if claims:
+                print(f"hub claims doplněny z EUDIPLO format={cred['format']} "
+                      f"type={cred['type']} claims="
+                      f"{['.'.join(c['path']) for c in claims]}", flush=True)
+            else:
+                print(f"hub claims z EUDIPLO nedostupné format={cred['format']} "
+                      f"type={cred['type']} důvod={reason}; "
+                      f"použije se zástupný claim", flush=True)
+                claims = [{"path": [cred["type"], "given_name"]}
+                          if cred["format"] == "mso_mdoc"
+                          else {"path": ["given_name"]}]
         creds.append({"format": cred["format"], "type": cred["type"],
                       "claims": claims})
     if not creds:
@@ -1059,7 +1181,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.19"
+    server_version = "rp-registrar-ui/0.3.20"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

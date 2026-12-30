@@ -108,6 +108,12 @@ jobs:
           python3 -m pip install --quiet -r images/access-ca/requirements.txt
           python3 scripts/ci-access-ca.py prepare
 
+      - name: Zajistit read-only klienta EUDIPLO pro hub shim
+        if: steps.kube.outputs.ready == 'true' && inputs.chart == 'rp-registrar-ui' && inputs.namespace == 'edw-sbx'
+        env:
+          NAMESPACE: ${{ inputs.namespace }}
+        run: python3 scripts/ci-rp-registrar-ui-eudiplo-client.py
+
       - name: Helm upgrade --install
         if: steps.kube.outputs.ready == 'true'
         env:

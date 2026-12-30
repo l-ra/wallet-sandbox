@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/rp-registrar-ui
-  tag: "0.3.19"
+  tag: "0.3.20"
 
 service:
   port: 8080
@@ -34,7 +34,13 @@ secretWrite:
 # Hub-kompatibilní shim pro EUDIPLO (issue #101). CSR přístupového
 # certifikátu podepisuje interní access-ca (issue #162); bearer token
 # čte pod ze Secretu access-ca-auth, bez něj shim vrací 501 u CSR.
+# Prázdné claims v credential issuance/requestu shim doplní z
+# konfigurace dokladu v EUDIPLO read-only klientem jen s rolí
+# issuance:read (Secret rp-registrar-ui-eudiplo zakládá provisioning
+# v helm-install.yaml); bez něj použije zástupný claim.
 hubShim:
   enabled: true
   accessCaUrl: http://access-ca:8080
   accessCaAuthSecret: access-ca-auth
+  eudiploApiUrl: https://eudiplo-api.sandbox.walletmap.eu
+  eudiploClientSecret: rp-registrar-ui-eudiplo

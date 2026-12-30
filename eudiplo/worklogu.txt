@@ -59,3 +59,4 @@ Z main 635ff82 etapa 07 upgradovala release default a importovala eudiplo-attest
 Z main 96ad54a etapa 07 založila konfiguraci sandbox-membership. Issuance se přeskočila, protože chybí eudiplo-access nebo prezentace mdoc-pid-name. Veřejné eudiplo a /health vrátily 200. Tajné hodnoty se nevypsaly.
 Po nasazení registrátoru veřejné HTTPS eudiplo a eudiplo-api /health znovu vrátily 200. Secret eudiplo-rp-registration stále chybí, protože registrace EUDIPLO v registrátoru neproběhla. Tajné hodnoty se nevypsaly.
 Issuance EAA padala na claims webhooku 404, protože živá issuance konfigurace měla built-in autorizační server bez prezentace PID místo oid4vp pid-login; etapa 07 nově pid-login obnoví a živý WRPRC i podepsaná metadata zachová.
+Prezentace PID v EUDIPLO má credential id pid_mso_mdoc, ne seedové pid; výběr prezentace, subjectBinding i claims webhook se srovnaly na skutečné id.

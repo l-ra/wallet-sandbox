@@ -47,9 +47,12 @@ slepice a vejce, kdyby peněženka nový certifikát verifieru odmítla.
    PID a znovu vydej PID se zapnutou kontrolou registračních
    certifikátů. Obojí musí projít bez hlášky o neověřené relying
    party a bez „Issuance blocked“.
-6. Pozor beze změny: WRPRC PID Issueru pokrývá jen PID credential.
-   mDL a learning credential dál ukážou „Issuer verification not
-   performed“, dokud se nepřidají do registrace a nevydá nový WRPRC.
+6. WRPRC PID Issueru z registrace před UI 0.3.13 pokrývá jen PID
+   credential; mDL a learning credential peněženka se zapnutou
+   kontrolou registrací zablokuje. Opakované spuštění šablony
+   PID Issuer v UI 0.3.13 registraci rozšíří o všechny nabízené
+   typy včetně entitlements a po novém vygenerování certifikátů
+   a etapě 04 je kryje i nový WRPRC.
 
 Když přihlášení po přepnutí verifieru selže, návrat je smazání klíčů
 Secretu `rp-verifier-registration` přes GitHub Actions a opakování

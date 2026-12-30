@@ -14,7 +14,7 @@ připraví bootstrap certifikáty jako předtím.
 
 ## Předpoklady
 
-- Nasazené UI registrátoru 0.3.7 (šablona PID Issuer cílí do Secretu
+- Nasazené UI registrátoru 0.3.13 (šablona PID Issuer cílí do Secretu
   `pid-issuer-registration`, Support URI
   `https://pid.sandbox.walletmap.eu/` kvůli SAN přístupového
   certifikátu) a etapa 05, která prázdný cílový Secret předvytvoří
@@ -39,6 +39,16 @@ připraví bootstrap certifikáty jako předtím.
    `ISSUER_WRPRC` přepnutí nebrání.
 5. Ověření: znovu vydat PID v peněžence se zapnutou kontrolou
    registračních certifikátů; vydání nesmí být zablokované.
+
+Šablona kryje všechny typy, které PID Issuer nabízí v metadatech
+(PID mdoc i SD-JWT, mDL, learning credential) včetně entitlements
+`PID_Provider` a `Non_Q_EAA_Provider`. Průvodce existující registraci
+synchronizuje přes update endpointy registrátoru, takže opakované
+spuštění šablony a nové vygenerování certifikátů vydá WRPRC s celým
+pokrytím; bez toho peněženka se zapnutou kontrolou registrací mDL
+a learning credential zablokuje jako nekryté. Změna nastavení
+*Check Registration Certificates* v peněžence platí až po restartu
+aplikace.
 
 Návrat: vyprázdnit Secret `pid-issuer-registration` a znovu spustit
 etapu 04; keystore se vrátí na bootstrap přístupový certifikát a

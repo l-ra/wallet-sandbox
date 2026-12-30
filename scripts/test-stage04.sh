@@ -138,6 +138,7 @@ grep -q 'keyAgreement' scripts/ci-stage04.py
 grep -q 'KeyUsage keyAgreement' scripts/ci-stage04.py
 grep -q 'Accept: application/json' scripts/ci-stage04-verify.sh
 grep -q 'x5c délky 1' scripts/ci-stage04-verify.sh
+grep -q 'ca_values.extend' scripts/ci-stage04-verify.sh
 bash -n scripts/ci-stage04-verify.sh
 python3 - <<'PY'
 import base64, json

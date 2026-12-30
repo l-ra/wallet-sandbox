@@ -97,27 +97,28 @@ header = json.loads(b64url(metadata_jwt.split(".")[0]))
 x5c = header.get("x5c") or []
 assert len(x5c) == 1, f"metadata x5c length {len(x5c)}"
 lote = json.loads(b64url(wrpac_jwt.split(".")[1]))["LoTE"]
-ca_b64 = None
+# Všechny vydavatelské CA z LoTE: bootstrap WRPAC CA i podřízená
+# Access CA. List PID Issueru může být pod kteroukoli z nich, proto se
+# ověřuje proti celému svazku jako trust anchorům (partial chain).
+ca_values = []
 for entity in lote.get("TrustedEntitiesList") or []:
     for service in entity.get("TrustedEntityServices") or []:
         info = service.get("ServiceInformation") or {}
         if info.get("ServiceTypeIdentifier") == "http://uri.etsi.org/19602/SvcType/WRPAC/Issuance":
             certs = ((info.get("ServiceDigitalIdentity") or {}).get("X509Certificates") or [])
-            if certs:
-                ca_b64 = certs[0]["val"]
-                break
-assert ca_b64, "WRPAC Issuance CA missing"
+            ca_values.extend(cert["val"] for cert in certs if cert.get("val"))
+assert ca_values, "WRPAC Issuance CA missing"
 with tempfile.TemporaryDirectory() as tmp:
     leaf = Path(tmp) / "leaf.pem"
     ca = Path(tmp) / "ca.pem"
     leaf.write_text(pem_from_b64(x5c[0]))
-    ca.write_text(pem_from_b64(ca_b64))
+    ca.write_text("".join(pem_from_b64(value) for value in ca_values))
     verified = subprocess.run(
         ["openssl", "verify", "-partial_chain", "-CAfile", str(ca), str(leaf)],
         capture_output=True,
         text=True,
     )
-    assert verified.returncode == 0, "leaf does not validate against WRPAC CA"
-print("Podepsaná metadata PID Issueru mají x5c délky 1 a list ověřuje WRPAC CA.")
+    assert verified.returncode == 0, "leaf does not validate against WRPACProviders LoTE CAs"
+print("Podepsaná metadata PID Issueru mají x5c délky 1 a list ověřuje některá CA z LoTE WRPACProviders.")
 ' "$metadata_jwt" "$wrpac_jwt"
 printf 'Veřejné HTTPS etapy 04 je ověřené.\n'

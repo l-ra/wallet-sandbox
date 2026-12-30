@@ -117,4 +117,27 @@ with patch.object(stage06, "kubectl", fake_kubectl):
 print("Čtení Secretů s tečkou v klíči bere JSON, ne jsonpath.")
 PY
 
+python3 - <<'PYEOF'
+import importlib.util
+import json
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("ci_stage07", Path("scripts/ci-stage07.py"))
+stage07 = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(stage07)
+seed = json.loads(Path("eudiplo/config/sandbox/issuance.json").read_text())
+live = {
+    "authorizationServers": [{"type": "built-in", "id": "built-in"}],
+    "registrationCertificate": {"enabled": True, "jwt": "LIVE"},
+    "signedMetadata": {"keyChainId": "live-key"},
+}
+merged = stage07.merge_issuance(live, seed, "OLD")
+assert merged["authorizationServers"][0]["id"] == "pid-login"
+assert merged["registrationCertificate"]["jwt"] == "LIVE"
+assert merged["signedMetadata"]["keyChainId"] == "live-key"
+assert stage07.merge_issuance(None, seed, "OLD")["registrationCertificate"]["jwt"] == "OLD"
+print("Merge issuance obnoví pid-login a zachová živý WRPRC i podepsaná metadata.")
+PYEOF
+
 printf 'Lokální kontrola etapy 07 prošla.\n'

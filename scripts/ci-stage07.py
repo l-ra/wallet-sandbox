@@ -62,6 +62,38 @@ def upsert(token: str, method_get: str, method_post: str, method_patch: str, bod
     print(f"{label} je založený.")
 
 
+def merge_issuance(live: object, seed: dict, issuer_jwt: str | None) -> dict:
+    """Seed určuje autorizační server; živá registrace a podepsaná metadata zůstávají.
+
+    Bez oid4vp serveru pid-login běží issuance přes built-in server bez
+    prezentace PID, session pak nemá claims a claims webhook vrací 404
+    (2026-12-30). Živý WRPRC z hub registrace a key chain podepsaných
+    metadat se proto nesmí přepsat starým secretem ani seedem.
+    """
+    issuance = dict(seed)
+    if isinstance(live, dict):
+        for key in ("registrationCertificate", "signedMetadata", "display"):
+            if live.get(key):
+                issuance[key] = live[key]
+    if "registrationCertificate" not in issuance and issuer_jwt:
+        issuance["registrationCertificate"] = {
+            "enabled": True,
+            "jwt": issuer_jwt.strip(),
+            "privacyPolicy": "https://eudiplo.sandbox.walletmap.eu/",
+            "supportUri": "https://eudiplo.sandbox.walletmap.eu/",
+        }
+    return issuance
+
+
+def ensure_presentation(token: str, config: dict) -> None:
+    """Existující prezentaci nepřepisuj: může nést WRPRC z hub registrace."""
+    status, _ = stage06.http_json("GET", f"/api/verifier/config/{config['id']}", token)
+    if status == 200:
+        print(f"Konfigurace {config['id']} už existuje, ponechává se.")
+        return
+    stage06.upsert_presentation(token, config)
+
+
 def import_attestation_chain(token: str) -> None:
     status, _ = stage06.http_json("GET", "/api/key-chain/eudiplo-attestation", token)
     if status == 200:
@@ -102,7 +134,7 @@ def main() -> int:
     if sdjwt_jwt:
         sdjwt = stage06.fill_trust(load_json("presentation-sdjwt-pid.json"), der_b64)
         sdjwt["registration_cert"]["jwt"] = sdjwt_jwt.strip()
-        stage06.upsert_presentation(token, sdjwt)
+        ensure_presentation(token, sdjwt)
     else:
         print("Registrační JWT pro SD-JWT PID chybí. Konfigurace sdjwt-pid-name se přeskočí.")
 
@@ -132,15 +164,10 @@ def main() -> int:
     if access_status != 200 or presentation_status != 200:
         print("Přístupový klíč eudiplo-access nebo prezentace mdoc-pid-name chybí. Issuance konfigurace se přeskočí.")
     else:
-        issuance = fill_wallet_trust(load_json("issuance.json"), der_b64)
+        seed = fill_wallet_trust(load_json("issuance.json"), der_b64)
+        live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
         issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
-        if issuer_jwt:
-            issuance["registrationCertificate"] = {
-                "enabled": True,
-                "jwt": issuer_jwt.strip(),
-                "privacyPolicy": "https://eudiplo.sandbox.walletmap.eu/",
-                "supportUri": "https://eudiplo.sandbox.walletmap.eu/",
-            }
+        issuance = merge_issuance(live if live_status == 200 else None, seed, issuer_jwt)
         post_status, post_payload = stage06.http_json("POST", "/api/issuer/config", token, issuance)
         if post_status not in (200, 201):
             fail(f"POST issuance config vrátil HTTP {post_status}.{api_detail(post_payload)}")
@@ -150,7 +177,7 @@ def main() -> int:
     if eaa_jwt:
         eaa = stage06.fill_trust(load_json("presentation-eaa-membership.json"), der_b64)
         eaa["registration_cert"]["jwt"] = eaa_jwt.strip()
-        stage06.upsert_presentation(token, eaa)
+        ensure_presentation(token, eaa)
     else:
         print("Registrační JWT pro ověření EAA chybí. Konfigurace eaa-membership se přeskočí.")
 

@@ -206,6 +206,95 @@ if "def update_wrp_support_uri" not in models.read_text():
 if "/wallet_rp/update_support_uri" not in routes.read_text():
     raise SystemExit("Patch update_support_uri v RPR_routes.py se nepodařil.")
 
+# Upstream nemá update entitlements registrace. Existující registrace
+# PID Issueru nese jen PID_Provider; mDL a learning credential jsou
+# ne-kvalifikované EAA a WRPRC bez Non_Q_EAA_Provider jejich vydání
+# nekryje (peněženka se zapnutou kontrolou registrací vydání
+# zablokovala, 2026-12-30). Sandboxový endpoint
+# POST /wallet_rp/update_entitlement chybějící entitlements doplní;
+# volá ho jen průvodce UI a duplicity neinsertuje.
+models = pathlib.Path("/app/app/models.py")
+text = models.read_text()
+addition = """
+
+def add_wrp_entitlements(wrp_id, entitlements):
+    try:
+        connection = conn()
+        if connection:
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT entitlement FROM wrp_entitlement "
+                "WHERE wrp_id = %s", (wrp_id,))
+            existing = {row[0] for row in cursor.fetchall()}
+            added = 0
+            for entitlement in entitlements:
+                if entitlement in existing:
+                    continue
+                cursor.execute(
+                    "INSERT INTO wrp_entitlement (wrp_id, entitlement) "
+                    "VALUES (%s, %s)", (wrp_id, entitlement))
+                added += 1
+            connection.commit()
+            logger.info(
+                "Wallet Relying Party Entitlements updated. "
+                f"Wallet Relying Party ID: {wrp_id}")
+            return added
+    except pymysql.MySQLError as e:
+        logger.error(f"Error updating Wallet Relying Party Entitlements : {e}")
+        return None
+    finally:
+        if connection:
+            cursor.close()
+            connection.close()
+"""
+if "def add_wrp_entitlements" in text:
+    raise SystemExit("models.py už add_wrp_entitlements obsahuje.")
+models.write_text(text + addition)
+routes = pathlib.Path("/app/app/RPR_routes.py")
+text = routes.read_text()
+addition = '''
+
+@rpr.route('/wallet_rp/update_entitlement', methods=['POST'])
+def update_wrp_entitlement_route():
+    # Sandboxový endpoint: upstream update entitlements neumí,
+    # viz komentář v Dockerfile image registrátoru.
+    data = request.get_json(silent=True)
+    if not data:
+        return error_response("Invalid or missing JSON body")
+    missing = validate_required_fields(
+        data, ["hash_pid", "wrp_id", "entitlements"])
+    if missing:
+        return error_response("Missing required fields.", missing)
+    hash_pid = data.get("hash_pid")
+    wrp_id = data.get("wrp_id")
+    entitlements = data.get("entitlements", [])
+    if not isinstance(entitlements, list) or not entitlements:
+        return error_invalid("entitlements must be a non-empty list")
+    for entitlement in entitlements:
+        if entitlement not in cfgserv.relying_party["Entitlement"]:
+            return error_invalid(
+                "Invalid entitlement. Must be one of: "
+                + ", ".join(cfgserv.relying_party["Entitlement"]))
+    user_id = db.check_user(hash_pid)
+    if user_id is None:
+        return error_invalid("Invalid hash_pid")
+    if user_id != db.check_wrp(wrp_id):
+        return error_invalid(
+            f"Wallet Relying Party id {wrp_id} doesn't belong to this user")
+    added = db.add_wrp_entitlements(wrp_id, entitlements)
+    if added is None:
+        return error_invalid("Entitlement update failed")
+    return update_response(
+        "Wallet Relying Party Entitlements updated successfully", added)
+'''
+if "update_entitlement" in text:
+    raise SystemExit("RPR_routes.py už update_entitlement obsahuje.")
+routes.write_text(text + addition)
+if "def add_wrp_entitlements" not in models.read_text():
+    raise SystemExit("Patch update_entitlement v models.py se nepodařil.")
+if "/wallet_rp/update_entitlement" not in routes.read_text():
+    raise SystemExit("Patch update_entitlement v RPR_routes.py se nepodařil.")
+
 PY
 
 COPY access_ca.py /app/app/access_ca.py

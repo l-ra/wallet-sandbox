@@ -73,6 +73,38 @@ class MockRegistrar(BaseHTTPRequestHandler):
                     return self.reply(201, {"status": "success"})
             return self.reply(400, {"status": "error",
                                     "message": "unknown wrp"})
+        if self.path == "/intended_use/update_credential":
+            for item in entity_list("intended_use"):
+                if item.get("intended_use_id") == body.get("intended_use_id"):
+                    creds = item.setdefault("credentials", [])
+                    for cid in body.get("credential_ids") or []:
+                        creds.append({"credential_id": cid})
+                    state.setdefault("iu_credential_updates", []).append(
+                        list(body.get("credential_ids") or []))
+                    return self.reply(200, {"status": "success"})
+            return self.reply(400, {"status": "error",
+                                    "message": "unknown intended use"})
+        if self.path in ("/wallet_rp/update_provided_attestation",
+                         "/wallet_rp/update_entitlement"):
+            for item in entity_list("wallet_rp"):
+                if (item.get("wrp_id") or item.get("wallet_rp_id")) == \
+                        body.get("wrp_id"):
+                    if self.path.endswith("provided_attestation"):
+                        provided = item.setdefault("providedAttestation", [])
+                        for pid in body.get("provided_attestation_ids") or []:
+                            provided.append({"id": pid})
+                        state.setdefault("provided_updates", []).append(
+                            list(body.get("provided_attestation_ids") or []))
+                    else:
+                        entitlements = item.setdefault("entitlements", [])
+                        for value in body.get("entitlements") or []:
+                            if value not in entitlements:
+                                entitlements.append(value)
+                        state.setdefault("entitlement_updates", []).append(
+                            list(body.get("entitlements") or []))
+                    return self.reply(200, {"status": "success"})
+            return self.reply(400, {"status": "error",
+                                    "message": "unknown wrp"})
         if self.path == "/list_full_info":
             return self.reply(200, {"status": "success", "data": {"data": []}})
         if self.path == "/wallet_rp/certificate":
@@ -339,8 +371,11 @@ def main():
                 "formURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
                 "name": "Sandbox supervisory authority",
             },
+            "entitlements": [
+                "https://uri.etsi.org/19475/Entitlement/PID_Provider"],
             "intendedUses": [{"id": 9007, "identifier": "pid-issuer-1"}],
             "provider_id": 1,
+            "providedAttestation": [],
             "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
             "trade_name": "PID Issuer sandbox",
             "wrp_id": 2,
@@ -465,6 +500,14 @@ def main():
             verifier_secret["intended-use-id"]) == b"rp-verifier-1"
         # Šablona PID Issueru cílí do vlastního Secretu a supportURI
         # nese host PID Issueru kvůli SAN přístupového certifikátu.
+        # Registrace kryje všechny nabízené typy (PID mdoc i SD-JWT,
+        # mDL, learning) a opakovaný běh vazby neduplikuje; regrese
+        # 2026-12-30, kdy WRPRC kryl jen PID a peněženka se zapnutou
+        # kontrolou registrací mDL a learning zablokovala.
+        updates_before = (
+            len(state.get("iu_credential_updates") or []),
+            len(state.get("provided_updates") or []),
+            len(state.get("entitlement_updates") or []))
         status, _, text = call(
             base, "POST", "/api/wizard/run",
             {"template": "pid-issuer", "fields": {}},
@@ -482,6 +525,31 @@ def main():
                     == "PID Issuer sandbox"]
         assert pid_wrps and pid_wrps[0]["supportURI"] == [
             "https://pid.sandbox.walletmap.eu/"], pid_wrps
+        assert (
+            len(state.get("iu_credential_updates") or []),
+            len(state.get("provided_updates") or []),
+            len(state.get("entitlement_updates") or [])) == updates_before
+        pid_types = {
+            ("mso_mdoc", "eu.europa.ec.eudi.pid.1"),
+            ("dc+sd-jwt", "urn:eudi:pid:1"),
+            ("mso_mdoc", "org.iso.18013.5.1.mDL"),
+            ("dc+sd-jwt", "urn:eu.europa.ec.eudi:learning:credential:1"),
+        }
+        provided_types = set()
+        for item in entity_list("provided_attestation"):
+            meta = item.get("meta") or {}
+            type_value = meta.get("doctype_value") or (
+                (meta.get("vct_values") or [None])[0])
+            provided_types.add((item.get("format"), type_value))
+        assert pid_types <= provided_types, provided_types
+        assert len(pid_wrps[0]["providedAttestation"]) == 4, pid_wrps
+        assert set(pid_wrps[0]["entitlements"]) == {
+            "https://uri.etsi.org/19475/Entitlement/PID_Provider",
+            "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider",
+        }, pid_wrps
+        pid_iu = [i for i in entity_list("intended_use")
+                  if i.get("intended_use_id") == 9007][0]
+        assert len(pid_iu["credentials"]) == 4, pid_iu
         status, _, text = call(
             base, "POST", "/api/certificates",
             {"wrp_id": pid_result["wrp_id"],

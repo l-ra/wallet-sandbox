@@ -505,6 +505,74 @@ def ensure_credential(hash_pid, cred, steps):
     return created
 
 
+def sync_intended_use_credentials(hash_pid, intended_use_id,
+                                  credential_ids, steps):
+    """Doplní chybějící credential vazby existujícího intended use.
+
+    ensure_entity existující intended use jen znovu použije, takže bez
+    synchronizace by rozšíření šablony (PID Issuer o mDL a learning
+    credential, 2026-12-30) do registrace nikdy nepropsalo a nový
+    WRPRC by dál kryl jen PID. Update endpoint registrátoru duplicity
+    nehlídá, proto se posílají jen chybějící ID podle list výpisu.
+    """
+    item = _item_by_id(list_items(hash_pid, "intended_use"),
+                       intended_use_id, "intended_use") or {}
+    existing = {entry.get("credential_id")
+                for entry in item.get("credentials") or []
+                if isinstance(entry, dict)}
+    existing |= {value for value in item.get("credential_ids") or []
+                 if isinstance(value, int)}
+    missing = [cid for cid in credential_ids if cid not in existing]
+    if missing:
+        registrar("POST", "/intended_use/update_credential", {
+            "hash_pid": hash_pid, "intended_use_id": intended_use_id,
+            "credential_ids": missing,
+        })
+        steps.append({"step": "Doplněné doklady intended use",
+                      "id": intended_use_id, "reused": False,
+                      "added": missing})
+
+
+def sync_wallet_rp_associations(hash_pid, wrp_id, provided_ids,
+                                entitlements, steps):
+    """Doplní chybějící provided attestations a entitlements registrace.
+
+    Stejný důvod jako u intended use: existující registrace se jen
+    znovu použije a nový WRPRC by bez synchronizace nekryl mDL ani
+    learning credential. Entitlements upstream aktualizovat neumí,
+    proto sandboxový endpoint /wallet_rp/update_entitlement.
+    """
+    item = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id,
+                       "wallet_rp") or {}
+    existing_provided = {entry.get("id")
+                         for entry in item.get("providedAttestation") or []
+                         if isinstance(entry, dict)}
+    existing_provided |= {value
+                          for value in item.get("providesAttestations_id")
+                          or [] if isinstance(value, int)}
+    missing_provided = [pid for pid in provided_ids
+                        if pid not in existing_provided]
+    if missing_provided:
+        registrar("POST", "/wallet_rp/update_provided_attestation", {
+            "hash_pid": hash_pid, "wrp_id": wrp_id,
+            "provided_attestation_ids": missing_provided,
+        })
+        steps.append({"step": "Doplněné poskytované atestace",
+                      "id": wrp_id, "reused": False,
+                      "added": missing_provided})
+    existing_entitlements = set(item.get("entitlements") or [])
+    missing_entitlements = [value for value in entitlements
+                            if value not in existing_entitlements]
+    if missing_entitlements:
+        registrar("POST", "/wallet_rp/update_entitlement", {
+            "hash_pid": hash_pid, "wrp_id": wrp_id,
+            "entitlements": missing_entitlements,
+        })
+        steps.append({"step": "Doplněné entitlements registrace",
+                      "id": wrp_id, "reused": False,
+                      "added": missing_entitlements})
+
+
 def _wrp_support_uris(item):
     uris = item.get("supportURI") or []
     if isinstance(uris, str):
@@ -695,19 +763,33 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         credential_ids = [credential_id]
         provided_ids = []
     else:
-        credential_id = ensure_credential(hash_pid, {
-            "format": "mso_mdoc", "type": "eu.europa.ec.eudi.pid.1",
-            "claims": [{"path": ["eu.europa.ec.eudi.pid.1", "given_name"]}],
-        }, steps)
-        provided_id = ensure_entity(
-            hash_pid, "provided_attestation", "eu.europa.ec.eudi.pid.1",
-            {"providesAttestations": [{
-                "format": "mso_mdoc",
-                "meta": credential_meta("mso_mdoc", "eu.europa.ec.eudi.pid.1"),
-            }]},
-            steps, "Poskytovaná atestace (PID)")
-        credential_ids = [credential_id]
-        provided_ids = [provided_id]
+        # Registrace kryje všechny typy, které PID Issuer nabízí
+        # v metadatech. Jen PID v WRPRC znamenalo, že peněženka se
+        # zapnutou kontrolou registrací mDL a learning credential
+        # zablokovala jako nekryté (2026-12-30).
+        credential_ids = []
+        provided_ids = []
+        for cred in (
+            {"format": "mso_mdoc", "type": "eu.europa.ec.eudi.pid.1",
+             "claims": [{"path": ["eu.europa.ec.eudi.pid.1",
+                                  "given_name"]}]},
+            {"format": "dc+sd-jwt", "type": "urn:eudi:pid:1",
+             "claims": [{"path": ["given_name"]}]},
+            {"format": "mso_mdoc", "type": "org.iso.18013.5.1.mDL",
+             "claims": [{"path": ["org.iso.18013.5.1", "given_name"]}]},
+            {"format": "dc+sd-jwt",
+             "type": "urn:eu.europa.ec.eudi:learning:credential:1",
+             "claims": [{"path": ["given_name"]}]},
+        ):
+            credential_ids.append(ensure_credential(hash_pid, cred, steps))
+            provided_ids.append(ensure_entity(
+                hash_pid, "provided_attestation", cred["type"],
+                {"providesAttestations": [{
+                    "format": cred["format"],
+                    "meta": credential_meta(cred["format"], cred["type"]),
+                }]},
+                steps, f"Poskytovaná atestace ({cred['type']})",
+                match_key=("doctype_value", "vct_values")))
     now_dt = datetime.now(timezone.utc)
     iu_identifier = intended_identifier or f["intendedUseIdentifier"]
     if purpose_texts:
@@ -729,6 +811,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         }]},
         steps, "Zamýšlené použití (intended use)",
         match_key="intendedUseIdentifier")
+    sync_intended_use_credentials(hash_pid, intended_use_id,
+                                  credential_ids, steps)
     supervisory_id = ensure_entity(
         hash_pid, "supervisory_authority", "Sandbox supervisory authority",
         {"supervisoryAuthority": [{
@@ -737,15 +821,19 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "phone": [f["phone"]],
         }]},
         steps, "Dozorový orgán")
-    entitlement = (
-        "https://uri.etsi.org/19475/Entitlement/PID_Provider"
+    # PID Issuer vydává vedle PID i mDL a learning credential, tedy
+    # ne-kvalifikované EAA; bez Non_Q_EAA_Provider by WRPRC jejich
+    # vydání nekryl ani s doplněnými provides_attestations.
+    entitlements = (
+        ["https://uri.etsi.org/19475/Entitlement/PID_Provider",
+         "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider"]
         if template == "pid-issuer"
-        else "https://uri.etsi.org/19475/Entitlement/Service_Provider"
+        else ["https://uri.etsi.org/19475/Entitlement/Service_Provider"]
     )
     wrp_id = ensure_wallet_rp(
         hash_pid, f, iu_identifier,
         {"WalletRelyingParty": [{
-            "entitlements": [entitlement],
+            "entitlements": entitlements,
             "intendedUse_ids": [intended_use_id],
             "isPSB": False, "provider_id": provider_id,
             "providesAttestations_id": provided_ids,
@@ -755,6 +843,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "supportURI": [f["supportURI"]],
             "tradeName": f["tradeName"],
         }]}, steps)
+    sync_wallet_rp_associations(hash_pid, wrp_id, provided_ids,
+                                entitlements, steps)
     print(f"wizard template={template} wrp_id={wrp_id} "
           f"intended_use_id={intended_use_id} "
           f"intended_use_identifier={iu_identifier} "
@@ -912,7 +1002,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.12"
+    server_version = "rp-registrar-ui/0.3.13"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

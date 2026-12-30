@@ -63,6 +63,16 @@ class MockRegistrar(BaseHTTPRequestHandler):
             return self.reply(200, HASH_PID)
         if body.get("hash_pid") != HASH_PID:
             return self.reply(400, {"status": "error", "message": "Invalid hash_pid"})
+        if self.path == "/wallet_rp/update_support_uri":
+            for item in entity_list("wallet_rp"):
+                if (item.get("wrp_id") or item.get("wallet_rp_id")) == \
+                        body.get("wrp_id"):
+                    item["supportURI"] = body.get("supportURI")
+                    state.setdefault("support_uri_updates", []).append(
+                        body.get("wrp_id"))
+                    return self.reply(201, {"status": "success"})
+            return self.reply(400, {"status": "error",
+                                    "message": "unknown wrp"})
         if self.path == "/list_full_info":
             return self.reply(200, {"status": "success", "data": {"data": []}})
         if self.path == "/wallet_rp/certificate":
@@ -310,11 +320,14 @@ def main():
                 "formURI": ["https://pid.sandbox.walletmap.eu/"],
             },
         })
+        # Regrese 2026-12-30: záznam PID Issueru nese supportURI
+        # verifieru; průvodce ho musí opravit přes update_support_uri,
+        # protože intended use pid-issuer-1 patří jemu.
         entity_list("wallet_rp").append({
             "wrp_id": 9005, "provider_id": 2,
             "trade_name": "PID Issuer sandbox",
-            "supportURI": ["https://pid.sandbox.walletmap.eu/"],
-            "intendedUses": [],
+            "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
+            "intendedUses": [{"identifier": "pid-issuer-1"}],
             "SupervisoryAuthority": {
                 "name": "Sandbox supervisory authority",
                 "formURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
@@ -337,6 +350,11 @@ def main():
             assert result["wrp_id"] != 9003, result
             if template == "pid-issuer":
                 assert result["wrp_id"] == 9005, result
+                assert state.get("support_uri_updates") == [9005], state
+                pid_item = [w for w in entity_list("wallet_rp")
+                            if w.get("wrp_id") == 9005][0]
+                assert pid_item["supportURI"] == [
+                    "https://pid.sandbox.walletmap.eu/"], pid_item
             wizard_results.setdefault(template, []).append(result)
             if template == "eudiplo" and seen.count(text) == 1:
                 first_wrp = result["wrp_id"]

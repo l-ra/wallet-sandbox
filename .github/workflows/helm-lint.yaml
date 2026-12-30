@@ -78,6 +78,9 @@ jobs:
       - name: Test UI registrátoru RP
         run: python3 scripts/test-rp-registrar-ui.py
 
+      - name: Test provisioningu read-only klienta EUDIPLO
+        run: python3 scripts/test-rp-registrar-ui-eudiplo-client.py
+
       - name: Test publikace GHCR
         run: bash scripts/test-ghcr-publish.sh
 

@@ -75,6 +75,20 @@ spec:
                   name: {{ .Values.hubShim.accessCaAuthSecret | quote }}
                   key: token
                   optional: true
+            - name: EUDIPLO_API_URL
+              value: {{ .Values.hubShim.eudiploApiUrl | quote }}
+            - name: EUDIPLO_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.hubShim.eudiploClientSecret | quote }}
+                  key: CLIENT_ID
+                  optional: true
+            - name: EUDIPLO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.hubShim.eudiploClientSecret | quote }}
+                  key: CLIENT_SECRET
+                  optional: true
             {{- end }}
           securityContext:
             allowPrivilegeEscalation: false

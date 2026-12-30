@@ -22,7 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HASH_PID = "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
 state = {"entities": {}, "next_id": 1, "secret": None, "secrets": {}, "cert_calls": 0,
-         "access_ca_calls": [], "access_der": None}
+         "access_ca_calls": [], "access_der": None,
+         "eudiplo_calls": [], "eudiplo_down": False}
 
 
 def entity_list(name):
@@ -257,6 +258,61 @@ class MockAccessCa(BaseHTTPRequestHandler):
         return self.reply(404, {"detail": "not found"})
 
 
+class MockEudiplo(BaseHTTPRequestHandler):
+    """Management API EUDIPLO: token read-only klienta a konfigurace."""
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length).decode()
+        state["eudiplo_calls"].append((self.path, body))
+        if state["eudiplo_down"]:
+            return self.reply(503, {"message": "down"})
+        if self.path == "/api/oauth2/token":
+            if "grant_type=client_credentials" not in body \
+                    or "client_id=registrar-shim-readonly" not in body \
+                    or "client_secret=test-eudiplo-secret" not in body:
+                return self.reply(401, {"error": "invalid_client"})
+            return self.reply(200, {"access_token": "test-eudiplo-token",
+                                    "token_type": "Bearer",
+                                    "expires_in": 300})
+        return self.reply(404, {"message": "not found"})
+
+    def do_GET(self):
+        state["eudiplo_calls"].append(
+            (self.path, self.headers.get("Authorization")))
+        if state["eudiplo_down"]:
+            return self.reply(503, {"message": "down"})
+        if self.path == "/api/issuer/credentials":
+            if self.headers.get("Authorization") != \
+                    "Bearer test-eudiplo-token":
+                return self.reply(401, {"message": "unauthorized"})
+            # Tvar jako seed credential-eaa-membership.json.
+            return self.reply(200, [{
+                "id": "sandbox-membership",
+                "vct": "urn:wallet-sandbox:eaa:membership:1",
+                "config": {"format": "dc+sd-jwt"},
+                "fields": [{"path": ["given_name"], "type": "string"},
+                           {"path": ["family_name"], "type": "string"}],
+            }, {
+                "id": "mdoc-example",
+                "config": {"format": "mso_mdoc",
+                           "docType": "org.example.mdoc.1"},
+                "fields": [{"path": ["org.example.mdoc.1", "given_name"]}],
+            }])
+        return self.reply(404, {"message": "not found"})
+
+
 def openssl(*args, cwd):
     subprocess.run(["openssl"] + list(args), cwd=cwd, check=True,
                    capture_output=True)
@@ -322,6 +378,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="hub-shim-test-")
     csr_pem = make_access_fixtures(tmp)
     access_ca, access_ca_port = serve(MockAccessCa)
+    eudiplo, eudiplo_port = serve(MockEudiplo)
     env = dict(os.environ)
     env.update({
         "PORT": "18099",
@@ -331,6 +388,9 @@ def main():
         "NAMESPACE": "edw-sbx",
         "ACCESS_CA_URL": f"http://127.0.0.1:{access_ca_port}",
         "ACCESS_CA_TOKEN": "test-access-token",
+        "EUDIPLO_API_URL": f"http://127.0.0.1:{eudiplo_port}",
+        "EUDIPLO_CLIENT_ID": "registrar-shim-readonly",
+        "EUDIPLO_CLIENT_SECRET": "test-eudiplo-secret",
     })
     proc = subprocess.Popen(
         [sys.executable, str(ROOT / "images/rp-registrar-ui/server.py")],
@@ -759,7 +819,8 @@ def main():
         assert status == 501, text
 
         # Credential issuance (issuer cesta). EUDIPLO posílá prázdné
-        # claims; shim je musí doplnit, jinak registrátor vrací
+        # claims; shim je musí doplnit z konfigurace dokladu v EUDIPLO
+        # (fields given_name+family_name), jinak registrátor vrací
         # Missing required fields (2026-12-30).
         status, _, text = call(
             base, "POST", org + "/credential-issuances", {
@@ -769,7 +830,26 @@ def main():
                                "claims": []},
             }, headers=hub)
         assert status == 201, text
-        issuance_id = json.loads(text)["id"]
+        issuance = json.loads(text)
+        issuance_id = issuance["id"]
+        assert issuance["credential"]["claims"] == [
+            {"path": ["given_name"]}, {"path": ["family_name"]}], text
+        assert any(path == "/api/oauth2/token"
+                   for path, _ in state["eudiplo_calls"]), state
+        # Fallback: EUDIPLO nedostupné -> zástupný claim, issuance
+        # přesto projde.
+        state["eudiplo_down"] = True
+        status, _, text = call(
+            base, "POST", org + "/credential-issuances", {
+                "name": "Membership fallback", "environments": ["sandbox"],
+                "credential": {"format": "dc+sd-jwt",
+                               "type": "urn:wallet-sandbox:eaa:membership:1",
+                               "claims": []},
+            }, headers=hub)
+        state["eudiplo_down"] = False
+        assert status == 201, text
+        assert json.loads(text)["credential"]["claims"] == [
+            {"path": ["given_name"]}], text
         status, _, text = call(
             base, "GET", org + "/credential-issuances?environment=sandbox&limit=100",
             headers=hub)
@@ -818,6 +898,7 @@ def main():
         registrar.shutdown()
         k8s.shutdown()
         access_ca.shutdown()
+        eudiplo.shutdown()
 
 
 if __name__ == "__main__":

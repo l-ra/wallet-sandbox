@@ -129,6 +129,26 @@ Překlad:
   WRPRC, a SAN DNS i URI hostu `eudiplo.sandbox.walletmap.eu`, aby
   seděl `client_id` `x509_san_dns`. Vydavatel je podřízená
   `Wallet Sandbox Access CA` pod bootstrap WRPAC CA.
+- Prázdné claims v credential issuance i credential requestu (EUDIPLO
+  je u vydávání posílá, když doklad nemá definované claims) shim doplní
+  z konfigurace dokladu v EUDIPLO: read-only klientem
+  `registrar-shim-readonly` jen s rolí `issuance:read` stáhne
+  `GET /api/issuer/credentials` z `https://eudiplo-api.sandbox.walletmap.eu`
+  a claims vezme z `fields[].path` konfigurace shodné formátem a typem
+  (`dc+sd-jwt` přes `vct`, `mso_mdoc` přes `config.docType`). Token
+  client_credentials se cachuje do expirace; token ani secret se
+  nelogují. Když credentials chybí, EUDIPLO je nedostupné nebo typ
+  v konfiguracích není, shim zaloguje důvod bez secretů a použije
+  dosavadní zástupný claim, aby WRPRC kryl aspoň typ dokladu.
+  Klienta i jeho Kubernetes Secret `rp-registrar-ui-eudiplo` (klíče
+  `CLIENT_ID`, `CLIENT_SECRET`) idempotentně zajišťuje provisioning
+  `scripts/ci-rp-registrar-ui-eudiplo-client.py` v `helm-install.yaml`
+  před helm upgradem chartu (jen namespace `edw-sbx`): přes tenant
+  admina ze Secretu `eudiplo-sandbox-tenant` klienta vytvoří, při
+  chybějícím Secretu rotuje jeho secret a ověří, že čtení konfigurací
+  prochází a zápis vrací 403. Tenant admin do podu UI nepatří; chart
+  předává jen read-only credentials (`hubShim.eudiploApiUrl`,
+  `hubShim.eudiploClientSecret`, obojí optional).
 - Chyby jsou problem JSON s `detail`, jak klient EUDIPLO čeká; chyba
   registrátoru se do `detail` i logu propíše včetně její zprávy a HTTP
   stavu, bez tokenu. Revokace

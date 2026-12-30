@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Odstraní deployment EJBCA z clusteru po přepnutí vydávání na access-ca
+# Odstraní deployment EJBCA a její pozůstatky z clusteru po přepnutí
+# vydávání na access-ca a přeregistraci verifieru i PID Issueru
 # (issue #162, krok 6). Idempotentní: opakované spuštění nic nemění.
-# Záměrně nemaže ConfigMap ejbca-ca-certs (LoTE z něj dál čte EJBCA CA,
-# dokud Lu nepřeregistruje verifier a PID Issuer), zbylé EJBCA Secrets,
-# PVC ejbca-data ani MariaDB databázi wallet_sandbox_ejbca; jejich úklid
-# patří až po přeregistraci. Tajné hodnoty nevypisuje.
+# Maže jen vyjmenované EJBCA objekty: Secrets ejbca-db, ejbca-env,
+# rp-registrar-ejbca a rp-registrar-env, ConfigMap ejbca-ca-certs,
+# PVC ejbca-data a MariaDB databázi wallet_sandbox_ejbca s účtem.
+# Tajné hodnoty nevypisuje.
 set +x
 set -euo pipefail
 
@@ -37,11 +38,22 @@ for deploy in access-ca rp-registrar rp-registrar-ui; do
 done
 printf 'access-ca, registrátor i UI registrátoru jsou Ready.\n'
 
-# PVC ponech i při helm uninstall; data EJBCA zůstávají pro případ návratu.
-if [[ -n $(kubectl -n "$namespace" get pvc ejbca-data --ignore-not-found -o name) ]]; then
-  kubectl -n "$namespace" annotate pvc ejbca-data helm.sh/resource-policy=keep --overwrite >/dev/null
-  printf 'PVC ejbca-data ponecháno (resource-policy=keep).\n'
-fi
+# Inventura pozůstatků před úklidem; jen názvy, hodnoty se nečtou.
+printf 'Inventura EJBCA pozůstatků v namespace %s:\n' "$namespace"
+for kind in secret configmap pvc service deployment ingress; do
+  kubectl -n "$namespace" get "$kind" -o name 2>/dev/null \
+    | grep -i ejbca | sed "s/^/  ${kind}\//" || true
+done
+
+# Bezpečnostní pojistka: žádný běžící deployment nesmí odkazovat na
+# Secrets určené ke smazání, jinak by úklid rozbil službu.
+for secret in ejbca-db ejbca-env rp-registrar-ejbca rp-registrar-env; do
+  if kubectl -n "$namespace" get deployments -o json \
+      | grep -q "\"name\": \"${secret}\""; then
+    fail "Deployment odkazuje na Secret ${secret}; úklid se neprovádí."
+  fi
+done
+printf 'Žádný deployment neodkazuje na EJBCA Secrets.\n'
 
 if helm status ejbca --namespace "$namespace" >/dev/null 2>&1; then
   helm uninstall ejbca --namespace "$namespace" --wait --timeout 5m
@@ -50,7 +62,7 @@ else
   printf 'Helm release ejbca neexistuje.\n'
 fi
 
-# Případné zbytky mimo Helm (ruční nasazení) smaž taky; PVC a Secrets ne.
+# Případné zbytky mimo Helm (ruční nasazení) smaž taky.
 kubectl -n "$namespace" delete deployment ejbca --ignore-not-found --wait=true --timeout=5m
 kubectl -n "$namespace" delete service ejbca --ignore-not-found
 
@@ -60,17 +72,34 @@ kubectl -n "$namespace" delete service ejbca --ignore-not-found
   || fail 'Service ejbca po odstranění stále existuje.'
 printf 'Deployment ani Service ejbca v clusteru nejsou.\n'
 
-# Jen názvy toho, co záměrně zůstává do přeregistrace; hodnoty se nečtou.
+# Finální úklid pozůstatků po přeregistraci na access-ca.
 for secret in ejbca-db ejbca-env rp-registrar-ejbca rp-registrar-env; do
-  if [[ -n $(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name) ]]; then
-    printf 'Zůstává Secret %s (úklid až po přeregistraci).\n' "$secret"
-  fi
+  kubectl -n "$namespace" delete secret "$secret" --ignore-not-found >/dev/null
+  printf 'Secret %s smazán (nebo neexistoval).\n' "$secret"
 done
-if [[ -n $(kubectl -n "$namespace" get configmap ejbca-ca-certs --ignore-not-found -o name) ]]; then
-  printf 'Zůstává ConfigMap ejbca-ca-certs pro entitu EJBCA CA v LoTE.\n'
-fi
-if [[ -n $(kubectl -n "$namespace" get pvc ejbca-data --ignore-not-found -o name) ]]; then
-  printf 'Zůstává PVC ejbca-data.\n'
-fi
-printf 'MariaDB databáze wallet_sandbox_ejbca se nemaže.\n'
-printf 'Další krok je přeregistrace verifieru, PID Issueru a EUDIPLO podle docs/sandbox/preregistrace-access-ca.md.\n'
+kubectl -n "$namespace" delete configmap ejbca-ca-certs --ignore-not-found >/dev/null
+printf 'ConfigMap ejbca-ca-certs smazán (nebo neexistoval).\n'
+kubectl -n "$namespace" delete pvc ejbca-data --ignore-not-found --wait=true --timeout=5m >/dev/null
+printf 'PVC ejbca-data smazáno (nebo neexistovalo).\n'
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+python3 "${script_dir}/ci-ejbca-db-drop.py"
+
+# Ověření: žádné EJBCA objekty nezůstaly a klíčové služby běží.
+leftovers=$(
+  for kind in secret configmap pvc service deployment ingress; do
+    kubectl -n "$namespace" get "$kind" -o name 2>/dev/null | grep -i ejbca || true
+  done
+)
+[[ -z $leftovers ]] || fail "V namespace zůstaly EJBCA objekty: ${leftovers}"
+printf 'Žádné EJBCA objekty v namespace %s nezůstaly.\n' "$namespace"
+
+for deploy in access-ca rp-registrar rp-registrar-ui pid-issuer rp-verifier; do
+  kubectl -n "$namespace" rollout status "deployment/${deploy}" --timeout=5m >/dev/null \
+    || fail "Deployment ${deploy} po úklidu není Ready."
+done
+curl -fsS --max-time 15 https://access-ca.sandbox.walletmap.eu/health >/dev/null \
+  || fail 'Veřejné health access-ca po úklidu neodpovídá.'
+curl -fsS --max-time 15 https://registrator.sandbox.walletmap.eu/health >/dev/null \
+  || fail 'Veřejné health UI registrátoru po úklidu neodpovídá.'
+printf 'access-ca, registrátor, UI, PID Issuer i verifier po úklidu běží.\n'

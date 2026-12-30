@@ -67,3 +67,4 @@ Git připne Trust Validator na v0.2.1-alpha kvůli ABCA dotazu WalletProviderAtt
 Git připraví veřejný rozcestník na rozcestnik.sandbox.walletmap.eu se záložkami Rozcestník a Architektura. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
 Git připraví listový keystore Wallet Provideru a kontrolu, že Trust Validator přijme list pro WalletProviderAttestation. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
 Test na fyzickém telefonu proběhl a operátorský PID je v peněžence v obou formátech; nekompatibility odstranily PR #80 až #90 a dokumentace se srovnala se skutečným stavem. Cíl se z této revize neměnil.
+Workflow ejbca-remove.yaml rozšířené o finální úklid pozůstatků EJBCA: inventura, pojistka odkazů deploymentů, smazání vyjmenovaných Secretů, ConfigMapu ejbca-ca-certs, PVC ejbca-data a MariaDB databáze wallet_sandbox_ejbca s účtem; cíl se v této revizi ještě neměnil.

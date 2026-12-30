@@ -41,21 +41,32 @@ grep -q 'access-ca-data.tar' scripts/ci-stage08.py \
 grep -q 'helm_restore access-ca' scripts/ci-stage08.sh \
   || fail 'Obnova nenasazuje access-ca.'
 
-# Odstraňovací skript: předpoklady, keep PVC, idempotentní uninstall,
-# zákaz mazání ConfigMapu pro LoTE a zbylých Secretů.
+# Odstraňovací skript: předpoklady, inventura, pojistka odkazů,
+# idempotentní uninstall a finální úklid pozůstatků.
 script=scripts/ci-ejbca-remove.sh
 bash -n "$script"
 grep -q 'access-ca.sandbox.walletmap.eu/health' "$script" \
   || fail 'Odstranění nekontroluje health access-ca.'
-grep -q 'helm.sh/resource-policy=keep' "$script" \
-  || fail 'Odstranění neponechává PVC ejbca-data.'
+grep -q 'Inventura EJBCA pozůstatků' "$script" \
+  || fail 'Odstranění nedělá inventuru pozůstatků.'
+grep -q 'delete secret' "$script" \
+  || fail 'Úklid nemaže EJBCA Secrets.'
+grep -q 'delete configmap ejbca-ca-certs' "$script" \
+  || fail 'Úklid nemaže ConfigMap ejbca-ca-certs.'
+grep -q 'delete pvc ejbca-data' "$script" \
+  || fail 'Úklid nemaže PVC ejbca-data.'
+grep -q 'ci-ejbca-db-drop.py' "$script" \
+  || fail 'Úklid nemaže MariaDB databázi EJBCA.'
+grep -q 'DROP DATABASE IF EXISTS' scripts/ci-ejbca-db-drop.py \
+  || fail 'Smazání databáze EJBCA není idempotentní.'
+grep -q 'wallet_sandbox_ejbca' scripts/ci-ejbca-db-drop.py \
+  || fail 'Smazání databáze necílí na wallet_sandbox_ejbca.'
 grep -q 'helm uninstall ejbca' "$script" \
   || fail 'Odstranění neodinstalovává Helm release ejbca.'
-if grep -Eq 'delete (secret|configmap|pvc)' "$script"; then
-  fail 'Odstranění maže Secret, ConfigMap nebo PVC; ty mají zůstat do přeregistrace.'
+# Mažou se jen vyjmenované objekty, žádný hromadný delete podle labelu.
+if grep -Eq 'delete [a-z]+ (-l|--all)' "$script"; then
+  fail 'Úklid maže hromadně podle labelu nebo vše.'
 fi
-grep -q 'ejbca-ca-certs' "$script" \
-  || fail 'Odstranění nezmiňuje ConfigMap ejbca-ca-certs pro LoTE.'
 
 workflow=.github/workflows/ejbca-remove.yaml
 grep -q 'workflow_dispatch' "$workflow" || fail 'Workflow odstranění není ruční.'

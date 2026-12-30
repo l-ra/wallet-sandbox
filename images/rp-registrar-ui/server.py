@@ -280,12 +280,36 @@ def list_items(hash_pid, entity):
     return []
 
 
-def item_id(item):
-    if isinstance(item, dict):
-        for key, value in item.items():
-            if key == "id" or key.endswith("_id"):
-                if isinstance(value, int):
-                    return value
+# Vlastní ID každé entity registrátoru. Nikdy se nesmí vzít první
+# klíč končící _id: Flask jsonify řadí klíče abecedně, takže záznam
+# wallet_rp nese provider_id (sdílený všemi registracemi) před wrp_id
+# a průvodce vracel wrp_id=1 pro všechny šablony (2026-12-30).
+# Záznam provider zase nese legal_entity_id před provider_id.
+ENTITY_ID_KEYS = {
+    "law": ("law_id",),
+    "legal_person": ("legal_person_id",),
+    "identifier": ("identifier_id",),
+    "legal_entity": ("legal_entity_id",),
+    "policy": ("policy_id",),
+    "provider": ("provider_id",),
+    "credential": ("credential_id",),
+    "intended_use": ("intended_use_id",),
+    "provided_attestation": ("provided_attestation_id",),
+    "supervisory_authority": ("supervisory_authority_id",),
+    # Mock v testu ukládá wallet_rp_id, reálný registrátor wrp_id.
+    "wallet_rp": ("wrp_id", "wallet_rp_id"),
+}
+
+
+def item_id(item, entity=None):
+    if not isinstance(item, dict):
+        return None
+    for key in ENTITY_ID_KEYS.get(entity, ()):
+        value = item.get(key)
+        if isinstance(value, int):
+            return value
+    if entity is None and isinstance(item.get("id"), int):
+        return item["id"]
     return None
 
 
@@ -317,7 +341,7 @@ def _contains_key_exact(value, key, marker):
     return False
 
 
-def find_existing(items, marker, match_key=None):
+def find_existing(items, marker, match_key=None, entity=None):
     """Najde položku s přesnou shodou markeru; vrací její ID.
 
     S match_key se marker porovnává jen s hodnotou daného klíče
@@ -336,7 +360,7 @@ def find_existing(items, marker, match_key=None):
         matcher = lambda item: _contains_exact(item, marker)
     for item in items:
         if matcher(item):
-            found = item_id(item)
+            found = item_id(item, entity)
             if found is not None:
                 return found
     return None
@@ -354,7 +378,7 @@ def _has_key(value, key):
 def ensure_entity(hash_pid, entity, marker, payload, steps, label,
                   match_key=None):
     existing = find_existing(list_items(hash_pid, entity), marker,
-                             match_key=match_key)
+                             match_key=match_key, entity=entity)
     if existing is not None:
         steps.append({"step": label, "id": existing, "reused": True})
         return existing
@@ -365,9 +389,9 @@ def ensure_entity(hash_pid, entity, marker, payload, steps, label,
     return created
 
 
-def _item_by_id(items, wanted_id):
+def _item_by_id(items, wanted_id, entity):
     for item in items:
-        if isinstance(item, dict) and item_id(item) == wanted_id:
+        if isinstance(item, dict) and item_id(item, entity) == wanted_id:
             return item
     return None
 
@@ -384,7 +408,7 @@ def validate_certificate_target(hash_pid, wrp_id, intended_use_id,
     a nic se nevydá ani nezapíše.
     """
     expected = SECRET_REGISTRATIONS[secret_name]
-    wrp = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id)
+    wrp = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id, "wallet_rp")
     if wrp is None:
         raise RegistrarError(
             400, f"Registrace wallet_rp id {wrp_id} v registrátoru "
@@ -397,7 +421,8 @@ def validate_certificate_target(hash_pid, wrp_id, intended_use_id,
     support_hosts = [urllib.parse.urlparse(uri).hostname
                      for uri in support_uris if isinstance(uri, str)]
     intended = _item_by_id(
-        list_items(hash_pid, "intended_use"), intended_use_id)
+        list_items(hash_pid, "intended_use"), intended_use_id,
+        "intended_use")
     if intended is None:
         raise RegistrarError(
             400, f"Intended use id {intended_use_id} v registrátoru "
@@ -465,7 +490,7 @@ def ensure_credential(hash_pid, cred, steps):
             if isinstance(c, dict))
         if item.get("format") == cred["format"] \
                 and item.get("meta") == meta and have == wanted:
-            found = item_id(item)
+            found = item_id(item, "credential")
             if found is not None:
                 steps.append({"step": f"Požadovaný doklad ({cred['type']})",
                               "id": found, "reused": True})
@@ -507,31 +532,31 @@ def ensure_wallet_rp(hash_pid, fields, iu_identifier, payload, steps):
         if not isinstance(item, dict):
             continue
         trade = item.get("trade_name") or item.get("tradeName")
-        if trade == fields["tradeName"] and item_id(item) is not None:
+        if trade == fields["tradeName"] and item_id(item, "wallet_rp") is not None:
             candidates.append(item)
     for item in candidates:
         hosts = [urllib.parse.urlparse(uri).hostname
                  for uri in _wrp_support_uris(item)]
         if expected_host in hosts:
             steps.append({"step": "Wallet Relying Party",
-                          "id": item_id(item), "reused": True})
-            return item_id(item)
+                          "id": item_id(item, "wallet_rp"), "reused": True})
+            return item_id(item, "wallet_rp")
     for item in candidates:
         linked = [entry.get("identifier")
                   for entry in item.get("intendedUses") or []
                   if isinstance(entry, dict)]
         if iu_identifier in linked:
             registrar("POST", "/wallet_rp/update_support_uri", {
-                "hash_pid": hash_pid, "wrp_id": item_id(item),
+                "hash_pid": hash_pid, "wrp_id": item_id(item, "wallet_rp"),
                 "supportURI": [fields["supportURI"]],
             })
             steps.append({"step": "Wallet Relying Party (opravené "
                                   "supportURI)",
-                          "id": item_id(item), "reused": True})
-            return item_id(item)
+                          "id": item_id(item, "wallet_rp"), "reused": True})
+            return item_id(item, "wallet_rp")
     if candidates:
         popis = "; ".join(
-            f"wrp_id {item_id(item)} supportURI "
+            f"wrp_id {item_id(item, 'wallet_rp')} supportURI "
             f"{_wrp_support_uris(item)}" for item in candidates)
         raise RegistrarError(
             409, f"Existující registrace {fields['tradeName']!r} nemá "
@@ -887,7 +912,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.11"
+    server_version = "rp-registrar-ui/0.3.12"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

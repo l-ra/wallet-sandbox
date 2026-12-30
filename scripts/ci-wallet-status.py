@@ -25,7 +25,10 @@ PID_COUNTRY = "CZ"
 WRPRC_COUNTRY = "RC"
 WALLET_DOCTYPE = "oauth-client-attestation+jwt"
 PID_DOCTYPE = "eu.europa.ec.eudi.pid.1"
-WRPRC_DOCTYPE = "rc-wrp+jwt"
+# Doctype, který registrátor posílá při take stavu WRPRC (vidět
+# v URI status listu v WRPRC: /token_status_list/<země>/wrprc/<id>).
+# Jiný doctype Status List odmítne HTTP 400 (ALLOWED_DOCTYPES).
+WRPRC_DOCTYPE = "wrprc"
 STATUS_PUBLIC = "https://status.sandbox.walletmap.eu"
 WALLET_STATUS_CN = "Wallet Sandbox Wallet Status"
 WALLET_STATUS_CA_CN = "Wallet Sandbox Wallet Status CA"
@@ -341,7 +344,16 @@ def take_status_uri(base_url: str, api_key: str, country: str, doctype: str) -> 
         method="POST",
     )
     if status != 200:
-        fail(f"Take stavového seznamu země {country} vrátil HTTP {status}. Tělo se nevypisuje.")
+        detail = ""
+        try:
+            parsed_error = json.loads(payload.decode())
+            if isinstance(parsed_error, dict):
+                detail = str(parsed_error.get("error")
+                             or parsed_error.get("message") or "")[:120]
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            pass
+        fail(f"Take stavového seznamu země {country} vrátil HTTP {status}"
+             + (f": {detail}" if detail else ". Tělo se nevypisuje."))
     try:
         parsed = json.loads(payload.decode())
         uri = parsed["status_list"]["uri"]

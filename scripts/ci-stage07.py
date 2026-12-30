@@ -85,6 +85,35 @@ def merge_issuance(live: object, seed: dict, issuer_jwt: str | None) -> dict:
     return issuance
 
 
+def pick_presentation_config(configs: object) -> str | None:
+    """Najdi prezentaci mdoc PID se jménem a příjmením; jméno nemusí být seedové.
+
+    Operátor si konfigurace zakládá v UI pod vlastními jmény a s WRPRC
+    z hub registrace, seedové mdoc-pid-name pak v EUDIPLO vůbec nemusí být.
+    """
+    if not isinstance(configs, list):
+        return None
+    fallback = None
+    for config in configs:
+        if not isinstance(config, dict) or not config.get("id"):
+            continue
+        for credential in (config.get("dcql_query") or {}).get("credentials") or []:
+            if credential.get("id") != "pid":
+                continue
+            if (credential.get("meta") or {}).get("doctype_value") != "eu.europa.ec.eudi.pid.1":
+                continue
+            paths = {tuple(claim.get("path") or []) for claim in credential.get("claims") or []}
+            needed = {
+                ("eu.europa.ec.eudi.pid.1", "given_name"),
+                ("eu.europa.ec.eudi.pid.1", "family_name"),
+            }
+            if needed <= paths:
+                if config["id"] == "mdoc-pid-name":
+                    return config["id"]
+                fallback = fallback or config["id"]
+    return fallback
+
+
 def ensure_presentation(token: str, config: dict) -> None:
     """Existující prezentaci nepřepisuj: může nést WRPRC z hub registrace."""
     status, _ = stage06.http_json("GET", f"/api/verifier/config/{config['id']}", token)
@@ -166,11 +195,14 @@ def main() -> int:
     )
 
     access_status, _ = stage06.http_json("GET", "/api/key-chain/eudiplo-access", token)
-    presentation_status, _ = stage06.http_json("GET", "/api/verifier/config/mdoc-pid-name", token)
-    if access_status != 200 or presentation_status != 200:
-        print("Přístupový klíč eudiplo-access nebo prezentace mdoc-pid-name chybí. Issuance konfigurace se přeskočí.")
+    list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
+    presentation_id = pick_presentation_config(configs) if list_status == 200 else None
+    if access_status != 200 or not presentation_id:
+        print(f"Přístupový klíč eudiplo-access (HTTP {access_status}) nebo prezentace mdoc PID chybí. Issuance konfigurace se přeskočí.")
     else:
         seed = fill_wallet_trust(load_json("issuance.json"), der_b64)
+        seed["authorizationServers"][0]["presentationConfigId"] = presentation_id
+        print(f"Issuance pid-login použije prezentaci {presentation_id}.")
         live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
         issuer_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-issuer.jwt")
         issuance = merge_issuance(live if live_status == 200 else None, seed, issuer_jwt)

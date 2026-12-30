@@ -823,10 +823,15 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         steps, "Dozorový orgán")
     # PID Issuer vydává vedle PID i mDL a learning credential, tedy
     # ne-kvalifikované EAA; bez Non_Q_EAA_Provider by WRPRC jejich
-    # vydání nekryl ani s doplněnými provides_attestations.
+    # vydání nekryl ani s doplněnými provides_attestations. mDL je
+    # navíc veřejnoprávní attestation (Pub-EAA), takže wallet-core
+    # entitlement check může vyžadovat i PUB_EAA_Provider; bez něj
+    # peněženka se zapnutou kontrolou registrací mDL blokovala
+    # i s krytým provides_attestations (2026-12-30).
     entitlements = (
         ["https://uri.etsi.org/19475/Entitlement/PID_Provider",
-         "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider"]
+         "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider",
+         "https://uri.etsi.org/19475/Entitlement/PUB_EAA_Provider"]
         if template == "pid-issuer"
         else ["https://uri.etsi.org/19475/Entitlement/Service_Provider"]
     )
@@ -1002,7 +1007,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.13"
+    server_version = "rp-registrar-ui/0.3.14"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

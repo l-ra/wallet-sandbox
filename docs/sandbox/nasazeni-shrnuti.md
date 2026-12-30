@@ -24,11 +24,11 @@ Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze 
 | Keycloak | Realm `pid-issuer-realm`, osoby `sandbox-operator` a `sandbox-tester` | `https://idp.sandbox.walletmap.eu` | OIDC metadata realmu 200 | Vydání PID testerovi a ověření deaktivace účtu |
 | PID Issuer | `v0.11.3`, registrovaný přístupový certifikát z EJBCA a WRPRC registrátoru | `https://pid.sandbox.walletmap.eu` | Metadata issueru 200, vydání PID ověřené v peněžence | Pokrytí mDL a learning credentialu registrací |
 | Wallet Provider | `v0.2.2`, sandboxový rebuild, `imagePullPolicy: Always` | `https://wallet-provider.sandbox.walletmap.eu` | `/swagger/openapi.json` 200 | — |
-| Status List | `0.10.0`, veřejné jen čtecí cesty | `https://status.sandbox.walletmap.eu` | Kořen 404, čtecí cesty odpovídají | Čistší podepisování stavu WRPRC vlastním klíčem |
+| Status List | `0.10.0`, veřejné jen čtecí cesty, země `CZ`/`WS`/`RC` | `https://status.sandbox.walletmap.eu` | Kořen 404, čtecí cesty odpovídají, země `RC` podepsaná WRPRC Status listem pod WRPRC Status CA | — |
 | LoTE / trust | Podepsané seznamy na PVC, `WRPACProviders` sekvence 8 se třemi entitami (bootstrap, access-ca, EJBCA) | `https://trust.sandbox.walletmap.eu` | Seznamy 200 | Načtení důvěry v EUDIPLO při prezentaci |
 | Registrátor RP | `v0.2.2` sandboxově patchovaný, intended use přihlášení `rp-verifier-1` | `https://rp-registry.sandbox.walletmap.eu` | `/wrp` i `/authentication` 200, registrace verifieru a PID Issueru v seznamu | Registrace EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, registrované certifikáty | `https://rp-verifier.sandbox.walletmap.eu` | `/actuator/health` 200, přihlášení PID ověřené | — |
-| UI registrátoru RP | Image `0.3.13`, průvodce, hub shim pod `/hub` vydává přes access-ca | `https://registrator.sandbox.walletmap.eu` | `/health` 200 | Živý test přímé registrace EUDIPLO |
+| UI registrátoru RP | Image `0.3.14`, průvodce, hub shim pod `/hub` vydává přes access-ca | `https://registrator.sandbox.walletmap.eu` | `/health` 200 | Živý test přímé registrace EUDIPLO |
 | Rozcestník | Image `0.4.7`, záložky včetně Wallet lifecycle a karty access-ca | `https://rozcestnik.sandbox.walletmap.eu` | `/` 200, snapshot 26 certifikátů | — |
 | Access CA | Image `0.1.0`, podřízená CA pod bootstrap WRPAC CA, evidence SQLite na PVC | `https://access-ca.sandbox.walletmap.eu` | `/health` ok, veřejné CRL, `/v1` zvenku 404 | Přeregistrace verifieru a PID Issueru Luem |
 

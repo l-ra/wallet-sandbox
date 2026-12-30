@@ -611,14 +611,61 @@ def write_country_signer(pki_dir: Path, work: Path, country: str, key_name: str,
     return pem, der
 
 
+def ensure_wrprc_status_leaf(pki_dir: Path) -> None:
+    """Doplní list wrprc-status pod WRPRC Status CA, pokud v PKI chybí.
+
+    Stav WRPRC bere registrátor ze země RC; revokační služba LoTE
+    WRPRCProviders nese WRPRC Status CA, takže list podepisující
+    zemi RC musí vydat právě ona. Existující Secret sandbox-pki
+    list zatím nemá, jen CA. Volá se před zápisem sandbox-pki,
+    aby se nový klíč uložil a příští běh vygeneroval tentýž list.
+    """
+    key = pki_dir / "private" / "wrprc-status.key"
+    cert = pki_dir / "public" / "wrprc-status.crt"
+    if key.is_file() and cert.is_file():
+        return
+    ca_key = pki_dir / "private" / "wrprc-status-ca.key"
+    ca_cert = pki_dir / "public" / "wrprc-status-ca.crt"
+    if not ca_key.is_file() or not ca_cert.is_file():
+        fail("V sandbox-pki chybí WRPRC Status CA. Tajné hodnoty se nevypisují.")
+    key.parent.mkdir(parents=True, exist_ok=True)
+    cert.parent.mkdir(parents=True, exist_ok=True)
+    if not key.is_file():
+        run(["openssl", "ecparam", "-name", "prime256v1", "-genkey",
+             "-noout", "-out", str(key)])
+        os.chmod(key, 0o600)
+    with tempfile.TemporaryDirectory(prefix="wrprc-status-") as tmp:
+        csr = Path(tmp) / "wrprc-status.csr"
+        ext = Path(tmp) / "wrprc-status.ext"
+        ext.write_text(
+            "[ v3_issued ]\n"
+            "basicConstraints = critical, CA:FALSE\n"
+            "keyUsage = critical, digitalSignature\n"
+            "subjectKeyIdentifier = hash\n"
+            "authorityKeyIdentifier = keyid:always,issuer\n"
+        )
+        run(["openssl", "req", "-new", "-key", str(key), "-sha256",
+             "-subj", "/C=CZ/O=Wallet Sandbox/CN=Wallet Sandbox WRPRC Status",
+             "-out", str(csr)])
+        run(["openssl", "x509", "-req", "-in", str(csr), "-sha256",
+             "-days", "825", "-CA", str(ca_cert), "-CAkey", str(ca_key),
+             "-CAcreateserial", "-extfile", str(ext),
+             "-extensions", "v3_issued", "-out", str(cert)])
+    print("List wrprc-status je vydaný WRPRC Status CA pro zemi RC. "
+          "Tajné hodnoty se nevypisují.")
+
+
 def write_status_list_keys(pki_dir: Path, work: Path) -> None:
+    ensure_wrprc_status_leaf(pki_dir)
     cz_pem, cz_der = write_country_signer(pki_dir, work, "CZ", "pid-status", "pid-status")
     ws_pem, ws_der = write_country_signer(pki_dir, work, "WS", "wallet-status", "wallet-status")
+    rc_pem, rc_der = write_country_signer(pki_dir, work, "RC", "wrprc-status", "wrprc-status")
     apply_secret(
         "status-list-keys",
-        files={"CZ.pem": cz_pem, "CZ.der": cz_der, "WS.pem": ws_pem, "WS.der": ws_der},
+        files={"CZ.pem": cz_pem, "CZ.der": cz_der, "WS.pem": ws_pem,
+               "WS.der": ws_der, "RC.pem": rc_pem, "RC.der": rc_der},
     )
-    for path in (cz_pem, cz_der, ws_pem, ws_der):
+    for path in (cz_pem, cz_der, ws_pem, ws_der, rc_pem, rc_der):
         path.unlink(missing_ok=True)
 
 
@@ -647,6 +694,9 @@ countries:
   WS:
     private_key_path: /etc/statuslist_keys/WS.pem
     certificate_path: /etc/statuslist_keys/WS.der
+  RC:
+    private_key_path: /etc/statuslist_keys/RC.pem
+    certificate_path: /etc/statuslist_keys/RC.der
 """
 
 
@@ -662,6 +712,10 @@ def status_config_has_wallet_country(text: str) -> bool:
     return "\n  WS:\n" in text or text.startswith("  WS:\n") or "WS.pem" in text
 
 
+def status_config_has_wrprc_country(text: str) -> bool:
+    return "\n  RC:\n" in text or text.startswith("  RC:\n") or "RC.pem" in text
+
+
 def write_status_config(api_key: str) -> None:
     path = Path(tempfile.mkdtemp(prefix="status-list-config-")) / "config_statuslist.yaml"
     path.write_text(status_config_text(api_key))
@@ -675,8 +729,11 @@ def ensure_status_config() -> str:
         print("Secret status-list-config už existuje; API klíč se nemění.")
         text = secret_data("status-list-config")["config_statuslist.yaml"]
         api_key = api_key_from_status_config(text)
-        if not status_config_has_wallet_country(text):
-            print("Do status-list-config se doplní země WS pro podpis Wallet Status. API klíč se nemění.")
+        if not status_config_has_wallet_country(text) \
+                or not status_config_has_wrprc_country(text):
+            print("Do status-list-config se doplní země WS pro podpis "
+                  "Wallet Status a země RC pro podpis WRPRC Status. "
+                  "API klíč se nemění.")
             write_status_config(api_key)
         return api_key
     api_key = rand(48, API_KEY_ALPHABET)
@@ -1016,6 +1073,9 @@ def main() -> int:
             fail("Doplnění Wallet Status listu do PKI selhalo. Tajné hodnoty se nevypisují.")
         if not (pki_dir / "public" / "wallet-status.crt").is_file():
             fail("V PKI chybí Wallet Status list. Tajné hodnoty se nevypisují.")
+        ensure_wrprc_status_leaf(pki_dir)
+        if not (pki_dir / "public" / "wrprc-status.crt").is_file():
+            fail("V PKI chybí WRPRC Status list. Tajné hodnoty se nevypisují.")
         pki_files: dict[str, Path] = {}
         for path in sorted((pki_dir / "private").glob("*.key")):
             pki_files[path.name] = path

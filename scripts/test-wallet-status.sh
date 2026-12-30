@@ -34,6 +34,11 @@ openssl verify -partial_chain -CAfile "$work/pki/public/wallet-status-ca.crt" "$
 openssl x509 -in "$work/pki/public/wallet-status.crt" -noout -subject | grep -q 'CN *= *Wallet Sandbox Wallet Status$'
 openssl x509 -in "$work/pki/public/wallet-status.crt" -noout -issuer | grep -q 'CN *= *Wallet Sandbox Wallet Status CA$'
 openssl verify -partial_chain -CAfile "$work/pki/public/pid-status-ca.crt" "$work/pki/public/pid-status.crt" >/dev/null
+[[ -f $work/pki/public/wrprc-status.crt ]] || fail 'Chybí wrprc-status.crt.'
+[[ -f $work/pki/private/wrprc-status.key ]] || fail 'Chybí wrprc-status.key.'
+openssl verify -partial_chain -CAfile "$work/pki/public/wrprc-status-ca.crt" "$work/pki/public/wrprc-status.crt" >/dev/null
+openssl x509 -in "$work/pki/public/wrprc-status.crt" -noout -subject | grep -q 'CN *= *Wallet Sandbox WRPRC Status$'
+openssl x509 -in "$work/pki/public/wrprc-status.crt" -noout -issuer | grep -q 'CN *= *Wallet Sandbox WRPRC Status CA$'
 
 # Opakovaný běh Wallet Status list nepřepíše.
 sum=$(sha256sum "$work/pki/private/wallet-status.key" | awk '{print $1}')
@@ -53,15 +58,45 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 cz_pem, cz_der = mod.write_country_signer(pki, work, "CZ", "pid-status", "pid-status")
 ws_pem, ws_der = mod.write_country_signer(pki, work, "WS", "wallet-status", "wallet-status")
+rc_pem, rc_der = mod.write_country_signer(pki, work, "RC", "wrprc-status", "wrprc-status")
 assert cz_pem.is_file() and cz_der.is_file()
 assert ws_pem.is_file() and ws_der.is_file()
+assert rc_pem.is_file() and rc_der.is_file()
 assert cz_der.read_bytes() != ws_der.read_bytes()
+assert rc_der.read_bytes() not in (cz_der.read_bytes(), ws_der.read_bytes())
 config = mod.status_config_text("x" * 48)
-assert "CZ.pem" in config and "WS.pem" in config
+assert "CZ.pem" in config and "WS.pem" in config and "RC.pem" in config
 assert mod.status_config_has_wallet_country(config)
-assert not mod.status_config_has_wallet_country("countries:\n  CZ:\n    private_key_path: /etc/statuslist_keys/CZ.pem\n")
-print("Podpis CZ zůstává pid-status a podpis WS je Wallet Status list. Tajné hodnoty se nevypisují.")
+assert mod.status_config_has_wrprc_country(config)
+old_config = "countries:\n  CZ:\n    private_key_path: /etc/statuslist_keys/CZ.pem\n  WS:\n    private_key_path: /etc/statuslist_keys/WS.pem\n"
+assert mod.status_config_has_wallet_country(old_config)
+assert not mod.status_config_has_wrprc_country(old_config)
+print("Podpis CZ zůstává pid-status, podpis WS je Wallet Status list a podpis RC je WRPRC Status list. Tajné hodnoty se nevypisují.")
 PY
+
+# Etapa 04 list doplní i do PKI, kde je jen WRPRC Status CA.
+mkdir -p "$work/pki-bez-listu/private" "$work/pki-bez-listu/public"
+cp "$work/pki/private/wrprc-status-ca.key" "$work/pki-bez-listu/private/"
+cp "$work/pki/public/wrprc-status-ca.crt" "$work/pki-bez-listu/public/"
+python3 - "$work/pki-bez-listu" <<'EOF2'
+import importlib.util
+import sys
+from pathlib import Path
+
+pki = Path(sys.argv[1])
+spec = importlib.util.spec_from_file_location("ci_stage04", "scripts/ci-stage04.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+mod.ensure_wrprc_status_leaf(pki)
+assert (pki / "private" / "wrprc-status.key").is_file()
+assert (pki / "public" / "wrprc-status.crt").is_file()
+before = (pki / "public" / "wrprc-status.crt").read_bytes()
+mod.ensure_wrprc_status_leaf(pki)
+assert (pki / "public" / "wrprc-status.crt").read_bytes() == before
+print("Etapa 04 doplní wrprc-status list z WRPRC Status CA a opakovaný běh ho nemění.")
+EOF2
+openssl verify -partial_chain -CAfile "$work/pki-bez-listu/public/wrprc-status-ca.crt" "$work/pki-bez-listu/public/wrprc-status.crt" >/dev/null
+openssl x509 -in "$work/pki-bez-listu/public/wrprc-status.crt" -noout -issuer | grep -q 'CN *= *Wallet Sandbox WRPRC Status CA$'
 
 pass=$(openssl rand -hex 16)
 keytool -importcert -noprompt -alias wallet-ca \

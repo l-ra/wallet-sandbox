@@ -546,6 +546,7 @@ def main():
         assert set(pid_wrps[0]["entitlements"]) == {
             "https://uri.etsi.org/19475/Entitlement/PID_Provider",
             "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider",
+            "https://uri.etsi.org/19475/Entitlement/PUB_EAA_Provider",
         }, pid_wrps
         pid_iu = [i for i in entity_list("intended_use")
                   if i.get("intended_use_id") == 9007][0]

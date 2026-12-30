@@ -50,9 +50,17 @@ slepice a vejce, kdyby peněženka nový certifikát verifieru odmítla.
 6. WRPRC PID Issueru z registrace před UI 0.3.13 pokrývá jen PID
    credential; mDL a learning credential peněženka se zapnutou
    kontrolou registrací zablokuje. Opakované spuštění šablony
-   PID Issuer v UI 0.3.13 registraci rozšíří o všechny nabízené
-   typy včetně entitlements a po novém vygenerování certifikátů
-   a etapě 04 je kryje i nový WRPRC.
+   PID Issuer registraci rozšíří o všechny nabízené typy včetně
+   entitlements a po novém vygenerování certifikátů a etapě 04 je
+   kryje i nový WRPRC. Od UI 0.3.14 šablona přidává i entitlement
+   `PUB_EAA_Provider` pro mDL (veřejnoprávní attestation) a nový
+   WRPRC bere stav ze země `RC` Status Listu podepisované listem
+   pod WRPRC Status CA z LoTE `WRPRCProviders` místo země `CZ`
+   pod PID Status CA; obojí bylo potřeba, aby peněženka se
+   zapnutou kontrolou registrací mDL neblokovala (30. 12. 2026).
+   Po etapě 04 ověř znovu vydání mDL se zapnutou kontrolou;
+   metadata i LoTE si peněženka cachuje, takže před ověřením
+   případně restartuj aplikaci.
 
 Když přihlášení po přepnutí verifieru selže, návrat je smazání klíčů
 Secretu `rp-verifier-registration` přes GitHub Actions a opakování

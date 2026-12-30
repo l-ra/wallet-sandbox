@@ -98,6 +98,7 @@ issue_cert rp-verifier-access "Wallet Sandbox RP Verifier Access" wrpac-ca 825 v
 issue_cert wrprc-ca "Wallet Sandbox WRPRC CA" root 1825 v3_intermediate
 issue_cert wrprc-status-ca "Wallet Sandbox WRPRC Status CA" root 1825 v3_intermediate
 issue_cert wrprc-signer "Wallet Sandbox WRPRC Signer" wrprc-ca 825 v3_leaf
+issue_cert wrprc-status "Wallet Sandbox WRPRC Status" wrprc-status-ca 825 v3_leaf
 
 issue_cert wallet-ca "Wallet Sandbox Wallet Provider CA" root 1825 v3_intermediate
 issue_cert wallet-status-ca "Wallet Sandbox Wallet Status CA" root 1825 v3_intermediate

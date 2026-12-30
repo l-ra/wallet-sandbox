@@ -426,7 +426,8 @@ def validate_certificate_target(hash_pid, wrp_id, intended_use_id,
         problems.append(
             f"intended use patří registraci wrp_id {owner}, ne {wrp_id}")
     linked = [entry.get("id") for entry in wrp.get("intendedUses") or []
-              if isinstance(entry, dict)]
+              if isinstance(entry, dict)
+              and isinstance(entry.get("id"), int)]
     linked += [value for value in wrp.get("intendedUse_ids") or []
                if isinstance(value, int)]
     if linked and intended_use_id not in linked:
@@ -476,6 +477,73 @@ def ensure_credential(hash_pid, cred, steps):
     }))
     steps.append({"step": f"Požadovaný doklad ({cred['type']})",
                   "id": created, "reused": False})
+    return created
+
+
+def _wrp_support_uris(item):
+    uris = item.get("supportURI") or []
+    if isinstance(uris, str):
+        uris = [uris]
+    return [uri for uri in uris if isinstance(uri, str)]
+
+
+def ensure_wallet_rp(hash_pid, fields, iu_identifier, payload, steps):
+    """Najde, opraví, nebo vytvoří registraci wallet_rp šablony.
+
+    Kandidáti se hledají přesnou shodou trade name na nejvyšší úrovni
+    záznamu. Přednost má kandidát, jehož supportURI nese host šablony
+    (duplicitní starší záznam se špatným supportURI se přeskočí).
+    Když žádný kandidát host nenese, ale některý má navázané intended
+    use šablony, jeho supportURI se opraví přes sandboxový endpoint
+    registrátoru /wallet_rp/update_support_uri; upstream update
+    supportURI neumí a záznam vzniklý s cizím supportURI (PID Issuer
+    se supportURI verifieru, 2026-12-30) by jinak nešel použít ani
+    nahradit, protože intended use patří jemu. Kandidát bez vazby na
+    intended use šablony se nikdy nepřepisuje.
+    """
+    expected_host = urllib.parse.urlparse(fields["supportURI"]).hostname
+    candidates = []
+    for item in list_items(hash_pid, "wallet_rp"):
+        if not isinstance(item, dict):
+            continue
+        trade = item.get("trade_name") or item.get("tradeName")
+        if trade == fields["tradeName"] and item_id(item) is not None:
+            candidates.append(item)
+    for item in candidates:
+        hosts = [urllib.parse.urlparse(uri).hostname
+                 for uri in _wrp_support_uris(item)]
+        if expected_host in hosts:
+            steps.append({"step": "Wallet Relying Party",
+                          "id": item_id(item), "reused": True})
+            return item_id(item)
+    for item in candidates:
+        linked = [entry.get("identifier")
+                  for entry in item.get("intendedUses") or []
+                  if isinstance(entry, dict)]
+        if iu_identifier in linked:
+            registrar("POST", "/wallet_rp/update_support_uri", {
+                "hash_pid": hash_pid, "wrp_id": item_id(item),
+                "supportURI": [fields["supportURI"]],
+            })
+            steps.append({"step": "Wallet Relying Party (opravené "
+                                  "supportURI)",
+                          "id": item_id(item), "reused": True})
+            return item_id(item)
+    if candidates:
+        popis = "; ".join(
+            f"wrp_id {item_id(item)} supportURI "
+            f"{_wrp_support_uris(item)}" for item in candidates)
+        raise RegistrarError(
+            409, f"Existující registrace {fields['tradeName']!r} nemá "
+                 f"supportURI {fields['supportURI']} ani navázané "
+                 f"intended use {iu_identifier!r} ({popis}); "
+                 f"certifikát by nesl cizí SAN a záznam se bez vazby "
+                 f"na intended use šablony nepřepisuje.")
+    body = {"hash_pid": hash_pid}
+    body.update(payload)
+    created = first_id(registrar("POST", "/wallet_rp/create", body))
+    steps.append({"step": "Wallet Relying Party", "id": created,
+                  "reused": False})
     return created
 
 
@@ -649,8 +717,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         if template == "pid-issuer"
         else "https://uri.etsi.org/19475/Entitlement/Service_Provider"
     )
-    wrp_id = ensure_entity(
-        hash_pid, "wallet_rp", f["tradeName"],
+    wrp_id = ensure_wallet_rp(
+        hash_pid, f, iu_identifier,
         {"WalletRelyingParty": [{
             "entitlements": [entitlement],
             "intendedUse_ids": [intended_use_id],
@@ -661,26 +729,7 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
             "supervisoryAuthority": supervisory_id,
             "supportURI": [f["supportURI"]],
             "tradeName": f["tradeName"],
-        }]},
-        steps, "Wallet Relying Party",
-        match_key=("trade_name", "tradeName"))
-    # Nalezená registrace musí nést supportURI šablony; jinak by
-    # přístupový certifikát dostal SAN cizí služby. Reálný registrátor
-    # vrací trade_name a supportURI, mock tradeName.
-    wrp_item = _item_by_id(list_items(hash_pid, "wallet_rp"), wrp_id)
-    if wrp_item is not None:
-        support_uris = wrp_item.get("supportURI") or []
-        if isinstance(support_uris, str):
-            support_uris = [support_uris]
-        expected_host = urllib.parse.urlparse(f["supportURI"]).hostname
-        hosts = [urllib.parse.urlparse(uri).hostname
-                 for uri in support_uris if isinstance(uri, str)]
-        if hosts and expected_host not in hosts:
-            raise RegistrarError(
-                409, f"Existující registrace {f['tradeName']!r} "
-                     f"(wrp_id {wrp_id}) má supportURI {support_uris}, "
-                     f"ne {f['supportURI']}; certifikát by nesl cizí SAN. "
-                     f"Registraci je třeba opravit v registrátoru.")
+        }]}, steps)
     print(f"wizard template={template} wrp_id={wrp_id} "
           f"intended_use_id={intended_use_id} "
           f"intended_use_identifier={iu_identifier} "
@@ -838,7 +887,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.10"
+    server_version = "rp-registrar-ui/0.3.11"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path

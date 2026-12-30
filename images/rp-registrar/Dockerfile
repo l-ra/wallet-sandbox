@@ -125,10 +125,91 @@ if text.count(old) != 1:
 text = text.replace(old, new, 1)
 routes.write_text(text)
 
+
+# Upstream nemá update supportURI registrace. Záznam vzniklý s cizím
+# supportURI (PID Issuer se supportURI verifieru, 2026-12-30) by nešel
+# opravit ani nahradit, protože intended use patří jemu a remove
+# posledního intended use upstream odmítá. Sandboxový endpoint
+# POST /wallet_rp/update_support_uri supportURI nahradí; volá ho jen
+# průvodce UI po ověření vazby na intended use šablony.
+models = pathlib.Path("/app/app/models.py")
+text = models.read_text()
+addition = """
+
+def update_wrp_support_uri(wrp_id, uris):
+    try:
+        connection = conn()
+        if connection:
+            cursor = connection.cursor()
+            cursor.execute(
+                "DELETE FROM wrp_support_uri WHERE wrp_id = %s",
+                (wrp_id,))
+            for uri in uris:
+                cursor.execute(
+                    "INSERT INTO wrp_support_uri (wrp_id, uri) "
+                    "VALUES (%s, %s)", (wrp_id, uri))
+            connection.commit()
+            logger.info(
+                "Wallet Relying Party Support Uri updated. "
+                f"Wallet Relying Party ID: {wrp_id}")
+            return len(uris)
+    except pymysql.MySQLError as e:
+        logger.error(f"Error updating Wallet Relying Party Support Uri : {e}")
+        return None
+    finally:
+        if connection:
+            cursor.close()
+            connection.close()
+"""
+if "def update_wrp_support_uri" in text:
+    raise SystemExit("models.py už update_wrp_support_uri obsahuje.")
+models.write_text(text + addition)
+routes = pathlib.Path("/app/app/RPR_routes.py")
+text = routes.read_text()
+addition = '''
+
+@rpr.route('/wallet_rp/update_support_uri', methods=['POST'])
+def update_wrp_support_uri_route():
+    # Sandboxový endpoint (issue #162): upstream update supportURI
+    # neumí, viz komentář v Dockerfile image registrátoru.
+    data = request.get_json(silent=True)
+    if not data:
+        return error_response("Invalid or missing JSON body")
+    missing = validate_required_fields(
+        data, ["hash_pid", "wrp_id", "supportURI"])
+    if missing:
+        return error_response("Missing required fields.", missing)
+    hash_pid = data.get("hash_pid")
+    wrp_id = data.get("wrp_id")
+    support_uris = data.get("supportURI", [])
+    if not isinstance(support_uris, list) or not support_uris or not all(
+            isinstance(uri, str) and uri.startswith("https://")
+            for uri in support_uris):
+        return error_invalid("supportURI must be a non-empty list of https URIs")
+    user_id = db.check_user(hash_pid)
+    if user_id is None:
+        return error_invalid("Invalid hash_pid")
+    if user_id != db.check_wrp(wrp_id):
+        return error_invalid(
+            f"Wallet Relying Party id {wrp_id} doesn't belong to this user")
+    updated = db.update_wrp_support_uri(wrp_id, support_uris)
+    if updated is None:
+        return error_invalid("Support URI update failed")
+    return update_response(
+        "Wallet Relying Party Support URI updated successfully", updated)
+'''
+if "update_support_uri" in text:
+    raise SystemExit("RPR_routes.py už update_support_uri obsahuje.")
+routes.write_text(text + addition)
+if "def update_wrp_support_uri" not in models.read_text():
+    raise SystemExit("Patch update_support_uri v models.py se nepodařil.")
+if "/wallet_rp/update_support_uri" not in routes.read_text():
+    raise SystemExit("Patch update_support_uri v RPR_routes.py se nepodařil.")
+
 PY
 
 COPY access_ca.py /app/app/access_ca.py
-RUN python -m py_compile /app/app/access_ca.py /app/app/EJBCA_and_DB_func.py /app/app/RPR_routes.py
+RUN python -m py_compile /app/app/access_ca.py /app/app/EJBCA_and_DB_func.py /app/app/RPR_routes.py /app/app/models.py
 WORKDIR /app
 RUN python -m pip install --upgrade pip \
     && pip install --no-cache-dir -r app/requirements.txt

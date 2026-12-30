@@ -71,7 +71,12 @@ Tok:
    Přístupový certifikát totiž nese CN ze trade name a SAN ze
    supportURI záznamu, takže certifikát cizí registrace v Secretu
    by etapa přepnutí odmítla. Změna šablony v UI maže ID certifikátů
-   předchozí registrace.
+   předchozí registrace. Průvodce při hledání registrace bere
+   přednostně záznam, jehož supportURI nese host šablony; záznam
+   s cizím supportURI, ale navázaným intended use šablony, opraví
+   přes sandboxový endpoint registrátoru
+   `/wallet_rp/update_support_uri` (upstream update supportURI
+   neumí), záznam bez vazby na intended use šablony nepřepisuje.
 
 ## Hub shim pro EUDIPLO (issue #101, varianta A)
 

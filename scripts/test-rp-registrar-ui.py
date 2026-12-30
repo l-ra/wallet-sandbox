@@ -84,6 +84,30 @@ class MockRegistrar(BaseHTTPRequestHandler):
                     return self.reply(200, {"status": "success"})
             return self.reply(400, {"status": "error",
                                     "message": "unknown intended use"})
+        if self.path == "/wallet_rp/update_intended_use":
+            # Jako upstream: intended use už navázané na libovolnou WRP
+            # se znovu navázat nesmí.
+            for wrp in entity_list("wallet_rp"):
+                linked = {e.get("id") for e in wrp.get("intendedUses") or []
+                          if isinstance(e, dict)}
+                linked |= set(wrp.get("intendedUse_ids") or [])
+                if linked & set(body.get("intended_use_ids") or []):
+                    return self.reply(400, {
+                        "status": "error",
+                        "message": "Intended Use already belongs to other "
+                                   "wallet relying party"})
+            for item in entity_list("wallet_rp"):
+                if (item.get("wrp_id") or item.get("wallet_rp_id")) == \
+                        body.get("wrp_id"):
+                    for iu_id in body.get("intended_use_ids") or []:
+                        item.setdefault("intendedUses", []).append(
+                            {"id": iu_id})
+                    state.setdefault("iu_link_updates", []).append(
+                        (body.get("wrp_id"),
+                         list(body.get("intended_use_ids") or [])))
+                    return self.reply(201, {"status": "success"})
+            return self.reply(400, {"status": "error",
+                                    "message": "unknown wrp"})
         if self.path in ("/wallet_rp/update_provided_attestation",
                          "/wallet_rp/update_entitlement"):
             for item in entity_list("wallet_rp"):
@@ -114,6 +138,25 @@ class MockRegistrar(BaseHTTPRequestHandler):
                 "certificate_presentation": {"certificate_issuer": "CN=Test CA"},
             }})
         if self.path == "/intended_use/certificate":
+            if state.get("fail_certificate"):
+                return self.reply(400, {
+                    "status": "error",
+                    "message": "Status List error (test)"})
+            # Jako upstream v0.2.2: intended use bez vazby na wallet_rp
+            # certifikát nedostane (regrese hub registrace 2026-12-30,
+            # intended use 7 u existující registrace EUDIPLO wrp_id 3).
+            iu_id = body.get("intended_use_id")
+            linked = any(
+                iu_id in ({e.get("id")
+                           for e in wrp.get("intendedUses") or []
+                           if isinstance(e, dict)}
+                          | set(wrp.get("intendedUse_ids") or []))
+                for wrp in entity_list("wallet_rp"))
+            if not linked:
+                return self.reply(400, {
+                    "status": "error",
+                    "message": f"Intended Use id {iu_id} doesn't have a "
+                               "Wallet Relying Party associated."})
             jwt = "aaa.bbb.ccc"
             return self.reply(200, {"data": {
                 "file_base64": base64.urlsafe_b64encode(jwt.encode()).decode(),
@@ -675,6 +718,24 @@ def main():
             base, "GET", org + f"/registration-certificates/{reg_id}/download",
             headers=hub)
         assert status == 200 and raw == b"aaa.bbb.ccc", raw
+        # Nové hub intended use se muselo navázat na existující
+        # registraci EUDIPLO (wrp_id 3), jinak by mock certifikát
+        # odmítl jako reálný registrátor 2026-12-30.
+        assert state.get("iu_link_updates"), state
+        assert state["iu_link_updates"][-1][0] == 3, state
+        # Chyba registrátoru se přes shim zobrazí včetně důvodu,
+        # ale bez tokenu.
+        state["fail_certificate"] = True
+        status, _, text = call(
+            base, "POST", org + "/registration-certificates", {
+                "name": "mdoc-pid-name", "environment": "sandbox",
+                "type": "credentialRequest",
+                "credentialRequestId": request_id,
+            }, headers=hub)
+        state["fail_certificate"] = False
+        assert status == 502, text
+        assert "Status List error (test)" in text, text
+        assert HASH_PID not in text, text
         status, _, text = call(
             base, "POST", org + f"/registration-certificates/{reg_id}/revoke",
             {"revocationReason": "cessationOfOperation"}, headers=hub)

@@ -14,3 +14,23 @@ input, select { display: block; width: 100%; max-width: 560px; padding: .5rem;
 #qr-box svg { display: block; width: min(320px, 90vw); height: auto;
   max-width: 100%; box-sizing: border-box; background: #fff;
   padding: .5rem; border-radius: 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: .6rem; margin: .8rem 0; }
+.card { border: 1px solid #8886; border-radius: 10px; padding: .6rem; text-align: left; }
+.card b { display: block; font-size: 1.5rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #8884; padding: .35rem .5rem; text-align: left;
+  vertical-align: top; overflow-wrap: anywhere; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: #8882; }
+.browser { display: grid; grid-template-columns: 200px 1fr; gap: 1rem; }
+@media (max-width: 700px) { .browser { grid-template-columns: 1fr; } }
+#dash-types button { display: block; width: 100%; margin-bottom: .3rem; text-align: left; }
+#dash-types button.active { font-weight: 700; }
+.kv { display: grid; grid-template-columns: 200px 1fr; gap: .2rem .8rem; }
+.kv dt { font-weight: 600; overflow-wrap: anywhere; }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .kv { grid-template-columns: 1fr; } }
+.linklike { padding: 0; border: 0; background: none; color: inherit;
+  text-decoration: underline; }

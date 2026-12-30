@@ -49,6 +49,28 @@
   <pre id="mine-out" class="out"></pre>
 </section>
 
+<section id="dashboard" hidden>
+  <h2>Databáze</h2>
+  <p>Přehled registrační databáze, jen pro čtení. Kliknutím na registraci
+  nebo entitu se zobrazí detail; vazby mezi entitami jsou klikací.</p>
+  <button id="load-dashboard" type="button">Načíst databázi</button>
+  <label>Hledat <input id="dash-search" type="search"
+    placeholder="název, identifier, supportURI…"></label>
+  <p id="dash-state" class="state"></p>
+  <div id="dash-cards" class="cards"></div>
+  <h3>Registrace</h3>
+  <div class="table-wrap"><table id="dash-regs"></table></div>
+  <div id="dash-detail"></div>
+  <h3>Prohlížečka entit</h3>
+  <div class="browser">
+    <div id="dash-types"></div>
+    <div>
+      <div class="table-wrap"><table id="dash-entities"></table></div>
+      <div id="dash-entity-detail"></div>
+    </div>
+  </div>
+</section>
+
 <section id="hub-token" hidden>
   <h2>Token pro EUDIPLO (hub shim)</h2>
   <p>EUDIPLO umí registrovat přímo proti tomuto backendu, jako by to byl

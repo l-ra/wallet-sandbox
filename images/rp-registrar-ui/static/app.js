@@ -22,7 +22,7 @@ function setAuthenticated(authenticated, lastRegistration) {
     ? "Přihlášeno PID. Session platí 30 minut."
     : "Nepřihlášeno.";
   $("auth-logout").hidden = !authenticated;
-  for (const id of ["mine", "hub-token", "wizard", "certs"]) $(id).hidden = !authenticated;
+  for (const id of ["mine", "dashboard", "hub-token", "wizard", "certs"]) $(id).hidden = !authenticated;
   if (authenticated && lastRegistration) {
     document.querySelector('[name="wrp_id"]').value = lastRegistration.wrp_id;
     document.querySelector('[name="intended_use_id"]').value =
@@ -203,4 +203,114 @@ $("load-hub-token").addEventListener("click", async () => {
     const data = await api("/api/hub/token", { method: "POST", body: "{}" });
     show("hub-token-out", data.token);
   } catch (error) { show("hub-token-out", `Chyba: ${error.message}`); }
+});
+
+// --- Databáze: read-only prohlížečka registrační databáze ---
+let dash = null;
+let dashType = "wallet_rp";
+const ENTITY_LABELS = {
+  wallet_rp: "Registrace (wallet RP)", intended_use: "Intended uses",
+  provider: "Provideři", legal_entity: "Legal entities",
+  credential: "Credentials", provided_attestation: "Provided attestations",
+  policy: "Policies", legal_person: "Legal persons",
+  natural_person: "Natural persons", identifier: "Identifiers",
+  law: "Laws", supervisory_authority: "Supervisory authorities",
+};
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const idOf = (item, type) => item?.[`${type}_id`] ?? item?.wrp_id ?? item?.id;
+const labelOf = (item, type) => item?.trade_name || item?.tradeName ||
+  item?.intendedUseIdentifier || item?.name || item?.legalName ||
+  item?.identifier || item?.value || `#${idOf(item, type) ?? "?"}`;
+const asList = (v) => Array.isArray(v) ? v : (v ? [v] : []);
+const shortEnt = (v) => String(v).split("/").pop();
+
+function kvHtml(obj, type) {
+  if (!obj || typeof obj !== "object") return esc(obj);
+  const rows = Object.entries(obj).map(([k, v]) => {
+    let val;
+    const refType = k.endsWith("_id") ? k.slice(0, -3) : null;
+    if (refType && dash?.entities[refType] && typeof v === "number") {
+      val = `<button type="button" class="linklike" data-jump="${esc(refType)}:${v}">${esc(refType)} #${v}</button>`;
+    } else if (Array.isArray(v) || (v && typeof v === "object")) {
+      val = `<pre class="out">${esc(JSON.stringify(v, null, 2))}</pre>`;
+    } else val = esc(v);
+    return `<dt>${esc(k)}</dt><dd>${val}</dd>`;
+  }).join("");
+  return `<dl class="kv">${rows}</dl>`;
+}
+
+function dashFilter(items) {
+  const q = $("dash-search").value.trim().toLowerCase();
+  if (!q) return items;
+  return items.filter((i) => JSON.stringify(i).toLowerCase().includes(q));
+}
+
+function renderDashboard() {
+  if (!dash) return;
+  $("dash-cards").innerHTML = Object.entries(dash.entities).map(([t, items]) =>
+    `<button type="button" class="card" data-type="${esc(t)}"><b>${items.length}</b>${esc(ENTITY_LABELS[t] || t)}</button>`).join("");
+  const regs = dashFilter(dash.entities.wallet_rp || []);
+  $("dash-regs").innerHTML = "<tr><th>Trade name</th><th>Support URI</th>" +
+    "<th>Intended uses</th><th>Entitlements</th></tr>" + regs.map((r) =>
+    `<tr class="clickable" data-reg="${idOf(r, "wallet_rp")}"><td>${esc(labelOf(r, "wallet_rp"))}</td>` +
+    `<td>${esc(asList(r.supportURI).join(", "))}</td>` +
+    `<td>${esc(asList(r.intendedUses).map((u) => u.identifier || u.id).join(", "))}</td>` +
+    `<td>${esc(asList(r.entitlements).map(shortEnt).join(", "))}</td></tr>`).join("");
+  $("dash-types").innerHTML = Object.entries(dash.entities).map(([t, items]) =>
+    `<button type="button" data-type="${esc(t)}" class="${t === dashType ? "active" : ""}">${esc(ENTITY_LABELS[t] || t)} (${items.length})</button>`).join("");
+  const items = dashFilter(dash.entities[dashType] || []);
+  $("dash-entities").innerHTML = "<tr><th>ID</th><th>Název</th></tr>" +
+    items.map((i) => `<tr class="clickable" data-entity="${idOf(i, dashType)}">` +
+      `<td>${esc(idOf(i, dashType) ?? "")}</td><td>${esc(labelOf(i, dashType))}</td></tr>`).join("");
+}
+
+function showRegistration(wrpId) {
+  const r = (dash.entities.wallet_rp || []).find(
+    (x) => idOf(x, "wallet_rp") === wrpId);
+  if (!r) return;
+  const iuIds = new Set(asList(r.intendedUses).map((u) => u.id));
+  const ius = (dash.entities.intended_use || []).filter(
+    (u) => iuIds.has(idOf(u, "intended_use")) || u.wrp_id === wrpId);
+  const pub = asList(dash.public).find(
+    (x) => (x.tradeName || x.trade_name) === labelOf(r, "wallet_rp"));
+  $("dash-detail").innerHTML = `<h3>Detail: ${esc(labelOf(r, "wallet_rp"))}</h3>` +
+    kvHtml(r, "wallet_rp") +
+    ius.map((u) => `<h4>Intended use ${esc(labelOf(u, "intended_use"))}</h4>` +
+      kvHtml(u, "intended_use")).join("") +
+    (pub ? `<h4>Veřejný záznam /wrp (certifikáty)</h4>${kvHtml(pub)}` : "");
+  $("dash-detail").scrollIntoView({ behavior: "smooth" });
+}
+
+function showEntity(type, id) {
+  dashType = type;
+  renderDashboard();
+  const item = (dash.entities[type] || []).find((x) => idOf(x, type) === id);
+  $("dash-entity-detail").innerHTML = item
+    ? `<h4>${esc(ENTITY_LABELS[type] || type)}: ${esc(labelOf(item, type))}</h4>` +
+      kvHtml(item, type)
+    : "<p>Entita nenalezena.</p>";
+}
+
+$("load-dashboard").addEventListener("click", async () => {
+  $("dash-state").textContent = "Načítám…";
+  try {
+    dash = await api("/api/dashboard", { method: "POST", body: "{}" });
+    $("dash-state").textContent = "Načteno, jen pro čtení.";
+    renderDashboard();
+  } catch (error) { $("dash-state").textContent = `Chyba: ${error.message}`; }
+});
+$("dash-search").addEventListener("input", renderDashboard);
+$("dashboard").addEventListener("click", (event) => {
+  const jump = event.target.closest("[data-jump]");
+  if (jump) {
+    const [type, id] = jump.dataset.jump.split(":");
+    return showEntity(type, Number(id));
+  }
+  const typeBtn = event.target.closest("[data-type]");
+  if (typeBtn) { dashType = typeBtn.dataset.type; return renderDashboard(); }
+  const reg = event.target.closest("[data-reg]");
+  if (reg) return showRegistration(Number(reg.dataset.reg));
+  const ent = event.target.closest("[data-entity]");
+  if (ent) return showEntity(dashType, Number(ent.dataset.entity));
 });

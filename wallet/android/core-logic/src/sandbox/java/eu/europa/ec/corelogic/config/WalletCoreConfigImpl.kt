@@ -130,10 +130,11 @@ internal class WalletCoreConfigImpl(
                                         ),
                                     )
                                 ),
-                                // mDL a learning credential vydává PID Issuer jako
-                                // Pub-EAA (entitlement PUB_EAA_Provider). Bez
-                                // klasifikace se důvěra vydavatele nevyhodnocuje
-                                // a detail ukazuje "verification not performed".
+                                // mDL a learning credential vydává PID Issuer a
+                                // membership EAA vydává EUDIPLO jako Pub-EAA
+                                // (entitlement PUB_EAA_Provider). Bez klasifikace
+                                // se důvěra vydavatele nevyhodnocuje a detail
+                                // ukazuje "verification not performed".
                                 pubEAAs = AttestationIdentifierPredicate.any(
                                     identifiers = setOf(
                                         AttestationIdentifier.MDoc(
@@ -141,6 +142,9 @@ internal class WalletCoreConfigImpl(
                                         ),
                                         AttestationIdentifier.SDJwtVc(
                                             vct = "urn:eu.europa.ec.eudi:learning:credential:1"
+                                        ),
+                                        AttestationIdentifier.SDJwtVc(
+                                            vct = "urn:wallet-sandbox:eaa:membership:1"
                                         ),
                                     )
                                 )

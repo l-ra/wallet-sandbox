@@ -107,10 +107,15 @@ koncem platnosti CA.
 
 Vydaný certifikát nese: plné DN včetně `organizationIdentifier`, SAN DNS
 i URI, `basicConstraints CA:FALSE`, `keyUsage digitalSignature`,
-`extendedKeyUsage clientAuth`, SKI, AKI, CDP na
-`https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl` a AIA
-caIssuers na `https://access-ca.sandbox.walletmap.eu/ca.crt`.
-Sériové číslo je náhodných 127 bitů.
+`extendedKeyUsage clientAuth`, SKI, AKI a CDP na
+`https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl`.
+AuthorityInformationAccess (caIssuers) od verze 0.1.1 nenese záměrně:
+EUDIPLO přes AIA stáhlo CA a připojilo ji do `x5c` podepsaných metadat
+(list + Access CA), což peněženka v sandboxu při issuance EAA membership
+odmítala obecnou chybou. Přijímá leaf-only `x5c`, kde je Access CA
+důvěryhodnou kotvou z LoTE, stejně jako u verifieru a PID Issueru.
+Certifikát CA zůstává veřejně na `/ca.crt`. Sériové číslo je náhodných
+127 bitů.
 
 Odpověď `201`:
 
@@ -153,7 +158,7 @@ vynechávají.
 
 ## Nasazení a ověření
 
-- Image `ghcr.io/l-ra/wallet-sandbox/access-ca:0.1.0` z `images/access-ca/`
+- Image `ghcr.io/l-ra/wallet-sandbox/access-ca:0.1.1` z `images/access-ca/`
   (Python 3.15.3 Alpine, `cryptography==51.0.1`) publikuje workflow
   `ghcr-publish.yaml` s `image=access-ca` pro `linux/amd64` i `linux/arm64`.
 - Chart `access-ca/` (release `access-ca`, namespace `edw-sbx`) instaluje
@@ -163,7 +168,8 @@ vynechávají.
 - Ověření ve workflow: rollout, veřejné health, CA a CRL (vydavatel
   i podpis), veřejné `/v1/certificates` musí vracet 404 a interní test
   uvnitř podu: bez tokenu 401, vydání z CSR jen s CN a parametry entity,
-  kontroly DN včetně `organizationIdentifier`, SAN, EKU a CDP, podpis CA,
+  kontroly DN včetně `organizationIdentifier`, SAN, EKU, CDP a absence
+  AIA, podpis CA,
   revokace a sériové číslo ve veřejném CRL. Testovací certifikát
   (`EORCZ-CZ-SANDBOX-TEST`) se hned revokuje, platný po ověření nezůstává;
   v evidenci a CRL zůstane jen jako revokovaný záznam.

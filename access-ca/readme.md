@@ -8,7 +8,7 @@ s bearer tokenem ze Secretu `access-ca-auth`. Podrobnosti, tvar API
 a postup nasazení jsou v `docs/sandbox/access-ca.md`.
 
 Image se sestaví z `images/access-ca/` jako
-`ghcr.io/l-ra/wallet-sandbox/access-ca:0.1.0` pro `linux/amd64`
+`ghcr.io/l-ra/wallet-sandbox/access-ca:0.1.1` pro `linux/amd64`
 a `linux/arm64`. Instalace na cíl je `helm-install.yaml` s chartem
 `access-ca`, release `access-ca` a namespace `edw-sbx`; workflow před
 Helmem založí Secrety `access-ca` a `access-ca-auth` a po nasazení

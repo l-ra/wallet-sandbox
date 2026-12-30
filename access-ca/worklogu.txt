@@ -11,3 +11,4 @@ Hub shim nasazený na access-ca vydal a revokoval testovací certifikát z CSR j
 Access CA je entitou v LoTE WRPACProviders sekvence 8 vedle bootstrap a EJBCA CA; veřejné ověření LoTE prošlo.
 EJBCA odstraněna z chartu, workflow, etapy 05, zálohy a bootstrapu databází; deployment z clusteru odstraní ruční workflow ejbca-remove, EJBCA CA zůstává entitou v LoTE do přeregistrace verifieru a PID Issueru.
 Workflow ejbca-remove odinstalovalo Helm release ejbca a ověřilo, že Deployment ani Service ejbca v clusteru nejsou; ConfigMap ejbca-ca-certs, zbylé Secrets, PVC a MariaDB databáze zůstávají do přeregistrace.
+Access-ca 0.1.1 nevydává AuthorityInformationAccess caIssuers, protože EUDIPLO přes AIA připojovalo Access CA do x5c podepsaných metadat a peněženka při issuance EAA membership odmítala x5c délky 2; přijímá leaf-only x5c s Access CA jako LoTE kotvou jako u verifieru a PID Issueru. Publikace a nasazení v této revizi ještě neproběhly.

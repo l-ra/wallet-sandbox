@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/l-ra/wallet-sandbox/access-ca
-  tag: "0.1.0"
+  tag: "0.1.1"
 
 service:
   port: 8080
@@ -25,7 +25,6 @@ ingress:
 ca:
   secret: access-ca
   crlUrl: https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl
-  caUrl: https://access-ca.sandbox.walletmap.eu/ca.crt
 
 auth:
   secret: access-ca-auth

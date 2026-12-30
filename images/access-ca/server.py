@@ -26,9 +26,9 @@ from pathlib import Path
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
-from cryptography.x509.oid import AuthorityInformationAccessOID, ExtendedKeyUsageOID, NameOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 ORG_ID_OID = x509.ObjectIdentifier("2.5.4.97")
 MAX_VALIDITY_DAYS = 825
 DEFAULT_VALIDITY_DAYS = 365
@@ -61,13 +61,12 @@ def _env(name: str, default: str = "") -> str:
 
 class AccessCA:
     def __init__(self, cert_file: str, key_file: str, chain_file: str,
-                 db_path: str, crl_url: str, ca_url: str):
+                 db_path: str, crl_url: str):
         self.cert = x509.load_pem_x509_certificate(Path(cert_file).read_bytes())
         self.key = serialization.load_pem_private_key(
             Path(key_file).read_bytes(), password=None)
         self.chain_pem = Path(chain_file).read_text() if chain_file and Path(chain_file).exists() else ""
         self.crl_url = crl_url
-        self.ca_url = ca_url
         self.lock = threading.Lock()
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(db_path, check_same_thread=False)
@@ -275,11 +274,10 @@ class AccessCA:
                         full_name=[x509.UniformResourceIdentifier(self.crl_url)],
                         relative_name=None, reasons=None, crl_issuer=None)]), False)
             )
-            if self.ca_url:
-                builder = builder.add_extension(x509.AuthorityInformationAccess([
-                    x509.AccessDescription(
-                        AuthorityInformationAccessOID.CA_ISSUERS,
-                        x509.UniformResourceIdentifier(self.ca_url))]), False)
+            # Bez AuthorityInformationAccess (caIssuers): EUDIPLO přes AIA
+            # stáhne CA a připojí ji do x5c podepsaných metadat (leaf + CA),
+            # což peněženka v sandboxu odmítá. Přijímá leaf-only x5c, kde je
+            # Access CA důvěryhodnou kotvou z LoTE (jako verifier/PID Issuer).
             cert = builder.sign(self.key, hashes.SHA256())
             cert_pem = cert.public_bytes(serialization.Encoding.PEM).decode()
             with self.db:
@@ -444,9 +442,7 @@ def load_ca() -> AccessCA:
     db_path = _env("ACCESS_CA_DB_PATH", "/data/access-ca.sqlite3")
     crl_url = _env("ACCESS_CA_CRL_URL",
                    "https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl")
-    ca_url = _env("ACCESS_CA_CA_URL",
-                  "https://access-ca.sandbox.walletmap.eu/ca.crt")
-    return AccessCA(cert_file, key_file, chain_file, db_path, crl_url, ca_url)
+    return AccessCA(cert_file, key_file, chain_file, db_path, crl_url)
 
 
 CA: AccessCA | None = None

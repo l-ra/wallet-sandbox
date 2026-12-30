@@ -662,7 +662,7 @@ def ensure_wallet_rp(hash_pid, fields, iu_identifier, payload, steps):
 
 def run_wizard(hash_pid, template, fields, hub_credentials=None,
                purpose_texts=None, privacy_policy_uri=None,
-               intended_identifier=None):
+               intended_identifier=None, hub_issuer=False):
     if template not in ("eudiplo", "pid-issuer", "rp-verifier"):
         raise RegistrarError(400, "Neznámá šablona registrace.")
     f = {
@@ -755,7 +755,7 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
         for cred in hub_credentials:
             credential_ids.append(ensure_credential(hash_pid, cred, steps))
         provided_ids = []
-        if template == "pid-issuer":
+        if template == "pid-issuer" or hub_issuer:
             for cred in hub_credentials:
                 provided_ids.append(ensure_entity(
                     hash_pid, "provided_attestation", cred["type"],
@@ -854,6 +854,8 @@ def run_wizard(hash_pid, template, fields, hub_credentials=None,
          "https://uri.etsi.org/19475/Entitlement/PUB_EAA_Provider"]
         if template == "pid-issuer"
         else ["https://uri.etsi.org/19475/Entitlement/Service_Provider"]
+        + (["https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider"]
+           if hub_issuer else [])
     )
     wrp_id = ensure_wallet_rp(
         hash_pid, f, iu_identifier,
@@ -943,9 +945,25 @@ def hub_credentials(value):
                 or cred.get("format") not in ("mso_mdoc", "dc+sd-jwt") \
                 or not isinstance(cred.get("type"), str):
             raise HubError(400, "Unsupported credential in request.")
-        claims = [{"path": [str(seg) for seg in claim.get("path") or []]}
-                  for claim in cred.get("claims") or []
-                  if isinstance(claim, dict)]
+        claims = []
+        for claim in cred.get("claims") or []:
+            if not isinstance(claim, dict):
+                continue
+            path = claim.get("path")
+            if isinstance(path, str):
+                path = [path]
+            path = [str(seg) for seg in path or [] if str(seg)]
+            if path:
+                claims.append({"path": path})
+        if not claims:
+            # EUDIPLO u credential issuance bez definovaných claims
+            # posílá prázdný seznam; registrátor credential bez claims
+            # odmítne jako Missing required fields (2026-12-30,
+            # urn:wallet-sandbox:eaa:membership:1). Doplní se zástupný
+            # claim, aby entita šla založit a WRPRC kryl typ dokladu.
+            claims = [{"path": [cred["type"], "given_name"]}
+                      if cred["format"] == "mso_mdoc"
+                      else {"path": ["given_name"]}]
         creds.append({"format": cred["format"], "type": cred["type"],
                       "claims": claims})
     if not creds:
@@ -1041,7 +1059,7 @@ def cert_info(der):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "rp-registrar-ui/0.3.18"
+    server_version = "rp-registrar-ui/0.3.19"
 
     def log_message(self, fmt, *args):  # bez query stringu a těla
         path = urllib.parse.urlparse(self.path).path
@@ -1373,9 +1391,13 @@ class Handler(BaseHTTPRequestHandler):
         if not tail and method == "POST":
             cred = hub_credentials([body.get("credential")])[0]
             issuance_id = str(uuid.uuid4())
+            # Issuance patří registraci EUDIPLO (jeho přístupový
+            # certifikát WRPRC páruje), ne PID Issueru.
             result = run_wizard(
-                token, "pid-issuer", {"tradeName": "PID Issuer sandbox"},
-                hub_credentials=[cred],
+                token, "eudiplo",
+                {"tradeName": HUB_ORG["tradeName"],
+                 "purpose": "Vydávání atestací v sandboxu"},
+                hub_credentials=[cred], hub_issuer=True,
                 intended_identifier=f"hub-iss-{issuance_id[:8]}")
             obj = {
                 "id": issuance_id,

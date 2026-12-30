@@ -171,6 +171,13 @@ class MockRegistrar(BaseHTTPRequestHandler):
                 })
             payload = {k: v for k, v in body.items() if k != "hash_pid"}
             items = next(iter(payload.values()))
+            if entity == "credential" and any(
+                    not item.get("claims") for item in items):
+                # Jako upstream: credential bez claims je
+                # Missing required fields (hub issuance 2026-12-30).
+                return self.reply(400, {
+                    "status": "error",
+                    "message": "Missing required fields."})
             created = []
             for item in items:
                 new_id = state["next_id"]
@@ -751,12 +758,14 @@ def main():
             {"revocationReason": "cessationOfOperation"}, headers=hub)
         assert status == 501, text
 
-        # Credential issuance (issuer cesta).
+        # Credential issuance (issuer cesta). EUDIPLO posílá prázdné
+        # claims; shim je musí doplnit, jinak registrátor vrací
+        # Missing required fields (2026-12-30).
         status, _, text = call(
             base, "POST", org + "/credential-issuances", {
-                "name": "PID", "environments": ["sandbox"],
-                "credential": {"format": "mso_mdoc",
-                               "type": "eu.europa.ec.eudi.pid.1",
+                "name": "Membership", "environments": ["sandbox"],
+                "credential": {"format": "dc+sd-jwt",
+                               "type": "urn:wallet-sandbox:eaa:membership:1",
                                "claims": []},
             }, headers=hub)
         assert status == 201, text

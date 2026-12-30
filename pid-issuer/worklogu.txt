@@ -20,3 +20,4 @@ Z main 4b6dd34 helm-install 51686202439 upgradoval PID Issuer na revizi 8. Rollo
 Git doplní do helm-install ověření živé hodnoty ISSUER_PID_SD_JWT_VC_NOTUSEBEFORE. Cíl se z této revize ještě neměnil. Tajné hodnoty se nevypsaly.
 Operátorský PID vydaný na fyzickém telefonu v obou formátech; použití PID zatím zkoušené nebylo a registrátor o vydavateli zatím neví. Cíl se z této revize neměnil.
 Etapa 04 umí přepnout PID Issuer na registrovaný přístupový certifikát a WRPRC ze Secretu pid-issuer-registration s kontrolou SAN, jinak bootstrap; cíl se z této revize ještě neměnil.
+Ověření etapy 04 kontroluje listový certifikát metadat proti všem vydavatelským CA z LoTE WRPACProviders, takže projde i certifikát pod podřízenou Access CA, ne jen přímo pod bootstrap WRPAC CA.

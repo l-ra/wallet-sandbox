@@ -22,7 +22,7 @@ function setAuthenticated(authenticated, lastRegistration) {
     ? "Přihlášeno PID. Session platí 30 minut."
     : "Nepřihlášeno.";
   $("auth-logout").hidden = !authenticated;
-  for (const id of ["mine", "dashboard", "hub-token", "wizard", "certs"]) $(id).hidden = !authenticated;
+  for (const id of ["mine", "hub-token", "wizard", "certs"]) $(id).hidden = !authenticated;
   if (authenticated && lastRegistration) {
     document.querySelector('[name="wrp_id"]').value = lastRegistration.wrp_id;
     document.querySelector('[name="intended_use_id"]').value =
@@ -205,9 +205,20 @@ $("load-hub-token").addEventListener("click", async () => {
   } catch (error) { show("hub-token-out", `Chyba: ${error.message}`); }
 });
 
+// --- Záložky ---
+document.querySelectorAll("[data-tab]").forEach((b) =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll("[data-tab]").forEach((x) =>
+      x.classList.toggle("active", x === b));
+    const db = b.dataset.tab === "database";
+    document.body.classList.toggle("wide", db);
+    $("tab-main").hidden = db;
+    $("dashboard").hidden = !db;
+    if (db && !dash && !$("auth-logout").hidden) $("load-dashboard").click();
+  }));
+
 // --- Databáze: read-only prohlížečka registrační databáze ---
-let dash = null;
-let dashType = "wallet_rp";
+let dash = null, dashType = "wallet_rp", dashPath = [];
 const ENTITY_LABELS = {
   wallet_rp: "Registrace (wallet RP)", intended_use: "Intended uses",
   provider: "Provideři", legal_entity: "Legal entities",
@@ -216,101 +227,195 @@ const ENTITY_LABELS = {
   natural_person: "Natural persons", identifier: "Identifiers",
   law: "Laws", supervisory_authority: "Supervisory authorities",
 };
+const FIELD_LABELS = {
+  trade_name: "Obchodní název", tradeName: "Obchodní název",
+  legalName: "Právní název", name: "Název", country: "Země",
+  supportURI: "Support URI", registryURI: "Registry URI",
+  intendedUses: "Intended uses", entitlements: "Entitlements",
+  intendedUseIdentifier: "Identifier", purpose: "Účel",
+  createdAt: "Vytvořeno", revokedAt: "Zrušeno", format: "Formát",
+  meta: "Typ dokladu", claims: "Atributy", identifier: "Identifikátor",
+  value: "Hodnota", type: "Typ", email: "E-mail", phone: "Telefon",
+  postalAddress: "Poštovní adresa", uri: "URI", lang: "Jazyk",
+  content: "Text", description: "Popis", srvDescription: "Popis služby",
+  accessCertificates: "Přístupové certifikáty",
+  registrationCertificates: "Registrační certifikáty",
+};
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const asList = (v) => Array.isArray(v) ? v : (v == null ? [] : [v]);
+const shortEnt = (v) => String(v).split("/").pop();
 const idOf = (item, type) => item?.[`${type}_id`] ?? item?.wrp_id ?? item?.id;
+const findEntity = (type, id) =>
+  (dash?.entities[type] || []).find((x) => idOf(x, type) === id);
 const labelOf = (item, type) => item?.trade_name || item?.tradeName ||
   item?.intendedUseIdentifier || item?.name || item?.legalName ||
-  item?.identifier || item?.value || `#${idOf(item, type) ?? "?"}`;
-const asList = (v) => Array.isArray(v) ? v : (v ? [v] : []);
-const shortEnt = (v) => String(v).split("/").pop();
+  item?.identifier || item?.value ||
+  (item?.given_name ? `${item.given_name} ${item.family_name || ""}`.trim() : null) ||
+  `#${idOf(item, type) ?? "?"}`;
+const refBtn = (type, id) => {
+  const target = findEntity(type, id);
+  const text = target ? `${ENTITY_LABELS[type] || type}: ${labelOf(target, type)}`
+    : `${ENTITY_LABELS[type] || type} #${id}`;
+  return `<button type="button" class="linklike" data-jump="${esc(type)}:${id}">${esc(text)}</button>`;
+};
+const textOf = (v) => {
+  if (v == null) return "";
+  if (Array.isArray(v)) return v.map(textOf).filter(Boolean).join(", ");
+  if (typeof v === "object") {
+    if (v.content) return v.content;
+    if (v.doctype_value) return v.doctype_value;
+    if (v.vct_values) return asList(v.vct_values).join(", ");
+    if (v.path) return asList(v.path).join(".");
+    if (v.identifier) return v.identifier;
+    return Object.values(v).map(textOf).filter(Boolean).join(" · ");
+  }
+  return String(v);
+};
 
-function kvHtml(obj, type) {
-  if (!obj || typeof obj !== "object") return esc(obj);
-  const rows = Object.entries(obj).map(([k, v]) => {
-    let val;
-    const refType = k.endsWith("_id") ? k.slice(0, -3) : null;
-    if (refType && dash?.entities[refType] && typeof v === "number") {
-      val = `<button type="button" class="linklike" data-jump="${esc(refType)}:${v}">${esc(refType)} #${v}</button>`;
-    } else if (Array.isArray(v) || (v && typeof v === "object")) {
-      val = `<pre class="out">${esc(JSON.stringify(v, null, 2))}</pre>`;
-    } else val = esc(v);
-    return `<dt>${esc(k)}</dt><dd>${val}</dd>`;
-  }).join("");
-  return `<dl class="kv">${rows}</dl>`;
+// Lidské sloupce seznamu pro každý typ entity: [nadpis, hodnota]
+const COLUMNS = {
+  wallet_rp: [["Obchodní název", (r) => labelOf(r)], ["Support URI", (r) => textOf(r.supportURI)],
+    ["Intended uses", (r) => asList(r.intendedUses).map((u) => u.identifier || u.id).join(", ")],
+    ["Entitlements", (r) => asList(r.entitlements).map(shortEnt).join(", ")]],
+  intended_use: [["Identifier", (r) => r.intendedUseIdentifier || r.identifier],
+    ["Účel", (r) => textOf(r.purpose)], ["Vytvořeno", (r) => r.createdAt],
+    ["Registrace", (r) => r.wrp_id != null ? labelOf(findEntity("wallet_rp", r.wrp_id) || {}, "wallet_rp") : ""]],
+  provider: [["Název", (r) => labelOf(r)], ["Legal entity", (r) => r.legal_entity_id],
+    ["Kontakt", (r) => r.email || r.phone || ""]],
+  legal_entity: [["Právní název", (r) => r.legalName || labelOf(r)], ["Země", (r) => r.country],
+    ["Identifikátor", (r) => textOf(r.identifier || r.identifiers)]],
+  credential: [["Formát", (r) => r.format], ["Typ dokladu", (r) => textOf(r.meta)],
+    ["Atributy", (r) => asList(r.claims).map(textOf).join(", ")]],
+  provided_attestation: [["Formát", (r) => r.format], ["Typ dokladu", (r) => textOf(r.meta)],
+    ["Atributy", (r) => asList(r.claims).map(textOf).join(", ")]],
+  policy: [["Typ", (r) => shortEnt(r.type || "")], ["URI", (r) => r.uri || r.policyURI || ""]],
+  legal_person: [["Právní název", (r) => r.legalName || labelOf(r)], ["Země", (r) => r.country]],
+  natural_person: [["Jméno", (r) => labelOf(r)], ["Země", (r) => r.country]],
+  identifier: [["Hodnota", (r) => r.identifier || r.value], ["Typ", (r) => shortEnt(r.type || "")],
+    ["Země", (r) => r.country]],
+  law: [["Název", (r) => labelOf(r)], ["URI", (r) => r.uri || ""]],
+  supervisory_authority: [["Název", (r) => labelOf(r)], ["Země", (r) => r.country],
+    ["Kontakt", (r) => r.email || r.uri || ""]],
+};
+
+function valueHtml(key, v) {
+  if (v == null || v === "") return "—";
+  const refType = key.endsWith("_id") ? key.slice(0, -3) : null;
+  if (refType && dash?.entities[refType] && typeof v === "number")
+    return refBtn(refType, v);
+  if (key === "intendedUses")
+    return asList(v).map((u) => refBtn("intended_use", u.id)).join("<br>") || "—";
+  if (key === "entitlements")
+    return asList(v).map((e) => esc(shortEnt(e))).join(", ");
+  if (Array.isArray(v)) {
+    if (!v.length) return "—";
+    return "<ul class='plain'>" + v.map((x) =>
+      `<li>${valueHtml("", x)}</li>`).join("") + "</ul>";
+  }
+  if (typeof v === "object") {
+    if (v.content) return esc(v.content) + (v.lang ? ` <small>(${esc(v.lang)})</small>` : "");
+    if (v.path) return esc(asList(v.path).join("."));
+    if (v.doctype_value) return esc(v.doctype_value);
+    if (v.vct_values) return esc(asList(v.vct_values).join(", "));
+    return "<dl class='kv nested'>" + Object.entries(v).map(([k, x]) =>
+      `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, x)}</dd>`).join("") + "</dl>";
+  }
+  const s = String(v);
+  if (/^https?:\/\//.test(s))
+    return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>`;
+  return esc(s);
 }
 
+function detailHtml(type, item) {
+  let html = `<h3>${esc(ENTITY_LABELS[type] || type)}: ${esc(labelOf(item, type))}</h3>`;
+  html += "<dl class='kv'>" + Object.entries(item).map(([k, v]) =>
+    `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
+  if (type === "wallet_rp") {
+    const pub = asList(dash.public).find(
+      (x) => (x.tradeName || x.trade_name) === labelOf(item, type));
+    if (pub) html += "<h4>Veřejný záznam /wrp</h4><dl class='kv'>" +
+      Object.entries(pub).map(([k, v]) =>
+        `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
+    const ius = asList(item.intendedUses).map((u) => findEntity("intended_use", u.id)).filter(Boolean);
+    for (const u of ius)
+      html += `<h4>Intended use ${esc(labelOf(u, "intended_use"))}</h4>` +
+        "<dl class='kv'>" + Object.entries(u).map(([k, v]) =>
+          `<dt>${esc(FIELD_LABELS[k] || k)}</dt><dd>${valueHtml(k, v)}</dd>`).join("") + "</dl>";
+  }
+  return html;
+}
+
+function renderCrumb() {
+  $("dash-crumb").innerHTML = dashPath.map((step, i) =>
+    `<button type="button" class="linklike" data-crumb="${i}">${esc(step.label)}</button>`
+  ).join(" › ");
+}
+function openEntity(type, id, push = true) {
+  const item = findEntity(type, id);
+  if (!item) { $("dash-detail").innerHTML = "<p>Entita nenalezena.</p>"; return; }
+  if (push) dashPath.push({ type, id, label: `${ENTITY_LABELS[type] || type}: ${labelOf(item, type)}` });
+  dashType = type;
+  renderDashboard();
+  $("dash-detail").innerHTML = detailHtml(type, item);
+  renderCrumb();
+}
 function dashFilter(items) {
   const q = $("dash-search").value.trim().toLowerCase();
-  if (!q) return items;
-  return items.filter((i) => JSON.stringify(i).toLowerCase().includes(q));
+  return q ? items.filter((i) => textOf(i).toLowerCase().includes(q) ||
+    JSON.stringify(i).toLowerCase().includes(q)) : items;
 }
-
 function renderDashboard() {
   if (!dash) return;
   $("dash-cards").innerHTML = Object.entries(dash.entities).map(([t, items]) =>
-    `<button type="button" class="card" data-type="${esc(t)}"><b>${items.length}</b>${esc(ENTITY_LABELS[t] || t)}</button>`).join("");
-  const regs = dashFilter(dash.entities.wallet_rp || []);
-  $("dash-regs").innerHTML = "<tr><th>Trade name</th><th>Support URI</th>" +
-    "<th>Intended uses</th><th>Entitlements</th></tr>" + regs.map((r) =>
-    `<tr class="clickable" data-reg="${idOf(r, "wallet_rp")}"><td>${esc(labelOf(r, "wallet_rp"))}</td>` +
-    `<td>${esc(asList(r.supportURI).join(", "))}</td>` +
-    `<td>${esc(asList(r.intendedUses).map((u) => u.identifier || u.id).join(", "))}</td>` +
-    `<td>${esc(asList(r.entitlements).map(shortEnt).join(", "))}</td></tr>`).join("");
-  $("dash-types").innerHTML = Object.entries(dash.entities).map(([t, items]) =>
-    `<button type="button" data-type="${esc(t)}" class="${t === dashType ? "active" : ""}">${esc(ENTITY_LABELS[t] || t)} (${items.length})</button>`).join("");
+    `<button type="button" class="card${t === dashType ? " active" : ""}" data-type="${esc(t)}"><b>${items.length}</b>${esc(ENTITY_LABELS[t] || t)}</button>`).join("");
+  const cols = COLUMNS[dashType] || [["Název", (r) => labelOf(r, dashType)]];
   const items = dashFilter(dash.entities[dashType] || []);
-  $("dash-entities").innerHTML = "<tr><th>ID</th><th>Název</th></tr>" +
-    items.map((i) => `<tr class="clickable" data-entity="${idOf(i, dashType)}">` +
-      `<td>${esc(idOf(i, dashType) ?? "")}</td><td>${esc(labelOf(i, dashType))}</td></tr>`).join("");
+  const active = dashPath[dashPath.length - 1];
+  $("dash-entities").innerHTML =
+    "<tr>" + cols.map(([h]) => `<th>${esc(h)}</th>`).join("") + "</tr>" +
+    items.map((i) => `<tr class="clickable${active && active.type === dashType && active.id === idOf(i, dashType) ? " active" : ""}" data-entity="${idOf(i, dashType)}">` +
+      cols.map(([, f]) => `<td>${esc(f(i) ?? "")}</td>`).join("") + "</tr>").join("");
+  renderCrumb();
 }
-
-function showRegistration(wrpId) {
-  const r = (dash.entities.wallet_rp || []).find(
-    (x) => idOf(x, "wallet_rp") === wrpId);
-  if (!r) return;
-  const iuIds = new Set(asList(r.intendedUses).map((u) => u.id));
-  const ius = (dash.entities.intended_use || []).filter(
-    (u) => iuIds.has(idOf(u, "intended_use")) || u.wrp_id === wrpId);
-  const pub = asList(dash.public).find(
-    (x) => (x.tradeName || x.trade_name) === labelOf(r, "wallet_rp"));
-  $("dash-detail").innerHTML = `<h3>Detail: ${esc(labelOf(r, "wallet_rp"))}</h3>` +
-    kvHtml(r, "wallet_rp") +
-    ius.map((u) => `<h4>Intended use ${esc(labelOf(u, "intended_use"))}</h4>` +
-      kvHtml(u, "intended_use")).join("") +
-    (pub ? `<h4>Veřejný záznam /wrp (certifikáty)</h4>${kvHtml(pub)}` : "");
-  $("dash-detail").scrollIntoView({ behavior: "smooth" });
-}
-
-function showEntity(type, id) {
-  dashType = type;
-  renderDashboard();
-  const item = (dash.entities[type] || []).find((x) => idOf(x, type) === id);
-  $("dash-entity-detail").innerHTML = item
-    ? `<h4>${esc(ENTITY_LABELS[type] || type)}: ${esc(labelOf(item, type))}</h4>` +
-      kvHtml(item, type)
-    : "<p>Entita nenalezena.</p>";
-}
-
 $("load-dashboard").addEventListener("click", async () => {
   $("dash-state").textContent = "Načítám…";
   try {
     dash = await api("/api/dashboard", { method: "POST", body: "{}" });
+    dashPath = [];
     $("dash-state").textContent = "Načteno, jen pro čtení.";
     renderDashboard();
+    const first = (dash.entities[dashType] || [])[0];
+    if (first) openEntity(dashType, idOf(first, dashType));
   } catch (error) { $("dash-state").textContent = `Chyba: ${error.message}`; }
 });
 $("dash-search").addEventListener("input", renderDashboard);
 $("dashboard").addEventListener("click", (event) => {
   const jump = event.target.closest("[data-jump]");
-  if (jump) {
-    const [type, id] = jump.dataset.jump.split(":");
-    return showEntity(type, Number(id));
+  if (jump) { const [t, id] = jump.dataset.jump.split(":"); return openEntity(t, Number(id)); }
+  const crumb = event.target.closest("[data-crumb]");
+  if (crumb) {
+    dashPath = dashPath.slice(0, Number(crumb.dataset.crumb) + 1);
+    const step = dashPath[dashPath.length - 1];
+    return openEntity(step.type, step.id, false);
   }
   const typeBtn = event.target.closest("[data-type]");
-  if (typeBtn) { dashType = typeBtn.dataset.type; return renderDashboard(); }
-  const reg = event.target.closest("[data-reg]");
-  if (reg) return showRegistration(Number(reg.dataset.reg));
+  if (typeBtn) { dashType = typeBtn.dataset.type; dashPath = []; renderDashboard();
+    const first = (dash.entities[dashType] || [])[0];
+    if (first) openEntity(dashType, idOf(first, dashType)); return; }
   const ent = event.target.closest("[data-entity]");
-  if (ent) return showEntity(dashType, Number(ent.dataset.entity));
+  if (ent) { dashPath = []; return openEntity(dashType, Number(ent.dataset.entity)); }
+});
+// Posunovatelné dělení seznamu a detailu.
+$("dash-drag").addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  const split = $("dash-split");
+  const move = (e) => {
+    const r = split.getBoundingClientRect();
+    const pct = Math.min(80, Math.max(15, (e.clientX - r.left) / r.width * 100));
+    split.style.setProperty("--left", pct + "%");
+  };
+  const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", up);
 });

@@ -90,6 +90,29 @@ rm -f "$PKI_DIR/public/access-ca.crt"
 node lote/generate.mjs >/dev/null
 node lote/verify.mjs
 
+# PubEAAProviders má vedle Pub-EAA Providera i entitu PID Issueru, protože
+# mDL a learning credential podepisuje list pod PID Issuer CA; bez ní by
+# peněženka řetěz těchto Pub-EAA proti LoTE neověřila.
+pubeaa_entities=$(python3 - "$LOTE_OUT/PubEAAProviders.jwt" <<'PY'
+import base64, json, pathlib, sys
+payload = pathlib.Path(sys.argv[1]).read_text().strip().split(".")[1]
+payload += "=" * (-len(payload) % 4)
+lote = json.loads(base64.urlsafe_b64decode(payload))["LoTE"]
+entities = lote["TrustedEntitiesList"]
+print(len(entities))
+for entity in entities:
+    names = [n["value"] for n in entity["TrustedEntityInformation"]["TEName"]]
+    types = [s["ServiceInformation"]["ServiceTypeIdentifier"].rsplit("/", 1)[-1]
+             for s in entity["TrustedEntityServices"]]
+    print(names[0], *types)
+PY
+)
+if [[ $(printf '%s\n' "$pubeaa_entities" | head -n 1) != 2 ]] \
+  || ! printf '%s\n' "$pubeaa_entities" | grep -qx 'Wallet Sandbox PID Issuer Issuance Revocation'; then
+  printf 'PubEAAProviders nemá entitu PID Issueru s Issuance a Revocation.\n' >&2
+  exit 1
+fi
+
 # Cizí podepisovatel nesmí ověřit sandboxový seznam.
 foreign="$workdir/foreign"
 mkdir -p "$foreign/public"

@@ -33,6 +33,10 @@ Worklog leží v adresáři služby jako `worklogu.txt` (vzor: `eudiplo/worklogu
 - Helm values obsahují parametry připojení a názvy Kubernetes Secrets. Tajné hodnoty do values, chartu ani Gitu nepatří.
 - Před instalací nebo upgradem: lint a render chartu. Instalaci na cíl spouští jen GitHub Actions.
 
+## Matice verzí
+
+- Připnuté verze všech komponent eviduje `docs/versions.md` v Gitu. Při každé změně verze komponenty (vlastní i cizí) se matice aktualizuje ve stejném PR jako změna samotná; nová komponenta dostane řádek při svém zavedení.
+
 ## Image
 
 - Pokud jsou potřeba vlastní OCI image, publikují se do GHCR (`ghcr.io/<owner>/…`).

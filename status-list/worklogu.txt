@@ -5,3 +5,4 @@ Veřejný Ingress omezen na čtecí cesty; API klíč a podpisové klíče CZ pa
 Etapa 04 status-list nasadila. Veřejný host status.sandbox.walletmap.eu odpovídá přes HTTPS. Kořen / vrací 404. Čtecí cesty bez existujícího seznamu vracejí 404. Tajné hodnoty se nevypsaly.
 Git připraví podpis země WS listem Wallet Status a ponechá zemi CZ na pid-status. Cíl se v této revizi ještě neměnil. Etapa 09 se nespouštěla. Tajné hodnoty se nevypsaly.
 Přidána země RC podepisovaná listem wrprc-status vydaným WRPRC Status CA pro stav WRPRC; etapa 04 chybějící list vygeneruje z WRPRC Status CA v sandbox-pki a uloží ho zpět, klíče i config se doplní bez změny API klíče a země CZ i WS zůstávají. Cíl se v této revizi ještě neměnil a tajné hodnoty se nevypsaly.
+Ověření země RC bere doctype wrprc, který registrátor skutečně posílá; jiný doctype Status List odmítá HTTP 400 podle ALLOWED_DOCTYPES. Cíl se v této revizi ještě neměnil a tajné hodnoty se nevypsaly.

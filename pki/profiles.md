@@ -17,6 +17,7 @@ Kořen `CN=Wallet Sandbox Root CA` vydává mezilehlé CA. Mezilehlé CA vydáva
 | Bootstrap přístup verifieru | WRPAC CA | `Wallet Sandbox RP Verifier Access`, DNS `rp-verifier.sandbox.walletmap.eu`, URI `urn:wallet-sandbox:rp-verifier` | 825 dní | Secret `sandbox-pki` |
 | WRPRC CA | kořen | `Wallet Sandbox WRPRC CA` | 1825 dní | LoTE `WRPRCProviders.jwt` |
 | WRPRC status CA | kořen | `Wallet Sandbox WRPRC Status CA` | 1825 dní | LoTE `WRPRCProviders.jwt` |
+| WRPRC status podpis | WRPRC status CA | `Wallet Sandbox WRPRC Status` | 825 dní | Secret `sandbox-pki`; status list země `RC` |
 | Wallet Provider CA | kořen | `Wallet Sandbox Wallet Provider CA` | 1825 dní | LoTE `WalletProviders.jwt`; truststore Trust Validatoru |
 | Wallet status CA | kořen | `Wallet Sandbox Wallet Status CA` | 1825 dní | LoTE `WalletProviders.jwt`; truststore Trust Validatoru |
 | Wallet Provider atestace | Wallet Provider CA | `Wallet Sandbox Wallet Provider` | 825 dní | Secret `sandbox-pki`; později `wallet-provider-env` |

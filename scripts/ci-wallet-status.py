@@ -22,13 +22,17 @@ from pathlib import Path
 NAMESPACE = os.environ.get("NAMESPACE", "edw-sbx")
 WALLET_COUNTRY = "WS"
 PID_COUNTRY = "CZ"
+WRPRC_COUNTRY = "RC"
 WALLET_DOCTYPE = "oauth-client-attestation+jwt"
 PID_DOCTYPE = "eu.europa.ec.eudi.pid.1"
+WRPRC_DOCTYPE = "rc-wrp+jwt"
 STATUS_PUBLIC = "https://status.sandbox.walletmap.eu"
 WALLET_STATUS_CN = "Wallet Sandbox Wallet Status"
 WALLET_STATUS_CA_CN = "Wallet Sandbox Wallet Status CA"
 PID_STATUS_CN = "Wallet Sandbox PID Status"
 PID_STATUS_CA_CN = "Wallet Sandbox PID Status CA"
+WRPRC_STATUS_CN = "Wallet Sandbox WRPRC Status"
+WRPRC_STATUS_CA_CN = "Wallet Sandbox WRPRC Status CA"
 
 
 def fail(message: str) -> None:
@@ -151,6 +155,19 @@ def restore_and_issue(stage04, pki_dir: Path) -> None:
         fail("Wallet Status list nevydala Wallet Status CA.")
     verify_issued_by(leaf, ca)
     print("Wallet Status list je vydaný Wallet Status CA. Tajné hodnoty se nevypisují.")
+    # Země RC podepisuje stav WRPRC listem pod WRPRC Status CA,
+    # kterou nese revokační služba LoTE WRPRCProviders.
+    rc_leaf = pki_dir / "public" / "wrprc-status.crt"
+    rc_ca = pki_dir / "public" / "wrprc-status-ca.crt"
+    rc_key = pki_dir / "private" / "wrprc-status.key"
+    if not rc_leaf.is_file() or not rc_ca.is_file() or not rc_key.is_file():
+        fail("WRPRC Status list se nepodařilo vydat. Tajné hodnoty se nevypisují.")
+    if cn_of(cert_field(rc_leaf, "PEM", "-subject")) != WRPRC_STATUS_CN:
+        fail("WRPRC Status list nemá očekávaný subjekt.")
+    if cn_of(cert_field(rc_leaf, "PEM", "-issuer")) != WRPRC_STATUS_CA_CN:
+        fail("WRPRC Status list nevydala WRPRC Status CA.")
+    verify_issued_by(rc_leaf, rc_ca)
+    print("WRPRC Status list je vydaný WRPRC Status CA. Tajné hodnoty se nevypisují.")
 
 
 def update_sandbox_pki(stage04, pki_dir: Path) -> None:
@@ -165,8 +182,10 @@ def update_sandbox_pki(stage04, pki_dir: Path) -> None:
         files[path.name] = path
     if "wallet-status.crt" not in files or "wallet-status.key" not in files:
         fail("Doplněná PKI nemá Wallet Status list. Tajné hodnoty se nevypisují.")
+    if "wrprc-status.crt" not in files or "wrprc-status.key" not in files:
+        fail("Doplněná PKI nemá WRPRC Status list. Tajné hodnoty se nevypisují.")
     stage04.apply_secret("sandbox-pki", files=files)
-    print("Secret sandbox-pki obsahuje Wallet Status list. Obsah se nevypisuje.")
+    print("Secret sandbox-pki obsahuje Wallet Status i WRPRC Status list. Obsah se nevypisuje.")
 
 
 def prepare_pki() -> Path:
@@ -188,7 +207,7 @@ def prepare_status_list() -> None:
         fail("Chybí Secret status-list-keys nebo status-list-config. Nejprve spusťte workflow etapy 04.")
     stage04.write_status_list_keys(pki_dir, work)
     stage04.ensure_status_config()
-    print("Status List má podpis CZ z pid-status a podpis WS z Wallet Status listu. Tajné hodnoty se nevypisují.")
+    print("Status List má podpis CZ z pid-status, podpis WS z Wallet Status listu a podpis RC z WRPRC Status listu. Tajné hodnoty se nevypisují.")
 
 
 def truststore_aliases(jks: Path, password: str) -> str:
@@ -399,8 +418,10 @@ def verify_status_jwts() -> dict[str, bytes]:
     def _check(base_url: str) -> None:
         wallet_uri = take_status_uri(base_url, api_key, WALLET_COUNTRY, WALLET_DOCTYPE)
         pid_uri = take_status_uri(base_url, api_key, PID_COUNTRY, PID_DOCTYPE)
+        wrprc_uri = take_status_uri(base_url, api_key, WRPRC_COUNTRY, WRPRC_DOCTYPE)
         wallet_jwt = fetch_status_jwt(wallet_uri)
         pid_jwt = fetch_status_jwt(pid_uri)
+        wrprc_jwt = fetch_status_jwt(wrprc_uri)
         captured["wallet"] = check_jwt_signer(
             wallet_jwt,
             pki_dir / "public" / "wallet-status.crt",
@@ -415,9 +436,18 @@ def verify_status_jwts() -> dict[str, bytes]:
             PID_STATUS_CN,
             PID_STATUS_CA_CN,
         )
+        check_jwt_signer(
+            wrprc_jwt,
+            pki_dir / "public" / "wrprc-status.crt",
+            pki_dir / "public" / "wrprc-status-ca.crt",
+            WRPRC_STATUS_CN,
+            WRPRC_STATUS_CA_CN,
+        )
         print(
             "Živý stavový JWT země WS je podepsaný Wallet Status listem. "
-            "Živý stavový JWT země CZ zůstává podepsaný PID Status. JWT ani certifikáty se nevypisují."
+            "Živý stavový JWT země CZ zůstává podepsaný PID Status. "
+            "Živý stavový JWT země RC je podepsaný WRPRC Status listem "
+            "pod WRPRC Status CA. JWT ani certifikáty se nevypisují."
         )
 
     with_port_forward("status-list", "18082", "5000", "http://127.0.0.1:18082/", _check)

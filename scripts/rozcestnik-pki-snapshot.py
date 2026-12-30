@@ -33,6 +33,7 @@ DESCRIPTIONS = {
     "Wallet Sandbox WRPRC CA": "Mezilehlá CA pro registrační certifikáty (WRPRC). Kotva důvěry v LoTE WRPRCProviders.",
     "Wallet Sandbox WRPRC Status CA": "Mezilehlá CA pro stavové seznamy registračních certifikátů. Revokační služba v LoTE WRPRCProviders.",
     "Wallet Sandbox WRPRC Signer": "Listový certifikát podepisovatele registračních certifikátů (bootstrap WRPRC verifieru).",
+    "Wallet Sandbox WRPRC Status": "Listový certifikát pro podepisování stavových seznamů registračních certifikátů (země RC Status Listu).",
     "Wallet Sandbox Wallet Provider CA": "Mezilehlá CA Wallet Provideru. Kotva důvěry v LoTE WalletProviders pro atestace instance peněženky.",
     "Wallet Sandbox Wallet Status CA": "Mezilehlá CA pro stavové seznamy peněženky. Revokační služba v LoTE WalletProviders.",
     "Wallet Sandbox Wallet Provider": "Listový certifikát Wallet Provideru. Podepisuje atestace instance peněženky (WIA/KA).",
@@ -55,6 +56,7 @@ PARENTS = {
     "Wallet Sandbox PID Status": "Wallet Sandbox PID Status CA",
     "Wallet Sandbox Wallet Provider": "Wallet Sandbox Wallet Provider CA",
     "Wallet Sandbox Wallet Status": "Wallet Sandbox Wallet Status CA",
+    "Wallet Sandbox WRPRC Status": "Wallet Sandbox WRPRC Status CA",
     "Wallet Sandbox TSA": "Wallet Sandbox Root CA",
     # CA v EJBCA; jejich nadřazená autorita není veřejně známá.
     "PID Issuer CA - CZ 02": "",
@@ -72,6 +74,7 @@ UNPUBLISHED = [
     "Wallet Sandbox PID Issuer Access",
     "Wallet Sandbox Wallet Provider",
     "Wallet Sandbox Wallet Status",
+    "Wallet Sandbox WRPRC Status",
     "PID Issuer CA - CZ 02",
     "PID Issuer CA - EU 02",
     "Wallet Sandbox TSA",

@@ -129,6 +129,9 @@ grep -q 'scripts/ci-wallet-provider-leaf.py' .github/workflows/helm-install.yaml
 grep -q 'rebuild-wallet-keystore' .github/workflows/helm-install.yaml
 grep -q 'write_status_list_keys' scripts/ci-stage04.py
 grep -q 'WS.pem' scripts/ci-stage04.py
+grep -q 'RC.pem' scripts/ci-stage04.py
+grep -q 'ensure_wrprc_status_leaf' scripts/ci-stage04.py
+grep -q 'wrprc-status' scripts/pki-generate.sh
 grep -q 'scripts/ci-wallet-status.py prepare-status-list' .github/workflows/helm-install.yaml
 python3 -m py_compile scripts/ci-wallet-provider-leaf.py
 grep -q 'ISSUER_WRPRC' scripts/ci-stage04.py

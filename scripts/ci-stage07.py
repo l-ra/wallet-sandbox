@@ -194,11 +194,12 @@ def main() -> int:
         "Konfigurace sandbox-membership",
     )
 
-    access_status, _ = stage06.http_json("GET", "/api/key-chain/eudiplo-access", token)
+    # Key chain podepsaných metadat se zachovává z živé konfigurace, seedové
+    # jméno eudiplo-access proto není podmínkou (operátor má vlastní).
     list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
     presentation_id = pick_presentation_config(configs) if list_status == 200 else None
-    if access_status != 200 or not presentation_id:
-        print(f"Přístupový klíč eudiplo-access (HTTP {access_status}) nebo prezentace mdoc PID chybí. Issuance konfigurace se přeskočí.")
+    if not presentation_id:
+        print("Prezentace mdoc PID chybí. Issuance konfigurace se přeskočí.")
     else:
         seed = fill_wallet_trust(load_json("issuance.json"), der_b64)
         seed["authorizationServers"][0]["presentationConfigId"] = presentation_id

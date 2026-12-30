@@ -40,8 +40,6 @@ spec:
               value: {{ printf "%s/access-ca.sqlite3" .Values.persistence.mountPath | quote }}
             - name: ACCESS_CA_CRL_URL
               value: {{ .Values.ca.crlUrl | quote }}
-            - name: ACCESS_CA_CA_URL
-              value: {{ .Values.ca.caUrl | quote }}
             - name: ACCESS_CA_TOKEN
               valueFrom:
                 secretKeyRef:

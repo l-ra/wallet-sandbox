@@ -9,7 +9,8 @@ nevypisují.
 
 verify: rollout, veřejné health/CA/CRL přes HTTPS a interní test uvnitř
 podu (vydání z CSR jen s CN + parametry entity, ověření DN/SAN/EKU/CDP,
-revokace, sériové číslo v CRL). Testovací certifikát se hned revokuje,
+revokace, sériové číslo v CRL; certifikát nesmí nést AIA caIssuers).
+Testovací certifikát se hned revokuje,
 v evidenci a CRL zůstane jen jako revokovaný záznam.
 """
 from __future__ import annotations
@@ -201,6 +202,11 @@ assert list(eku) == [ExtendedKeyUsageOID.CLIENT_AUTH]
 cdp = cert.extensions.get_extension_for_class(
     x509.CRLDistributionPoints).value[0].full_name[0].value
 assert cdp == "https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl", cdp
+try:
+    cert.extensions.get_extension_for_class(x509.AuthorityInformationAccess)
+    raise AssertionError("Vydaný certifikát nesmí nést AIA.")
+except x509.ExtensionNotFound:
+    pass
 ca = x509.load_pem_x509_certificate(issued["ca_certificate_pem"].encode())
 ca.public_key().verify(cert.signature, cert.tbs_certificate_bytes,
                        ec.ECDSA(cert.signature_hash_algorithm))
@@ -245,9 +251,11 @@ def verify() -> None:
             fail("Veřejné https://access-ca.sandbox.walletmap.eu/health "
                  "neodpovídá ok.")
         time.sleep(10)
-    print(f"Veřejné health ok: {health['ca_subject']}, "
-          f"CRL číslo {health['crl_number']}, evidence "
-          f"{health['certificates']}.")
+    if health.get("version") != "0.1.1":
+        fail(f"Veřejné health hlásí verzi {health.get('version')!r}, čeká se 0.1.1.")
+    print(f"Veřejné health ok: verze {health['version']}, "
+          f"{health['ca_subject']}, CRL číslo {health['crl_number']}, "
+          f"evidence {health['certificates']}.")
 
     ca_cert = x509.load_pem_x509_certificate(public_get("/ca.crt"))
     crl = x509.load_der_x509_crl(public_get("/crl/access-ca.crl"))
@@ -278,7 +286,7 @@ def verify() -> None:
         print(result.stdout[-2000:], file=sys.stderr)
         fail("Interní test vydání a revokace v podu selhal.")
     summary = json.loads(result.stdout.strip().splitlines()[-1])
-    print(f"Interní test ok: vydán a revokován certifikát "
+    print(f"Interní test ok: vydán bez AIA a revokován certifikát "
           f"{summary['serial_number']} od {summary['issuer']}, "
           f"CRL číslo {summary['crl_number']}.")
 

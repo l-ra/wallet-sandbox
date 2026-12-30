@@ -76,7 +76,6 @@ with tempfile.TemporaryDirectory() as tmp:
         "ACCESS_CA_CHAIN_FILE": str(tmp / "chain.pem"),
         "ACCESS_CA_DB_PATH": str(tmp / "evidence.sqlite3"),
         "ACCESS_CA_CRL_URL": "https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl",
-        "ACCESS_CA_CA_URL": "https://access-ca.sandbox.walletmap.eu/ca.crt",
     })
     spec = importlib.util.spec_from_file_location(
         "access_ca", ROOT / "images/access-ca/server.py")
@@ -110,6 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Health a CRL jsou veřejné, vydávání bez tokenu ne.
     status, health = call("GET", "/health", token=None)
     assert status == 200 and health["status"] == "ok", health
+    assert health["version"] == "0.1.1", health
     assert "CN=Wallet Sandbox Access CA" in health["ca_subject"]
     status, _ = call("POST", "/v1/certificates", {}, token=None)
     assert status == 401
@@ -139,6 +139,13 @@ with tempfile.TemporaryDirectory() as tmp:
     cdp = cert.extensions.get_extension_for_class(
         x509.CRLDistributionPoints).value[0].full_name[0].value
     assert cdp == "https://access-ca.sandbox.walletmap.eu/crl/access-ca.crl"
+    # Bez AIA caIssuers: EUDIPLO by přes ni připojilo CA do x5c podepsaných
+    # metadat a peněženka leaf-only x5c s CA jako LoTE kotvou by to odmítla.
+    try:
+        cert.extensions.get_extension_for_class(x509.AuthorityInformationAccess)
+        raise AssertionError("Vydaný certifikát nesmí nést AIA.")
+    except x509.ExtensionNotFound:
+        pass
     ca.public_key().verify(cert.signature, cert.tbs_certificate_bytes,
                            ec.ECDSA(cert.signature_hash_algorithm))
     assert issued["chain_pem"].count("BEGIN CERTIFICATE") == 3
@@ -204,4 +211,4 @@ with tempfile.TemporaryDirectory() as tmp:
     assert health["certificates"] == {"valid": 2, "revoked": 1}
 
 print("Test access-ca prošel: lokální CA, vydání z CSR i parametrů, "
-      "organizationIdentifier, SAN, EKU, CDP, revokace a CRL.")
+      "organizationIdentifier, SAN, EKU, CDP bez AIA, revokace a CRL.")

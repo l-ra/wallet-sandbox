@@ -77,6 +77,6 @@ printf 'Kontrola multiplatformní publikace GHCR prošla.\n'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/eudiplo-mcp' eudiplo-mcp/values.yaml || fail 'Chart eudiplo-mcp neukazuje na sandboxový image.'
 grep -q 'eudiplo-mcp) tag="0.2.1"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná MCP EUDIPLO na 0.2.1.'
 grep -q 'repository: ghcr.io/l-ra/wallet-sandbox/access-ca' access-ca/values.yaml || fail 'Chart access-ca neukazuje na sandboxový image.'
-grep -q 'access-ca) tag="0.1.0"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná access-ca na 0.1.0.'
+grep -q 'access-ca) tag="0.1.1"' "$workflow" || fail 'Workflow ghcr-publish nepřipíná access-ca na 0.1.1.'
 grep -q 'cryptography==51.0.1' images/access-ca/Dockerfile || fail 'Dockerfile access-ca nemá připnutou cryptography.'
 

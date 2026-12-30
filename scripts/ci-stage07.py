@@ -91,7 +91,13 @@ def ensure_presentation(token: str, config: dict) -> None:
     if status == 200:
         print(f"Konfigurace {config['id']} už existuje, ponechává se.")
         return
-    stage06.upsert_presentation(token, config)
+    # Založení se starým registračním JWT ze Secretu může selhat; issuance
+    # EAA potřebuje jen mdoc-pid-name, proto to nesmí zastavit etapu.
+    post_status, _ = stage06.http_json("POST", "/api/verifier/config", token, config)
+    if post_status in (200, 201):
+        print(f"Konfigurace {config['id']} je založená.")
+    else:
+        print(f"Konfigurace {config['id']} se nezaložila (HTTP {post_status}), pokračuje se.")
 
 
 def import_attestation_chain(token: str) -> None:

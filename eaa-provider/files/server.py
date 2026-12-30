@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 def claims_from_pid(payload: dict) -> dict[str, str] | None:
     for credential in payload.get("credentials") or []:
-        if credential.get("id") != "pid":
+        if "pid" not in str(credential.get("id") or ""):
             continue
         for values in credential.get("values") or []:
             given = values.get("given_name")

@@ -85,7 +85,7 @@ def merge_issuance(live: object, seed: dict, issuer_jwt: str | None) -> dict:
     return issuance
 
 
-def pick_presentation_config(configs: object) -> str | None:
+def pick_presentation_config(configs: object) -> tuple[str, str] | None:
     """Najdi prezentaci mdoc PID se jménem a příjmením; jméno nemusí být seedové.
 
     Operátor si konfigurace zakládá v UI pod vlastními jmény a s WRPRC
@@ -98,8 +98,6 @@ def pick_presentation_config(configs: object) -> str | None:
         if not isinstance(config, dict) or not config.get("id"):
             continue
         for credential in (config.get("dcql_query") or {}).get("credentials") or []:
-            if credential.get("id") != "pid":
-                continue
             if (credential.get("meta") or {}).get("doctype_value") != "eu.europa.ec.eudi.pid.1":
                 continue
             paths = {tuple(claim.get("path") or []) for claim in credential.get("claims") or []}
@@ -109,8 +107,8 @@ def pick_presentation_config(configs: object) -> str | None:
             }
             if needed <= paths:
                 if config["id"] == "mdoc-pid-name":
-                    return config["id"]
-                fallback = fallback or config["id"]
+                    return config["id"], credential.get("id") or "pid"
+                fallback = fallback or (config["id"], credential.get("id") or "pid")
     return fallback
 
 
@@ -183,8 +181,14 @@ def main() -> int:
         "Attribute provider pid-claims",
     )
 
+    list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
+    picked = pick_presentation_config(configs) if list_status == 200 else None
+    presentation_id, credential_query_id = picked if picked else (None, None)
+
     credential = load_json("credential-eaa-membership.json")
     credential["keyChainId"] = "eudiplo-attestation"
+    if credential_query_id:
+        credential["subjectBinding"]["credentialQueryId"] = credential_query_id
     upsert(
         token,
         "/api/issuer/credentials/sandbox-membership",
@@ -196,8 +200,6 @@ def main() -> int:
 
     # Key chain podepsaných metadat se zachovává z živé konfigurace, seedové
     # jméno eudiplo-access proto není podmínkou (operátor má vlastní).
-    list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
-    presentation_id = pick_presentation_config(configs) if list_status == 200 else None
     if not presentation_id:
         print("Prezentace mdoc PID chybí. Issuance konfigurace se přeskočí.")
         if isinstance(configs, list):

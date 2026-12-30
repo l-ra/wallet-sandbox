@@ -283,6 +283,29 @@ def registered_verifier_material() -> dict[str, bytes] | None:
     return None
 
 
+
+def warn_old_wrprc_status_country(jwt: str) -> None:
+    """Upozorní na WRPRC se status listem země CZ (podepsaným PID Status CA).
+
+    Peněženka takový stav neověří proti revokační službě LoTE
+    WRPRCProviders (WRPRC Status CA) a ukáže warning
+    REVOCATION_STATUS_UNKNOWN; náprava je přeregistrace verifieru,
+    nové WRPRC bere status ze země RC.
+    """
+    import base64 as _b64
+    try:
+        payload = jwt.strip().split(".")[1]
+        claims = json.loads(_b64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        uri = claims.get("status", {}).get("status_list", {}).get("uri", "")
+    except Exception:
+        return
+    if "/token_status_list/CZ/" in uri:
+        print("VAROVÁNÍ: WRPRC verifieru odkazuje na status list země CZ "
+              "podepsaný PID Status CA; peněženka ho neověří. "
+              "Přeregistrujte verifier šablonou RP Verifier, nové WRPRC "
+              "dostane status ze země RC.")
+
+
 def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
     existing = secret_data("rp-verifier-env") if secret_exists("rp-verifier-env") else {}
     registered = registered_verifier_material()
@@ -306,6 +329,7 @@ def ensure_verifier_keystore(pki_dir: Path, work: Path) -> None:
             "registration.jwt"].decode("utf-8", "surrogateescape").strip()
         apply_secret("rp-verifier-env", literals=data)
         print("Verifier používá registrované certifikáty ze Secretu rp-verifier-registration. Hodnoty se nevypisují.")
+        warn_old_wrprc_status_country(data["VERIFIER_INTENDEDUSES_0_REGISTRATIONCERTIFICATE"])
         return
     password = existing.get("VERIFIER_ACCESS_CERTIFICATE_PASSWORD") or rand(32)
     jks = build_keystore(

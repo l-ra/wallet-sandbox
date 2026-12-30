@@ -110,8 +110,9 @@ if "ejbca.cahost" in routes.read_text():
 # služba LoTE WRPRCProviders nese právě WRPRC Status CA; země CZ je
 # podepsaná listem pod PID Status CA a peněženka stav WRPRC
 # z takové země neověří (REVOCATION_STATUS_UNKNOWN, 2026-12-30).
-# Existující WRPRC s odkazem na zemi CZ zůstávají funkční, nové
-# dostanou RC.
+# Existující WRPRC s odkazem na zemi CZ peněženka neověří;
+# je třeba je přeregistrovat, nové dostanou RC. Takto vznikl
+# warning u verifieru 2026-12-30 (WRPRC z 2026-12-29).
 routes = pathlib.Path("/app/app/RPR_routes.py")
 text = routes.read_text()
 for old, new in [

@@ -35,8 +35,8 @@ npm ci --prefix lote --silent
 node lote/generate.mjs >/dev/null
 node lote/verify.mjs
 
-# WRPACProviders bez EJBCA certifikátů má jen bootstrap entitu; s nimi druhou
-# entitu EJBCA CA s oběma certifikáty v Issuance i Revocation (issue #102).
+# WRPACProviders má jen bootstrap entitu; EJBCA certifikáty v PKI adresáři
+# už entitu nepřidají (issue #162, verifier i PID Issuer jsou na access-ca).
 wrpac_entities() {
   python3 - "$LOTE_OUT/WRPACProviders.jwt" <<'PY'
 import base64, json, pathlib, sys
@@ -53,7 +53,7 @@ for entity in entities:
 PY
 }
 if [[ $(wrpac_entities | head -n 1) != 1 ]]; then
-  printf 'WRPACProviders bez EJBCA certifikátů nemá právě jednu entitu.\n' >&2
+  printf 'WRPACProviders nemá právě jednu entitu.\n' >&2
   exit 1
 fi
 for name in ejbca-cz-ca ejbca-eu-ca; do
@@ -65,9 +65,9 @@ done
 node lote/generate.mjs >/dev/null
 node lote/verify.mjs
 entities=$(wrpac_entities)
-if [[ $(printf '%s\n' "$entities" | head -n 1) != 2 ]] \
-  || ! printf '%s\n' "$entities" | grep -qx 'Wallet Sandbox EJBCA WRPAC CA 2 2'; then
-  printf 'WRPACProviders s EJBCA certifikáty nemá druhou entitu s oběma certifikáty.\n' >&2
+if [[ $(printf '%s\n' "$entities" | head -n 1) != 1 ]] \
+  || printf '%s\n' "$entities" | grep -qi ejbca; then
+  printf 'WRPACProviders stále přidává EJBCA entitu.\n' >&2
   exit 1
 fi
 rm -f "$PKI_DIR/public/ejbca-cz-ca.crt" "$PKI_DIR/public/ejbca-eu-ca.crt"

@@ -81,9 +81,8 @@ print(f"{jwt_path} má platný podpis a použitelné údaje vydání.")
 PY
 done
 
-# WRPACProviders musí nést bootstrap CA, access-ca (issue #162) a dokud
-# verifier a PID Issuer mají EJBCA certifikáty, i EJBCA CA. Certifikát
-# access-ca v seznamu musí sedět s veřejným /ca.crt.
+# WRPACProviders musí nést bootstrap CA a access-ca (issue #162); EJBCA CA
+# už v seznamu být nesmí. Certifikát access-ca musí sedět s veřejným /ca.crt.
 curl --silent --show-error --fail --max-time 30 \
   https://access-ca.sandbox.walletmap.eu/ca.crt >"$workdir/access-ca.crt"
 python3 - "$workdir/WRPACProviders.jwt" "$workdir/access-ca.crt" <<'PYEOF'
@@ -102,16 +101,17 @@ for entity in lote["TrustedEntitiesList"]:
             der = cert.get("val") if isinstance(cert, dict) else cert
             certs.append(hashlib.sha256(base64.b64decode(der)).hexdigest())
     entities[name] = certs
-for expected in ("Wallet Sandbox WRPAC CA", "Wallet Sandbox Access CA",
-                 "Wallet Sandbox EJBCA WRPAC CA"):
+for expected in ("Wallet Sandbox WRPAC CA", "Wallet Sandbox Access CA"):
     if expected not in entities:
         raise SystemExit(f"WRPACProviders nemá entitu {expected}: {sorted(entities)}")
+if "Wallet Sandbox EJBCA WRPAC CA" in entities:
+    raise SystemExit("WRPACProviders stále nese EJBCA CA.")
 der = subprocess.check_output(
     ["openssl", "x509", "-in", ca_path, "-outform", "DER"])
 fingerprint = hashlib.sha256(der).hexdigest()
 if fingerprint not in entities["Wallet Sandbox Access CA"]:
     raise SystemExit("Certifikát access-ca v WRPACProviders nesedí s veřejným /ca.crt.")
-print("WRPACProviders nese bootstrap CA, access-ca i EJBCA CA; certifikát "
+print("WRPACProviders nese bootstrap CA a access-ca bez EJBCA CA; certifikát "
       "access-ca sedí s veřejným /ca.crt.")
 PYEOF
 

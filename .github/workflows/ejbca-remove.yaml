@@ -29,10 +29,15 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         uses: azure/setup-kubectl@v4
 
-      - name: Odstranit deployment EJBCA
+      - name: Odstranit EJBCA a její pozůstatky
         if: steps.kube.outputs.ready == 'true'
         env:
           NAMESPACE: edw-sbx
+          MARIADB_BOOTSTRAP_USER: ${{ secrets.MARIADB_BOOTSTRAP_USER }}
+          MARIADB_BOOTSTRAP_PASSWORD: ${{ secrets.MARIADB_BOOTSTRAP_PASSWORD }}
+          MARIADB_NAMESPACE: ${{ vars.MARIADB_NAMESPACE }}
+          MARIADB_STATEFULSET: ${{ vars.MARIADB_STATEFULSET }}
+          MARIADB_CONTAINER: ${{ vars.MARIADB_CONTAINER }}
         run: bash scripts/ci-ejbca-remove.sh
 
       - name: Bez KUBECONFIG se cluster nemění

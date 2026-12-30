@@ -224,19 +224,22 @@ nepřeregistruje verifier a PID Issuer na certifikáty z access-ca.
 ## Odstranění EJBCA
 
 EJBCA je odstraněná z deploymentu, chartu, workflow i etapy 05
-(issue #162, krok 6). Deployment z clusteru odstraňuje ruční workflow
-`ejbca-remove.yaml`; záměrně nemaže ConfigMap `ejbca-ca-certs`
-(EJBCA CA dál zůstává entitou v LoTE), zbylé EJBCA Secrets, PVC
-`ejbca-data` ani MariaDB databázi `wallet_sandbox_ejbca`. Ty se
-uklidí až po přeregistraci verifieru a PID Issueru na certifikáty
-z access-ca; postup pro Lu je v
-[preregistrace-access-ca.md](preregistrace-access-ca.md).
+(issue #162, krok 6). Verifier i PID Issuer běží na certifikátech
+z access-ca a entita EJBCA CA je odebraná z LoTE `WRPACProviders`
+(sekvence 10). Ruční workflow `ejbca-remove.yaml` je idempotentní
+a dělá i finální úklid pozůstatků: inventuru objektů s názvem
+obsahujícím `ejbca`, pojistku, že žádný deployment neodkazuje na
+mazané Secrets, a smazání Secretů `ejbca-db`, `ejbca-env`,
+`rp-registrar-ejbca` a `rp-registrar-env`, ConfigMapu
+`ejbca-ca-certs`, PVC `ejbca-data` a MariaDB databáze
+`wallet_sandbox_ejbca` s aplikačním účtem. Na konci ověří, že
+žádné EJBCA objekty nezůstaly a access-ca, registrátor, UI,
+PID Issuer i verifier běží.
 
 ## Otevřené body
 
-- Přeregistrace verifieru, PID Issueru a EUDIPLO na certifikáty
-  z access-ca (vyžaduje operátorský PID na telefonu), potom odebrání
-  entity EJBCA CA z LoTE a úklid zbylých EJBCA Secretů, PVC a databáze.
+- Registrace EUDIPLO přes hub shim na certifikát z access-ca
+  (vyžaduje operátorský PID na telefonu).
 - Rotace tokenu a klíče CA zatím nemá automatiku; nový klíč CA znamená
   novou podřízenou CA a přeregistraci, token se rotuje smazáním Secretu
   `access-ca-auth` a opakovaným `prepare` plus restartem volajících.

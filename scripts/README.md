@@ -24,8 +24,9 @@ Skripty pro lokální kontroly, správu GitHub secrets a přípravu nasazení p�
 | `ci-wallet-provider-leaf.py` | V Actions ověří, že alias `wallet-provider` má jeden certifikát, list ověřuje Wallet Provider CA a Trust Validator ho přijme pro `WalletProviderAttestation`. Certifikáty ani tajné hodnoty nevypisuje. |
 | `ci-stage04-verify.sh` | Po nasazení etapy 04 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |
 | `test-stage05.sh` | Lokálně ověří schéma, charty etapy 05 a RFC 3161 odpověď sandboxové TSA bez clusteru. |
-| `ci-ejbca-remove.sh` | V Actions po přepnutí vydávání na access-ca odinstaluje Helm release `ejbca` a ověří, že Deployment ani Service neexistují; ConfigMap `ejbca-ca-certs`, zbylé Secrets, PVC a MariaDB databázi nemaže. |
-| `test-ejbca-remove.sh` | Lokálně ověří, že chart a stará EJBCA workflow jsou pryč a odstraňovací skript nemaže to, co má zůstat do přeregistrace. |
+| `ci-ejbca-db-drop.py` | V Actions smaže MariaDB databázi `wallet_sandbox_ejbca` a její účet; heslo bootstrap účtu předává na stdin, nevypisuje. |
+| `ci-ejbca-remove.sh` | V Actions po přepnutí vydávání na access-ca odinstaluje Helm release `ejbca`, udělá inventuru a smaže vyjmenované pozůstatky (Secrets, ConfigMap `ejbca-ca-certs`, PVC `ejbca-data`, MariaDB databázi přes `ci-ejbca-db-drop.py`) a ověří, že žádné EJBCA objekty nezůstaly a služby běží. |
+| `test-ejbca-remove.sh` | Lokálně ověří, že chart a stará EJBCA workflow jsou pryč a úklid maže jen vyjmenované pozůstatky. |
 | `ci-stage05.sh` | V Actions nasadí služby etapy 05 včetně interní TSA; cluster mění jen s kubeconfigem a tajné hodnoty nevypisuje. Při selhání rolloutu vypíše stav a ne-tajné logy. |
 | `ci-stage05.py` | V Actions připraví Secrets, TSA materiál z existujícího kořene a schéma etapy 05; tajné hodnoty nevypisuje. |
 | `ci-stage05-verify.sh` | Po nasazení etapy 05 ověří veřejné HTTPS přímými requesty; na adresu Ingress nečeká. |

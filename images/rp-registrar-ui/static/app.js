@@ -162,6 +162,11 @@ document.querySelector('[name="template"]').addEventListener("change", (event) =
   document.querySelector('[name="supportURI"]').value = d[3];
   document.querySelector('[name="intendedUseIdentifier"]').value = d[4];
   document.querySelector('[name="secret_name"]').value = d[5];
+  // ID certifikátů patří předchozí registraci; bez nového běhu
+  // průvodce nesmí jít generovat do Secretu jiné šablony.
+  document.querySelector('[name="wrp_id"]').value = "";
+  document.querySelector('[name="intended_use_id"]').value = "";
+  document.querySelector('[name="intended_use_identifier"]').value = "";
   loadSecretState();
 });
 document.querySelector('[name="secret_name"]').addEventListener(

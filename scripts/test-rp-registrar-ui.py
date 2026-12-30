@@ -296,6 +296,30 @@ def main():
         entity_list("wallet_rp").append({
             "wallet_rp_id": 9003, "tradeName": "PID Issuer sandbox kopie",
         })
+        # Reálný tvar registrátoru: trade_name, wrp_id, vnořený
+        # SupervisoryAuthority s formURI cizí služby a intendedUses.
+        # Průvodce PID Issueru nesmí vzít záznam verifieru ani se
+        # nechat zmást formURI.
+        entity_list("wallet_rp").append({
+            "wrp_id": 9004, "provider_id": 1,
+            "trade_name": "RP Verifier sandbox",
+            "supportURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
+            "intendedUses": [{"id": 9001, "identifier": "rp-verifier-1"}],
+            "SupervisoryAuthority": {
+                "name": "Sandbox supervisory authority",
+                "formURI": ["https://pid.sandbox.walletmap.eu/"],
+            },
+        })
+        entity_list("wallet_rp").append({
+            "wrp_id": 9005, "provider_id": 2,
+            "trade_name": "PID Issuer sandbox",
+            "supportURI": ["https://pid.sandbox.walletmap.eu/"],
+            "intendedUses": [],
+            "SupervisoryAuthority": {
+                "name": "Sandbox supervisory authority",
+                "formURI": ["https://rp-verifier.sandbox.walletmap.eu/"],
+            },
+        })
         wizard_results = {}
         for template in ("eudiplo", "eudiplo", "pid-issuer"):
             status, _, text = call(
@@ -311,6 +335,8 @@ def main():
             }[template], result
             assert result["intended_use_id"] not in (9001, 9002), result
             assert result["wrp_id"] != 9003, result
+            if template == "pid-issuer":
+                assert result["wrp_id"] == 9005, result
             wizard_results.setdefault(template, []).append(result)
             if template == "eudiplo" and seen.count(text) == 1:
                 first_wrp = result["wrp_id"]
@@ -325,7 +351,8 @@ def main():
 
         status, _, text = call(
             base, "POST", "/api/certificates",
-            {"wrp_id": first_wrp, "intended_use_id": 1,
+            {"wrp_id": first_wrp,
+             "intended_use_id": wizard_results["eudiplo"][0]["intended_use_id"],
              "jwt_key": "registration.jwt", "password": ""},
             cookie=cookie, csrf=csrf)
         seen.append(text)
@@ -341,7 +368,8 @@ def main():
         # Nepovolený klíč Secretu se odmítne.
         status, _, _ = call(
             base, "POST", "/api/certificates",
-            {"wrp_id": first_wrp, "intended_use_id": 1,
+            {"wrp_id": first_wrp,
+             "intended_use_id": wizard_results["eudiplo"][0]["intended_use_id"],
              "jwt_key": "evil.key", "password": "dlouhe-heslo-123"},
             cookie=cookie, csrf=csrf)
         assert status == 400, status
@@ -362,12 +390,12 @@ def main():
         assert result["secret_name"] == "rp-verifier-registration"
         assert result["intended_use_identifier"] == "rp-verifier-1"
         wrps = [w for w in entity_list("wallet_rp")
-                if w.get("tradeName") == "RP Verifier sandbox"]
+                if (w.get("trade_name") or w.get("tradeName"))
+                == "RP Verifier sandbox"]
         assert len(wrps) == 1, wrps
+        assert result["wrp_id"] == 9004, result
         assert wrps[0]["supportURI"] == [
             "https://rp-verifier.sandbox.walletmap.eu/"]
-        assert wrps[0]["entitlements"] == [
-            "https://uri.etsi.org/19475/Entitlement/Service_Provider"]
         creds = [c for c in entity_list("credential")
                  if len(c.get("claims") or []) == 5]
         assert len(creds) == 1, entity_list("credential")
@@ -410,7 +438,8 @@ def main():
             wizard_results["pid-issuer"][0]["intended_use_id"]
         assert pid_result["intended_use_id"] != result["intended_use_id"]
         pid_wrps = [w for w in entity_list("wallet_rp")
-                    if w.get("tradeName") == "PID Issuer sandbox"]
+                    if (w.get("trade_name") or w.get("tradeName"))
+                    == "PID Issuer sandbox"]
         assert pid_wrps and pid_wrps[0]["supportURI"] == [
             "https://pid.sandbox.walletmap.eu/"], pid_wrps
         status, _, text = call(
@@ -423,6 +452,29 @@ def main():
         seen.append(text)
         assert status == 200, text
         assert json.loads(text)["secret_name"] == "pid-issuer-registration"
+        assert json.loads(text)["registration"]["trade_name"] == \
+            "PID Issuer sandbox"
+
+        # Regrese 2026-12-29/30: certifikát registrace verifieru se
+        # nesmí zapsat do Secretu PID Issueru (SAN rp-verifier v etapě
+        # 04). Backend odmítne před vydáním, Secret ani registrátor
+        # se nedotknou.
+        cert_calls_before = state["cert_calls"]
+        pid_secret_before = dict(state["secrets"]["pid-issuer-registration"])
+        status, _, text = call(
+            base, "POST", "/api/certificates",
+            {"wrp_id": result["wrp_id"],
+             "intended_use_id": pid_result["intended_use_id"],
+             "intended_use_identifier": "pid-issuer-1",
+             "secret_name": "pid-issuer-registration",
+             "jwt_key": "registration.jwt", "password": ""},
+            cookie=cookie, csrf=csrf)
+        seen.append(text)
+        assert status == 400, text
+        assert "RP Verifier sandbox" in text, text
+        assert state["cert_calls"] == cert_calls_before
+        assert state["secrets"]["pid-issuer-registration"] == \
+            pid_secret_before
 
         # Nepovolený cílový Secret se odmítne.
         status, _, _ = call(

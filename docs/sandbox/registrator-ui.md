@@ -64,6 +64,14 @@ Tok:
    Heslo PKCS#12 buď zadá operátor
    (aspoň 12 znaků), nebo ho backend vygeneruje a uloží jen do Secretu.
    UI vidí jen názvy zapsaných klíčů a veřejné údaje certifikátu.
+   Před vydáním backend ověří, že `wrp_id` a `intended_use_id` patří
+   registraci cílového Secretu (trade name, host supportURI a
+   identifikátor intended use podle šablony, vazba intended use na
+   registraci); neshodu odmítne chybou a nic nevydá ani nezapíše.
+   Přístupový certifikát totiž nese CN ze trade name a SAN ze
+   supportURI záznamu, takže certifikát cizí registrace v Secretu
+   by etapa přepnutí odmítla. Změna šablony v UI maže ID certifikátů
+   předchozí registrace.
 
 ## Hub shim pro EUDIPLO (issue #101, varianta A)
 

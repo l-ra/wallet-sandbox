@@ -72,23 +72,23 @@ def main() -> int:
         if isinstance(session, dict):
             print(json.dumps(session_summary(session), ensure_ascii=False, default=str))
             sid = session.get("id")
-            if sid:
-                try:
-                    ev_status, events = stage06.http_json(
-                        "GET", f"/api/session/{sid}/events", token)
-                except Exception as exc:  # events mohou být SSE, ne JSON
-                    print(f"  events: {type(exc).__name__}")
-                    continue
-                print(f"  events HTTP {ev_status}:",
-                      json.dumps(shape(events), ensure_ascii=False, default=str)[:800])
-                if isinstance(events, list):
-                    for event in events[-10:]:
-                        if isinstance(event, dict):
-                            print("   ", json.dumps(
-                                {k: event.get(k) for k in
-                                 ("type", "createdAt", "at", "details")
-                                 if k in event},
-                                ensure_ascii=False, default=str)[:500])
+            if sid and session is sessions[-1] or sid and session is sessions[-2]:
+                for suffix in ("", "/logs"):
+                    try:
+                        d_status, detail = stage06.http_json(
+                            "GET", f"/api/session/{sid}{suffix}", token)
+                    except Exception as exc:
+                        print(f"  detail{suffix}: {type(exc).__name__}")
+                        continue
+                    print(f"  detail{suffix} HTTP {d_status}")
+                    if isinstance(detail, dict):
+                        print("   keys:", sorted(detail.keys()))
+                        print("   ", json.dumps(session_summary(detail),
+                              ensure_ascii=False, default=str)[:1500])
+                    elif isinstance(detail, list):
+                        for entry in detail[-15:]:
+                            print("   ", json.dumps(shape(entry),
+                                  ensure_ascii=False, default=str)[:600])
     for path in ("/api/issuer/config",
                  "/api/issuer/credentials/sandbox-membership",
                  "/api/verifier/config/pid_verify_basic"):

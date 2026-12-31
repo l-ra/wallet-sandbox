@@ -63,13 +63,22 @@ def main() -> int:
     if isinstance(payload, dict) and not sessions:
         print("Klíče odpovědi:", sorted(payload.keys()))
     print(f"Sessions celkem: {len(sessions)}")
-    for session in sessions[-15:]:
+    sessions = sorted(
+        (s for s in sessions if isinstance(s, dict)),
+        key=lambda s: str(s.get("createdAt") or ""))
+    if sessions:
+        print("Klíče session:", sorted(sessions[-1].keys()))
+    for session in sessions[-10:]:
         if isinstance(session, dict):
             print(json.dumps(session_summary(session), ensure_ascii=False, default=str))
             sid = session.get("id")
             if sid:
-                ev_status, events = stage06.http_json(
-                    "GET", f"/api/session/{sid}/events", token)
+                try:
+                    ev_status, events = stage06.http_json(
+                        "GET", f"/api/session/{sid}/events", token)
+                except Exception as exc:  # events mohou být SSE, ne JSON
+                    print(f"  events: {type(exc).__name__}")
+                    continue
                 print(f"  events HTTP {ev_status}:",
                       json.dumps(shape(events), ensure_ascii=False, default=str)[:800])
                 if isinstance(events, list):

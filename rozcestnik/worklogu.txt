@@ -13,3 +13,4 @@ Rozcestník 0.4.7 má kartu access-ca, architektura popisuje access-ca místo EJ
 Rozcestník 0.4.7 nasazený přes helm-install a ověřený na veřejné adrese včetně karty access-ca a živého pki.json s 26 certifikáty.
 Rozcestník 0.4.8: snapshot PKI bez EJBCA certifikátů (PID Issuer CA - CZ 02, EU 02, ManagementCA, rp-registrar), záložky Certifikáty, Strom PKI a LoTE aktualizované po odebrání EJBCA entity z LoTE.
 Rozcestník 0.4.9: v záložce Architektura interaktivní diagram komunikace všech komponent sandboxu podle konfigurace v repu; kliknutí na komponentu zvýrazní odchozí komunikaci a cílové komponenty, druhé kliknutí příchozí a zdrojové, třetí zvýraznění zruší. Doplněna karta EUDIPLO MCP a opraven popis access-ca po odstranění EJBCA.
+Rozcestník 0.4.9 nasazený přes helm-install a ověřený na veřejné adrese včetně diagramu komunikace v záložce Architektura.

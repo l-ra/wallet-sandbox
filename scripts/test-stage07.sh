@@ -142,7 +142,27 @@ assert stage07.pick_presentation_config([]) is None
 def _cfg(cid, qid):
     return {"id": cid, "dcql_query": {"credentials": [{"id": qid, "meta": {"doctype_value": "eu.europa.ec.eudi.pid.1"}, "claims": [{"path": ["eu.europa.ec.eudi.pid.1", "given_name"]}, {"path": ["eu.europa.ec.eudi.pid.1", "family_name"]}]}]}}
 assert stage07.pick_presentation_config([_cfg("pid_verificaion", "pid_mso_mdoc"), _cfg("pid-verification-basic", "pid_basic")], "pid-verification-basic") == ("pid-verification-basic", "pid_basic")
+_live = {"authorizationServers": [{"type": "oid4vp", "id": "pid-login", "presentationConfigId": "pid-verification-basic"}]}
+_configs = [_cfg("pid_verificaion", "pid_mso_mdoc"), _cfg("pid-verification-basic", "pid_basic")]
+_cred = {
+    "id": "sandbox-membership",
+    "attributeProviderId": "pid-claims",
+    "subjectBinding": {
+        "credentialQueryId": "pid_mso_mdoc",
+        "fields": [
+            {"presented": ["given_name"], "source": ["given_name"]},
+            {"presented": ["family_name"], "source": ["family_name"]},
+        ],
+    },
+    "fields": [{"path": ["given_name"]}, {"path": ["family_name"]}],
+}
+_provider = {"id": "pid-claims", "url": "http://eaa-provider:8080/claims"}
+_problems = stage07.consistency_problems(_live, _configs, _cred, _provider)
+assert len(_problems) == 1 and "pid_mso_mdoc" in _problems[0] and "pid_basic" in _problems[0], _problems
+_cred["subjectBinding"]["credentialQueryId"] = "pid_basic"
+assert stage07.consistency_problems(_live, _configs, _cred, _provider) == []
 print("Merge issuance obnoví pid-login a zachová živý WRPRC i podepsaná metadata.")
+print("Kontrola konzistence pozná credentialQueryId z jiné prezentace, než používá pid-login.")
 PYEOF
 
 printf 'Lokální kontrola etapy 07 prošla.\n'

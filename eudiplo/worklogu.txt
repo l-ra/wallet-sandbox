@@ -61,3 +61,4 @@ Po nasazení registrátoru veřejné HTTPS eudiplo a eudiplo-api /health znovu v
 Issuance EAA padala na claims webhooku 404, protože živá issuance konfigurace měla built-in autorizační server bez prezentace PID místo oid4vp pid-login; etapa 07 nově pid-login obnoví a živý WRPRC i podepsaná metadata zachová.
 Prezentace PID v EUDIPLO má credential id pid_mso_mdoc, ne seedové pid; výběr prezentace, subjectBinding i claims webhook se srovnaly na skutečné id.
 Etapa 07 respektuje prezentaci nastavenou v zive issuance konfiguraci a subject binding dokladu vaze na jeji credential query.
+Etapa 07 před srovnáním i po něm vypisuje a kontroluje konzistenci subjectBinding.credentialQueryId s prezentací pid-login, claims webhookem a poli dokladu; po srovnání při nesrovnalosti selže.

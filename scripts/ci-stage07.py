@@ -118,6 +118,113 @@ def pick_presentation_config(configs: object, preferred_id: str | None = None) -
     return preferred or fallback
 
 
+def consistency_problems(live: object, configs: object, credential: object, provider: object) -> list[str]:
+    """Konzistence subjectBinding dokladu se zbytkem issuance konfigurace.
+
+    credentialQueryId musí být id credential query té prezentace, kterou
+    používá oid4vp autorizační server issuance; jinak issuance po úspěšné
+    prezentaci PID spadne na generickou chybu peněženky (2026-12-31).
+    Claims webhook (attribute provider) a pole dokladu musí nést stejné
+    jméno a příjmení, jaké prezentace žádá.
+    """
+    problems: list[str] = []
+    servers = []
+    if isinstance(live, dict):
+        servers = [s for s in live.get("authorizationServers") or [] if isinstance(s, dict)]
+    oid4vp = [s for s in servers if s.get("type") == "oid4vp"]
+    if not oid4vp:
+        problems.append("issuance konfigurace nemá oid4vp autorizační server")
+        preferred_id = None
+    else:
+        preferred_id = oid4vp[0].get("presentationConfigId")
+        if oid4vp[0].get("id") != "pid-login":
+            problems.append(f"oid4vp autorizační server má id {oid4vp[0].get('id')!r}, ne pid-login")
+    picked = pick_presentation_config(configs, preferred_id)
+    if not picked:
+        problems.append("žádná prezentace mdoc PID se jménem a příjmením neexistuje")
+        return problems
+    presentation_id, query_id = picked
+    if preferred_id and preferred_id != presentation_id:
+        problems.append(
+            f"autorizační server odkazuje na prezentaci {preferred_id}, "
+            f"která není použitelná prezentace mdoc PID (vybraná je {presentation_id})"
+        )
+    if not isinstance(credential, dict):
+        problems.append("konfigurace dokladu sandbox-membership neexistuje")
+        return problems
+    binding = credential.get("subjectBinding") or {}
+    if binding.get("credentialQueryId") != query_id:
+        problems.append(
+            f"subjectBinding.credentialQueryId je {binding.get('credentialQueryId')!r}, "
+            f"ale credential query prezentace {presentation_id} má id {query_id!r}"
+        )
+    bound = {
+        (tuple(field.get("presented") or []), tuple(field.get("source") or []))
+        for field in binding.get("fields") or [] if isinstance(field, dict)
+    }
+    expected = {(("given_name",), ("given_name",)), (("family_name",), ("family_name",))}
+    if bound != expected:
+        problems.append(f"subjectBinding.fields jsou {sorted(bound)}, čeká se given_name a family_name")
+    issued = {tuple(field.get("path") or []) for field in credential.get("fields") or [] if isinstance(field, dict)}
+    if issued != {("given_name",), ("family_name",)}:
+        problems.append(f"pole dokladu jsou {sorted(issued)}, čeká se given_name a family_name")
+    if credential.get("attributeProviderId") != "pid-claims":
+        problems.append(f"attributeProviderId je {credential.get('attributeProviderId')!r}, ne pid-claims")
+    if not isinstance(provider, dict) or provider.get("url") != "http://eaa-provider:8080/claims":
+        url = provider.get("url") if isinstance(provider, dict) else None
+        problems.append(f"claims webhook pid-claims míří na {url!r}, ne http://eaa-provider:8080/claims")
+    return problems
+
+
+def describe_state(label: str, live: object, configs: object, credential: object, provider: object) -> list[str]:
+    """Vypíše necitlivý souhrn vazeb a vrátí nalezené nesrovnalosti."""
+    print(f"Kontrola konzistence ({label}):")
+    if isinstance(live, dict):
+        for server in live.get("authorizationServers") or []:
+            if isinstance(server, dict):
+                print(f"  autorizační server: type={server.get('type')} id={server.get('id')} "
+                      f"presentationConfigId={server.get('presentationConfigId')}")
+    if isinstance(configs, list):
+        for config in configs:
+            if not isinstance(config, dict):
+                continue
+            for cred in (config.get("dcql_query") or {}).get("credentials") or []:
+                if isinstance(cred, dict):
+                    paths = [claim.get("path") for claim in cred.get("claims") or [] if isinstance(claim, dict)]
+                    print(f"  prezentace {config.get('id')}: credential query id={cred.get('id')} "
+                          f"doctype={(cred.get('meta') or {}).get('doctype_value')} claims={paths}")
+    if isinstance(credential, dict):
+        binding = credential.get("subjectBinding") or {}
+        print(f"  doklad {credential.get('id')}: attributeProviderId={credential.get('attributeProviderId')} "
+              f"subjectBinding.credentialQueryId={binding.get('credentialQueryId')} "
+              f"fields={binding.get('fields')} onMismatch={binding.get('onMismatch')} "
+              f"onIncomplete={binding.get('onIncomplete')}")
+    else:
+        print("  doklad sandbox-membership: chybí")
+    if isinstance(provider, dict):
+        print(f"  attribute provider {provider.get('id')}: url={provider.get('url')}")
+    problems = consistency_problems(live, configs, credential, provider)
+    if problems:
+        for problem in problems:
+            print(f"  NESROVNALOST: {problem}")
+    else:
+        print("  subjectBinding, prezentace, claims webhook i autorizační server jsou v souladu.")
+    return problems
+
+
+def fetch_state(token: str) -> tuple[object, object, object, object]:
+    def get(path: str) -> object:
+        status, payload = stage06.http_json("GET", path, token)
+        return payload if status == 200 else None
+
+    return (
+        get("/api/issuer/config"),
+        get("/api/verifier/config"),
+        get("/api/issuer/credentials/sandbox-membership"),
+        get("/api/issuer/attribute-providers/pid-claims"),
+    )
+
+
 def ensure_presentation(token: str, config: dict) -> None:
     """Existující prezentaci nepřepisuj: může nést WRPRC z hub registrace."""
     status, _ = stage06.http_json("GET", f"/api/verifier/config/{config['id']}", token)
@@ -165,6 +272,7 @@ def main() -> int:
         print("Veřejný certifikát podepisovatele LoTE zatím není dostupný. Konfigurace etapy 07 se neaplikuje.")
         return 0
     token = stage06.tenant_token()
+    describe_state("stav před srovnáním", *fetch_state(token))
     import_attestation_chain(token)
 
     sdjwt_jwt = stage06.secret_text("eudiplo-rp-registration", "registration-sdjwt.jwt") or stage06.secret_text(
@@ -258,6 +366,9 @@ def main() -> int:
     else:
         print("Registrační JWT pro ověření EAA chybí. Konfigurace eaa-membership se přeskočí.")
 
+    problems = describe_state("stav po srovnání", *fetch_state(token))
+    if problems:
+        fail("Issuance konfigurace po srovnání není konzistentní, viz nesrovnalosti výše.")
     print("Konfigurace etapy 07 je připravená v dostupném rozsahu. Tajné hodnoty se nevypisují.")
     return 0
 

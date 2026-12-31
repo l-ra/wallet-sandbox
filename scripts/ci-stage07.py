@@ -100,7 +100,8 @@ def pick_presentation_config(configs: object, preferred_id: str | None = None) -
     if not isinstance(configs, list):
         return None
     fallback = None
-    preferred = None
+    preferred_mdoc = None
+    preferred_sdjwt = None
     for config in configs:
         if not isinstance(config, dict) or not config.get("id"):
             continue
@@ -112,17 +113,27 @@ def pick_presentation_config(configs: object, preferred_id: str | None = None) -
                     ("eu.europa.ec.eudi.pid.1", "given_name"),
                     ("eu.europa.ec.eudi.pid.1", "family_name"),
                 }
+                is_mdoc = True
             elif "urn:eudi:pid:1" in (meta.get("vct_values") or []) and config["id"] == preferred_id:
                 needed = {("given_name",), ("family_name",)}
+                is_mdoc = False
             else:
                 continue
             if needed <= paths:
+                candidate = (config["id"], credential.get("id") or "pid")
                 if config["id"] == preferred_id:
-                    preferred = (config["id"], credential.get("id") or "pid")
+                    # Jedna prezentace může žádat mdoc i SD-JWT PID
+                    # (pid_verificaion); mdoc query má přednost, SD-JWT
+                    # se bere jen když mdoc v prezentaci není.
+                    if is_mdoc:
+                        preferred_mdoc = preferred_mdoc or candidate
+                    else:
+                        preferred_sdjwt = preferred_sdjwt or candidate
                 elif config["id"] == "mdoc-pid-name" and not preferred_id:
-                    return config["id"], credential.get("id") or "pid"
-                fallback = fallback or (config["id"], credential.get("id") or "pid")
-    return preferred or fallback
+                    return candidate
+                if is_mdoc:
+                    fallback = fallback or candidate
+    return preferred_mdoc or preferred_sdjwt or fallback
 
 
 def consistency_problems(live: object, configs: object, credential: object, provider: object) -> list[str]:

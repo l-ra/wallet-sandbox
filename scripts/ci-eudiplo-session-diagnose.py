@@ -48,6 +48,10 @@ def session_summary(session: dict) -> dict:
             }
             for c in credentials if isinstance(c, dict)
         ]
+    for key in ("authorization_code", "request_uri", "walletNonce",
+                "refresh_token", "responseCode"):
+        if key in session:
+            summary[key + "_present"] = bool(session.get(key))
     redirect = session.get("redirectUri")
     if isinstance(redirect, str) and redirect:
         summary["redirectUri_scheme_host"] = redirect.split("?")[0][:80]

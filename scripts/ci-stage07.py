@@ -250,7 +250,7 @@ def ensure_presentation(token: str, config: dict) -> None:
         print(f"Konfigurace {config['id']} už existuje, ponechává se.")
         return
     # Založení se starým registračním JWT ze Secretu může selhat; issuance
-    # EAA potřebuje jen mdoc-pid-name, proto to nesmí zastavit etapu.
+    # EAA potřebuje pid_verify_basic, proto to nesmí zastavit etapu.
     post_status, _ = stage06.http_json("POST", "/api/verifier/config", token, config)
     if post_status in (200, 201):
         print(f"Konfigurace {config['id']} je založená.")
@@ -300,8 +300,13 @@ def main() -> int:
         sdjwt = stage06.fill_trust(load_json("presentation-sdjwt-pid.json"), der_b64)
         sdjwt["registration_cert"]["jwt"] = sdjwt_jwt.strip()
         ensure_presentation(token, sdjwt)
+        # Pid verification basic je výchozí prezentace pid-login pro vydání
+        # EAA; komplexní pid_verificaion operátora nefunguje (2026-12-31).
+        basic = stage06.fill_trust(load_json("presentation-pid-verify-basic.json"), der_b64)
+        basic["registration_cert"]["jwt"] = sdjwt_jwt.strip()
+        ensure_presentation(token, basic)
     else:
-        print("Registrační JWT pro SD-JWT PID chybí. Konfigurace sdjwt-pid-name se přeskočí.")
+        print("Registrační JWT pro SD-JWT PID chybí. Konfigurace sdjwt-pid-name a pid_verify_basic se přeskočí.")
 
     provider = load_json("attribute-provider-pid-claims.json")
     upsert(
@@ -315,13 +320,11 @@ def main() -> int:
 
     list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
     live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
-    # Vstup workflow může prezentaci výslovně zvolit (například vrátit
-    # pid_verify_basic po předchozím srovnání na mdoc); jinak platí živá.
-    preferred_id = os.environ.get("PRESENTATION_CONFIG_ID") or None
-    if not preferred_id and live_status == 200 and isinstance(live, dict):
-        for server in live.get("authorizationServers") or []:
-            if isinstance(server, dict) and server.get("type") == "oid4vp":
-                preferred_id = server.get("presentationConfigId")
+    # Výchozí prezentace pid-login je pid verification basic ze seedu;
+    # komplexní pid_verificaion nefunguje, takže živá volba ji nesmí
+    # vrátit. Vstup workflow může prezentaci výslovně přepsat. Když basic
+    # v tenantu chybí a založit nešla, pick spadne na mdoc zálohu.
+    preferred_id = os.environ.get("PRESENTATION_CONFIG_ID") or "pid_verify_basic"
     picked = pick_presentation_config(configs, preferred_id) if list_status == 200 else None
     presentation_id, credential_query_id = picked if picked else (None, None)
 

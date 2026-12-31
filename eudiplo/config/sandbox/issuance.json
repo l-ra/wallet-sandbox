@@ -13,7 +13,7 @@
     {
       "type": "oid4vp",
       "id": "pid-login",
-      "presentationConfigId": "mdoc-pid-name",
+      "presentationConfigId": "pid_verify_basic",
       "requireDPoP": true,
       "walletAttestationRequired": true,
       "walletProviderTrustLists": [

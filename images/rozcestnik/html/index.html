@@ -187,6 +187,13 @@
         </ol>
       </div>
 
+      <div class="panel" style="margin-top:1.25rem">
+        <h3>Diagram komunikace komponent</h3>
+        <p class="meta">Šipka vede od volající komponenty k volané; popisek každé šipky je v detailu pod diagramem. Kliknutí na komponentu zvýrazní její <strong>odchozí</strong> komunikaci a cílové komponenty, druhé kliknutí <strong>příchozí</strong> komunikaci a zdrojové komponenty, třetí kliknutí zvýraznění zruší. Na mobilu lze diagram posouvat do stran.</p>
+        <div id="arch-diagram" class="arch-diagram"></div>
+        <div id="arch-diagram-detail" class="arch-detail" aria-live="polite"></div>
+      </div>
+
       <h2 style="margin-top:1.5rem">Veřejné komponenty</h2>
       <div class="grid">
         <article class="card">
@@ -196,6 +203,10 @@
         <article class="card">
           <h3>EUDIPLO</h3>
           <p>Relying party cílového scénáře. UI je na <a href="https://eudiplo.sandbox.walletmap.eu/">eudiplo.sandbox.walletmap.eu</a>, API a protokolové endpointy na <a href="https://eudiplo-api.sandbox.walletmap.eu/">eudiplo-api.sandbox.walletmap.eu</a>. Tenant <code>sandbox</code> obsluhuje prezentaci PID a vydání testovacího EAA. Data drží SQLite na PVC. Při ověření PID připíná certifikát podepisovatele LoTE.</p>
+        </article>
+        <article class="card">
+          <h3>EUDIPLO MCP</h3>
+          <p>MCP server na <a href="https://eudiplo-mcp.sandbox.walletmap.eu/">eudiplo-mcp.sandbox.walletmap.eu</a> zpřístupňuje modelům celé management API EUDIPLO (180 nástrojů včetně zápisových a mazacích). Připojení přes OAuth 2.1 nebo statický bearer token; k EUDIPLO se server autentizuje klientem tenantu <code>sandbox</code>.</p>
         </article>
         <article class="card">
           <h3>Keycloak</h3>
@@ -243,7 +254,7 @@
         </article>
         <article class="card">
           <h3>Access CA</h3>
-          <p>Lehká interní certifikační autorita pro přístupové certifikáty WRPAC, podřízená bootstrap WRPAC CA. Registrátor i hub shim vydávají přes její interní API s bearer tokenem; veřejně jde jen health, certifikát CA a CRL na <a href="https://access-ca.sandbox.walletmap.eu/health">access-ca.sandbox.walletmap.eu</a>. Evidence vydaných certifikátů je SQLite na PVC. EJBCA CA zůstává jen jako entita v LoTE, dokud verifier a PID Issuer nebudou přeregistrovaní na certifikáty z access-ca.</p>
+          <p>Lehká interní certifikační autorita pro přístupové certifikáty WRPAC, podřízená bootstrap WRPAC CA. Registrátor i hub shim vydávají přes její interní API s bearer tokenem; veřejně jde jen health, certifikát CA a CRL na <a href="https://access-ca.sandbox.walletmap.eu/health">access-ca.sandbox.walletmap.eu</a>. Evidence vydaných certifikátů je SQLite na PVC. EJBCA je odstraněná včetně entity v LoTE; verifier i PID Issuer běží na certifikátech z access-ca.</p>
         </article>
         <article class="card">
           <h3>Sandbox TSA</h3>

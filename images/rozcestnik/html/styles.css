@@ -162,3 +162,24 @@ article.card p, .panel p, .panel li {
   .tree-layout { grid-template-columns: 1fr; }
   .tree ul { padding-left: 0.9rem; }
 }
+
+.arch-diagram { overflow-x: auto; }
+.arch-diagram svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.arch-edge { fill: none; stroke: #9db4b8; stroke-width: 1.6; }
+.arch-arrowhead { fill: #9db4b8; }
+.arch-arrowhead-hl { fill: #b3541e; }
+.arch-node { cursor: pointer; }
+.arch-node rect { fill: var(--chip); stroke: var(--accent); stroke-width: 1.2; }
+.arch-node:hover rect, .arch-node:focus rect { stroke-width: 2.4; }
+.arch-node:focus { outline: none; }
+.arch-node-name { text-anchor: middle; font-size: 15px; font-weight: 700; fill: var(--ink); }
+.arch-node-sub { text-anchor: middle; font-size: 12px; fill: var(--muted); }
+.arch-filtered .arch-edge { opacity: 0.12; }
+.arch-filtered .arch-edge.arch-hl { opacity: 1; stroke: #b3541e; stroke-width: 2.8; }
+.arch-filtered .arch-node { opacity: 0.35; }
+.arch-filtered .arch-node.arch-selected, .arch-filtered .arch-node.arch-related { opacity: 1; }
+.arch-node.arch-selected rect { fill: #f6ddc8; stroke: #b3541e; stroke-width: 2.6; }
+.arch-node.arch-related rect { fill: #fdeeda; stroke: #b3541e; }
+.arch-detail { margin-top: 0.75rem; }
+.arch-detail p { margin: 0.25rem 0; }
+.arch-list { margin: 0.25rem 0 0; padding-left: 1.2rem; }

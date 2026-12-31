@@ -86,13 +86,16 @@ def merge_issuance(live: object, seed: dict, issuer_jwt: str | None) -> dict:
 
 
 def pick_presentation_config(configs: object, preferred_id: str | None = None) -> tuple[str, str] | None:
-    """Najdi prezentaci mdoc PID se jménem a příjmením; jméno nemusí být seedové.
+    """Najdi prezentaci PID se jménem a příjmením; jméno nemusí být seedové.
 
     Operátor si konfigurace zakládá v UI pod vlastními jmény a s WRPRC
     z hub registrace, seedové mdoc-pid-name pak v EUDIPLO vůbec nemusí být.
     Prezentace nastavená v živé issuance konfiguraci má přednost: subject
     binding dokladu se musí vázat na její credential query, jinak issuance
     po úspěšné prezentaci spadne (2026-12-31, pid verification basic).
+    Preferovaná prezentace smí být i SD-JWT PID (pid_verify_basic s query
+    jwt_pid_basic); bez preference se bere mdoc, aby se výchozí chování
+    neměnilo pouhou existencí SD-JWT konfigurace.
     """
     if not isinstance(configs, list):
         return None
@@ -102,13 +105,17 @@ def pick_presentation_config(configs: object, preferred_id: str | None = None) -
         if not isinstance(config, dict) or not config.get("id"):
             continue
         for credential in (config.get("dcql_query") or {}).get("credentials") or []:
-            if (credential.get("meta") or {}).get("doctype_value") != "eu.europa.ec.eudi.pid.1":
-                continue
+            meta = credential.get("meta") or {}
             paths = {tuple(claim.get("path") or []) for claim in credential.get("claims") or []}
-            needed = {
-                ("eu.europa.ec.eudi.pid.1", "given_name"),
-                ("eu.europa.ec.eudi.pid.1", "family_name"),
-            }
+            if meta.get("doctype_value") == "eu.europa.ec.eudi.pid.1":
+                needed = {
+                    ("eu.europa.ec.eudi.pid.1", "given_name"),
+                    ("eu.europa.ec.eudi.pid.1", "family_name"),
+                }
+            elif "urn:eudi:pid:1" in (meta.get("vct_values") or []) and config["id"] == preferred_id:
+                needed = {("given_name",), ("family_name",)}
+            else:
+                continue
             if needed <= paths:
                 if config["id"] == preferred_id:
                     preferred = (config["id"], credential.get("id") or "pid")
@@ -141,13 +148,13 @@ def consistency_problems(live: object, configs: object, credential: object, prov
             problems.append(f"oid4vp autorizační server má id {oid4vp[0].get('id')!r}, ne pid-login")
     picked = pick_presentation_config(configs, preferred_id)
     if not picked:
-        problems.append("žádná prezentace mdoc PID se jménem a příjmením neexistuje")
+        problems.append("žádná prezentace PID se jménem a příjmením neexistuje")
         return problems
     presentation_id, query_id = picked
     if preferred_id and preferred_id != presentation_id:
         problems.append(
             f"autorizační server odkazuje na prezentaci {preferred_id}, "
-            f"která není použitelná prezentace mdoc PID (vybraná je {presentation_id})"
+            f"která není použitelná prezentace PID (vybraná je {presentation_id})"
         )
     if not isinstance(credential, dict):
         problems.append("konfigurace dokladu sandbox-membership neexistuje")
@@ -297,8 +304,10 @@ def main() -> int:
 
     list_status, configs = stage06.http_json("GET", "/api/verifier/config", token)
     live_status, live = stage06.http_json("GET", "/api/issuer/config", token)
-    preferred_id = None
-    if live_status == 200 and isinstance(live, dict):
+    # Vstup workflow může prezentaci výslovně zvolit (například vrátit
+    # pid_verify_basic po předchozím srovnání na mdoc); jinak platí živá.
+    preferred_id = os.environ.get("PRESENTATION_CONFIG_ID") or None
+    if not preferred_id and live_status == 200 and isinstance(live, dict):
         for server in live.get("authorizationServers") or []:
             if isinstance(server, dict) and server.get("type") == "oid4vp":
                 preferred_id = server.get("presentationConfigId")
@@ -321,7 +330,7 @@ def main() -> int:
     # Key chain podepsaných metadat se zachovává z živé konfigurace, seedové
     # jméno eudiplo-access proto není podmínkou (operátor má vlastní).
     if not presentation_id:
-        print("Prezentace mdoc PID chybí. Issuance konfigurace se přeskočí.")
+        print("Prezentace PID chybí. Issuance konfigurace se přeskočí.")
         if isinstance(configs, list):
             for config in configs:
                 if isinstance(config, dict):

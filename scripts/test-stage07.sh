@@ -161,6 +161,9 @@ _problems = stage07.consistency_problems(_live, _configs, _cred, _provider)
 assert len(_problems) == 1 and "pid_mso_mdoc" in _problems[0] and "pid_basic" in _problems[0], _problems
 _cred["subjectBinding"]["credentialQueryId"] = "pid_basic"
 assert stage07.consistency_problems(_live, _configs, _cred, _provider) == []
+_basic = {"id": "pid_verify_basic", "dcql_query": {"credentials": [{"id": "jwt_pid_basic", "format": "dc+sd-jwt", "meta": {"vct_values": ["urn:eudi:pid:1"]}, "claims": [{"path": ["family_name"]}, {"path": ["given_name"]}]}]}}
+assert stage07.pick_presentation_config([_cfg("pid_verificaion", "pid_mso_mdoc"), _basic], "pid_verify_basic") == ("pid_verify_basic", "jwt_pid_basic")
+assert stage07.pick_presentation_config([_basic]) is None
 print("Merge issuance obnoví pid-login a zachová živý WRPRC i podepsaná metadata.")
 print("Kontrola konzistence pozná credentialQueryId z jiné prezentace, než používá pid-login.")
 PYEOF

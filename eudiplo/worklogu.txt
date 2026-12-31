@@ -62,3 +62,4 @@ Issuance EAA padala na claims webhooku 404, protože živá issuance konfigurace
 Prezentace PID v EUDIPLO má credential id pid_mso_mdoc, ne seedové pid; výběr prezentace, subjectBinding i claims webhook se srovnaly na skutečné id.
 Etapa 07 respektuje prezentaci nastavenou v zive issuance konfiguraci a subject binding dokladu vaze na jeji credential query.
 Etapa 07 před srovnáním i po něm vypisuje a kontroluje konzistenci subjectBinding.credentialQueryId s prezentací pid-login, claims webhookem a poli dokladu; po srovnání při nesrovnalosti selže.
+Preferovaná prezentace pid-login smí být SD-JWT PID pid_verify_basic; etapa 07 pak subjectBinding váže na jwt_pid_basic a prezentaci lze zvolit vstupem workflow presentation_config_id.

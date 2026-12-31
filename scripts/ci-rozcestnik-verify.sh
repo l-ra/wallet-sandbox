@@ -45,6 +45,11 @@ grep -q 'idp.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá strá
 grep -q 'pid.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí PID Issuer.'
 grep -q 'registrator.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí UI registrátoru.'
 grep -q 'access-ca.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí access-ca.'
+grep -q 'id="arch-diagram"' "${workdir}/index.html" || fail 'Živá stránka nemá diagram komunikace.'
+grep -q 'src="/app.js?v=' "${workdir}/index.html" || fail 'Živá stránka nenačítá app.js s verzí proti cache.'
+curl --silent --show-error --fail --max-time 30 -D "${workdir}/app-js-headers.txt" -o "${workdir}/app.js" "${base}/app.js"
+grep -qi '^Cache-Control: no-cache' "${workdir}/app-js-headers.txt" || fail 'Živý app.js nemá Cache-Control no-cache.'
+grep -q 'renderArchDiagram' "${workdir}/app.js" || fail 'Živý app.js nevykresluje diagram komunikace.'
 expect_ok "${base}/pki.json"
 curl --silent --show-error --fail --max-time 30 "${base}/pki.json" -o "${workdir}/pki.json"
 python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert any(c['cn']=='Wallet Sandbox Access CA' for c in d['certificates'])" "${workdir}/pki.json" || fail 'Živý snímek PKI nemá access-ca.'

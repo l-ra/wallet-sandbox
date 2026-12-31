@@ -29,7 +29,7 @@ Opakovatelný postup nasazení je v [runbooku](08-runbook.md). Připnuté verze 
 | Registrátor RP | `v0.2.2` sandboxově patchovaný, intended use přihlášení `rp-verifier-1` | `https://rp-registry.sandbox.walletmap.eu` | `/wrp` i `/authentication` 200, registrace verifieru a PID Issueru v seznamu | Registrace EUDIPLO |
 | Verifier registrátoru | `v0.12.3`, registrované certifikáty | `https://rp-verifier.sandbox.walletmap.eu` | `/actuator/health` 200, přihlášení PID ověřené | — |
 | UI registrátoru RP | Image `0.3.20`, průvodce, hub shim pod `/hub` vydává přes access-ca | `https://registrator.sandbox.walletmap.eu` | `/health` 200 | Živý test přímé registrace EUDIPLO |
-| Rozcestník | Image `0.4.9`, záložky včetně Wallet lifecycle, karty access-ca a interaktivního diagramu komunikace v Architektuře | `https://rozcestnik.sandbox.walletmap.eu` | `/` 200, snapshot 23 certifikátů | — |
+| Rozcestník | Image `0.4.10`, záložky včetně Wallet lifecycle, karty access-ca a interaktivního diagramu komunikace v Architektuře | `https://rozcestnik.sandbox.walletmap.eu` | `/` 200, snapshot 23 certifikátů | — |
 | Access CA | Image `0.1.1` bez AIA caIssuers ve vydávaných certifikátech, podřízená CA pod bootstrap WRPAC CA, evidence SQLite na PVC | `https://access-ca.sandbox.walletmap.eu` | `/health` ok verze 0.1.1, veřejné CRL, `/v1` zvenku 404, testovací certifikát bez AIA vydán a revokován | Nový přístupový certifikát EUDIPLO Luem a retry issuance EAA membership |
 
 ## Interní služby

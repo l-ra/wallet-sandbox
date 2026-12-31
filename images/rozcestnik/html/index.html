@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wallet Sandbox – rozcestník</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f5c6b'/></svg>">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=0.4.10">
 </head>
 <body>
   <div class="wrap">
@@ -190,7 +190,7 @@
       <div class="panel" style="margin-top:1.25rem">
         <h3>Diagram komunikace komponent</h3>
         <p class="meta">Šipka vede od volající komponenty k volané; popisek každé šipky je v detailu pod diagramem. Kliknutí na komponentu zvýrazní její <strong>odchozí</strong> komunikaci a cílové komponenty, druhé kliknutí <strong>příchozí</strong> komunikaci a zdrojové komponenty, třetí kliknutí zvýraznění zruší. Na mobilu lze diagram posouvat do stran.</p>
-        <div id="arch-diagram" class="arch-diagram"></div>
+        <div id="arch-diagram" class="arch-diagram"><p class="meta">Diagram se načítá. Pokud se nezobrazí, obnovte stránku (prohlížeč může držet starou verzi skriptu).</p></div>
         <div id="arch-diagram-detail" class="arch-detail" aria-live="polite"></div>
       </div>
 
@@ -336,6 +336,6 @@
       </div>
     </section>
   </div>
-  <script src="/app.js"></script>
+  <script src="/app.js?v=0.4.10"></script>
 </body>
 </html>

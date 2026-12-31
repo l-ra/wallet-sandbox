@@ -1,0 +1,65 @@
+name: APK release backfill
+
+# Zpětně publikuje APK z dřívějšího úspěšného běhu android-apk.yaml jako
+# GitHub Release apk-<run_number>, aby předchozí verze zůstaly stažitelné
+# i po expiraci artefaktů Actions. Nové buildy publikuje android-apk.yaml sám.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID úspěšného běhu Android APK
+        required: true
+      run_number:
+        description: Číslo běhu (tag bude apk-<run_number>)
+        required: true
+      head_sha:
+        description: Commit, ze kterého se APK sestavilo
+        required: true
+      build_date:
+        description: Datum buildu, například 30. 12. 2026
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stáhnout artefakty běhu a publikovat release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          RUN_NUMBER: ${{ inputs.run_number }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+          BUILD_DATE: ${{ inputs.build_date }}
+        run: |
+          set -euo pipefail
+          [[ $RUN_ID =~ ^[0-9]+$ ]] || { printf 'Neplatné run_id.\n' >&2; exit 1; }
+          [[ $RUN_NUMBER =~ ^[0-9]+$ ]] || { printf 'Neplatné run_number.\n' >&2; exit 1; }
+          [[ $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || { printf 'Neplatný head_sha.\n' >&2; exit 1; }
+          mkdir -p dist/apk-download dist/apk
+          gh run download "$RUN_ID" --dir dist/apk-download --pattern 'app-sandbox-*.apk'
+          find dist/apk-download -name 'app-sandbox-*.apk' -exec cp {} dist/apk/ \;
+          ls -l dist/apk
+          test -f dist/apk/app-sandbox-debug.apk
+          cat > dist/notes.md <<EOF
+          Android peněženka Wallet Sandbox, varianta \`sandbox\`, build ${RUN_NUMBER} z ${BUILD_DATE}, commit \`${HEAD_SHA}\`.
+
+          Zpětně publikováno z artefaktů běhu Android APK ${RUN_ID}, aby verze zůstala stažitelná i po expiraci artefaktů Actions.
+
+          - \`app-sandbox-debug.apk\` – debug build, podepsaný debug klíčem.
+          - \`app-sandbox-release.apk\` – release build, podepsaný sandboxovým klíčem (pokud je v release přiložený).
+
+          Debug a release mají stejné \`applicationId\` \`eu.walletmap.sandbox\`, ale jiný podpisový klíč. Aktualizace přes existující instalaci musí být stejného typu, jinak je nutná odinstalace a přijdete o data peněženky včetně credentialů.
+          EOF
+          bash scripts/ci-publish-apk-release.sh \
+            "apk-${RUN_NUMBER}" \
+            "Wallet Sandbox APK build ${RUN_NUMBER} (${BUILD_DATE})" \
+            "$HEAD_SHA" \
+            dist/notes.md \
+            dist/apk/app-sandbox-debug.apk \
+            $(test -f dist/apk/app-sandbox-release.apk && printf '%s' dist/apk/app-sandbox-release.apk)

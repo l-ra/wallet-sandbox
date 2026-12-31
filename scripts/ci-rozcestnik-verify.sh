@@ -46,6 +46,9 @@ grep -q 'pid.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá strá
 grep -q 'registrator.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí UI registrátoru.'
 grep -q 'access-ca.sandbox.walletmap.eu' "${workdir}/index.html" || fail 'Živá stránka neuvádí access-ca.'
 grep -q 'id="arch-diagram"' "${workdir}/index.html" || fail 'Živá stránka nemá diagram komunikace.'
+grep -q 'releases/download/apk-' "${workdir}/index.html" || fail 'Živá stránka nemá odkazy na stažení APK.'
+grep -q 'app-sandbox-debug.apk' "${workdir}/index.html" || fail 'Živá stránka nemá odkaz na debug APK.'
+grep -q 'app-sandbox-release.apk' "${workdir}/index.html" || fail 'Živá stránka nemá odkaz na release APK.'
 grep -q 'src="/app.js?v=' "${workdir}/index.html" || fail 'Živá stránka nenačítá app.js s verzí proti cache.'
 curl --silent --show-error --fail --max-time 30 -D "${workdir}/app-js-headers.txt" -o "${workdir}/app.js" "${base}/app.js"
 grep -qi '^Cache-Control: no-cache' "${workdir}/app-js-headers.txt" || fail 'Živý app.js nemá Cache-Control no-cache.'

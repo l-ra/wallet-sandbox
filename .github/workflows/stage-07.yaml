@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       presentation_config_id:
-        description: "Prezentace PID pro pid-login (prázdné = zachovat živou)"
+        description: "Prezentace PID pro pid-login (prázdné = pid_verify_basic)"
         required: false
         type: string
 

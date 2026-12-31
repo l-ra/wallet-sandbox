@@ -20,6 +20,7 @@ from pathlib import Path
 
 root = Path("eudiplo/config/sandbox")
 sdjwt = json.loads((root / "presentation-sdjwt-pid.json").read_text())
+basic = json.loads((root / "presentation-pid-verify-basic.json").read_text())
 eaa = json.loads((root / "presentation-eaa-membership.json").read_text())
 cred = json.loads((root / "credential-eaa-membership.json").read_text())
 issuance = json.loads((root / "issuance.json").read_text())
@@ -32,6 +33,20 @@ assert cred_q["meta"]["vct_values"] == ["urn:eudi:pid:1"]
 assert [tuple(c["path"]) for c in cred_q["claims"]] == [("given_name",), ("family_name",)]
 assert sdjwt["allowUntrustedIssuers"] is False
 
+# Pid verification basic je výchozí prezentace pid-login; seed musí nést
+# stejné id a credential query jako živá konfigurace operátora.
+assert basic["id"] == "pid_verify_basic"
+basic_q = basic["dcql_query"]["credentials"][0]
+assert basic_q["id"] == "jwt_pid_basic"
+assert basic_q["format"] == "dc+sd-jwt"
+assert basic_q["meta"]["vct_values"] == ["urn:eudi:pid:1"]
+assert [tuple(c["path"]) for c in basic_q["claims"]] == [
+    ("family_name",), ("given_name",), ("birthdate",), ("place_of_birth",),
+    ("nationalities",), ("issuing_authority",), ("issuing_country",),
+]
+assert basic_q["trusted_authorities"][0]["values"][0]["url"].endswith("PIDProviders.jwt")
+assert basic["allowUntrustedIssuers"] is False
+
 eaa_q = eaa["dcql_query"]["credentials"][0]
 assert eaa_q["meta"]["vct_values"] == ["urn:wallet-sandbox:eaa:membership:1"]
 assert eaa["dcql_query"]["credentials"][0]["trusted_authorities"][0]["values"][0]["url"].endswith("PubEAAProviders.jwt")
@@ -40,10 +55,10 @@ assert cred["vct"] == "urn:wallet-sandbox:eaa:membership:1"
 assert "vct" not in cred["config"]
 assert cred["attributeProviderId"] == "pid-claims"
 assert cred["statusManagement"] is True
-assert cred["subjectBinding"]["credentialQueryId"] == "pid"
+assert cred["subjectBinding"]["credentialQueryId"] == "jwt_pid_basic"
 
 assert issuance["authorizationServers"][0]["type"] == "oid4vp"
-assert issuance["authorizationServers"][0]["presentationConfigId"] == "mdoc-pid-name"
+assert issuance["authorizationServers"][0]["presentationConfigId"] == "pid_verify_basic"
 assert issuance["walletAttestationRequired"] is True
 assert provider["url"] == "http://eaa-provider:8080/claims"
 assert attest["type"] == "internalChain"

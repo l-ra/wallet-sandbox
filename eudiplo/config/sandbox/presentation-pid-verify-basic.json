@@ -1,0 +1,83 @@
+{
+  "accessKeyChainId": "eudiplo-access",
+  "allowOverasking": false,
+  "allowUntrustedIssuers": false,
+  "dcql_query": {
+    "credentials": [
+      {
+        "claims": [
+          {
+            "path": [
+              "family_name"
+            ]
+          },
+          {
+            "path": [
+              "given_name"
+            ]
+          },
+          {
+            "path": [
+              "birthdate"
+            ]
+          },
+          {
+            "path": [
+              "place_of_birth"
+            ]
+          },
+          {
+            "path": [
+              "nationalities"
+            ]
+          },
+          {
+            "path": [
+              "issuing_authority"
+            ]
+          },
+          {
+            "path": [
+              "issuing_country"
+            ]
+          }
+        ],
+        "format": "dc+sd-jwt",
+        "id": "jwt_pid_basic",
+        "meta": {
+          "vct_values": [
+            "urn:eudi:pid:1"
+          ]
+        },
+        "trusted_authorities": [
+          {
+            "type": "etsi_tl",
+            "values": [
+              {
+                "url": "https://trust.sandbox.walletmap.eu/PIDProviders.jwt",
+                "verifierX509Der": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "description": "Pid verification basic: základní ověření SD-JWT PID pro vydání EAA",
+  "id": "pid_verify_basic",
+  "lifeTime": 300,
+  "registration_cert": {
+    "privacy_policy": "https://eudiplo.sandbox.walletmap.eu/",
+    "purpose": [
+      {
+        "content": "Základní ověření PID pro vydání testovacího členství",
+        "lang": "cs"
+      },
+      {
+        "content": "Basic PID verification for issuing sandbox membership",
+        "lang": "en"
+      }
+    ]
+  },
+  "statusCheckMode": "strict"
+}

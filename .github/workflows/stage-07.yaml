@@ -2,6 +2,11 @@ name: Etapa 07 SD-JWT a EAA
 
 on:
   workflow_dispatch:
+    inputs:
+      presentation_config_id:
+        description: "Prezentace PID pro pid-login (prázdné = zachovat živou)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -33,6 +38,7 @@ jobs:
         if: steps.kube.outputs.ready == 'true'
         env:
           NAMESPACE: edw-sbx
+          PRESENTATION_CONFIG_ID: ${{ inputs.presentation_config_id }}
         run: bash scripts/ci-stage07.sh
 
       - name: Ověřit veřejné HTTPS etapy 07

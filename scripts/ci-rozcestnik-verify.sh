@@ -50,6 +50,8 @@ grep -q 'src="/app.js?v=' "${workdir}/index.html" || fail 'Živá stránka nena�
 curl --silent --show-error --fail --max-time 30 -D "${workdir}/app-js-headers.txt" -o "${workdir}/app.js" "${base}/app.js"
 grep -qi '^Cache-Control: no-cache' "${workdir}/app-js-headers.txt" || fail 'Živý app.js nemá Cache-Control no-cache.'
 grep -q 'renderArchDiagram' "${workdir}/app.js" || fail 'Živý app.js nevykresluje diagram komunikace.'
+grep -q 'arch-popup' "${workdir}/app.js" || fail 'Živý app.js nemá popup podstaty komunikace.'
+grep -q 'arch-edge-hit' "${workdir}/app.js" || fail 'Živý app.js nemá klikatelné hrany diagramu.'
 expect_ok "${base}/pki.json"
 curl --silent --show-error --fail --max-time 30 "${base}/pki.json" -o "${workdir}/pki.json"
 python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert any(c['cn']=='Wallet Sandbox Access CA' for c in d['certificates'])" "${workdir}/pki.json" || fail 'Živý snímek PKI nemá access-ca.'

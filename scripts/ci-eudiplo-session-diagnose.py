@@ -15,7 +15,9 @@ SPEC.loader.exec_module(stage06)
 SAFE_KEYS = (
     "id", "status", "requestId", "createdAt", "updatedAt", "expiresAt",
     "credentialConfigurationIds", "completedPresentationConfigIds",
-    "subjectBinding", "outcome", "error", "errorCode", "flow",
+    "subjectBinding", "subjectBindings", "outcome", "error", "errorCode",
+    "flow", "authorizationServerId", "consumed", "consumedAt",
+    "errorReason", "failureCode", "clientId", "claimsExpireAt",
 )
 
 
@@ -46,7 +48,11 @@ def session_summary(session: dict) -> dict:
             }
             for c in credentials if isinstance(c, dict)
         ]
-    for key in ("offer", "authorization", "claims", "issuedCredentials"):
+    redirect = session.get("redirectUri")
+    if isinstance(redirect, str) and redirect:
+        summary["redirectUri_scheme_host"] = redirect.split("?")[0][:80]
+    for key in ("offer", "authorization", "claims", "issuedCredentials",
+                "credentialPayload", "notifications"):
         if key in session:
             summary[key + "_shape"] = shape(session[key])
     return summary

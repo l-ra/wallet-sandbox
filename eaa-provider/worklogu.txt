@@ -1,2 +1,3 @@
 Připraven interní attribute provider pro odvození EAA z ověřeného PID; cíl se neměnil.
 Z main 635ff82 etapa 07 eaa-provider dosáhl Ready. Tajné hodnoty se nevypsaly.
+Attribute provider loguje vysledek claims webhooku a tvar credentials bez hodnot PID; chart restartuje pod pri zmene ConfigMapu.

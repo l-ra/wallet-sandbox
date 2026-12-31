@@ -20,7 +20,12 @@ def claims_from_pid(payload: dict) -> dict[str, str] | None:
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:  # noqa: A003
+        # Výchozí access log by nesl jen cestu; vlastní záznam níže nese
+        # výsledek a tvar credentials bez hodnot PID.
         return
+
+    def log_result(self, status: int, detail: str = "") -> None:
+        print(f"{self.command} {self.path} {status} {detail}".rstrip(), flush=True)
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
@@ -48,10 +53,17 @@ class Handler(BaseHTTPRequestHandler):
         session = payload.get("session")
         config_id = payload.get("credential_configuration_id")
         claims = claims_from_pid(payload)
+        shape = [
+            (c.get("id"), [sorted(v.keys()) for v in c.get("values") or []
+                           if isinstance(v, dict)])
+            for c in payload.get("credentials") or [] if isinstance(c, dict)
+        ]
         if not session or not config_id or claims is None:
+            self.log_result(404, f"config={config_id} credentials={shape}")
             self.send_response(404)
             self.end_headers()
             return
+        self.log_result(200, f"config={config_id} credentials={shape}")
         body = json.dumps({"session": session, config_id: claims}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

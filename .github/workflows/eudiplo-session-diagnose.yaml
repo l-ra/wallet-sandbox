@@ -1,0 +1,34 @@
+name: EUDIPLO session diagnostika
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ověřit KUBECONFIG
+        id: kube
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
+        run: bash scripts/ci-require-kubeconfig.sh
+
+      - name: Install kubectl
+        if: steps.kube.outputs.ready == 'true'
+        uses: azure/setup-kubectl@v4
+
+      - name: Read-only diagnostika sessions EUDIPLO
+        if: steps.kube.outputs.ready == 'true'
+        env:
+          NAMESPACE: edw-sbx
+        run: python3 scripts/ci-eudiplo-session-diagnose.py
+
+      - name: Bez KUBECONFIG se cíl nemění
+        if: steps.kube.outputs.ready != 'true'
+        run: printf 'Diagnostika přeskočena, protože GitHub secret KUBECONFIG není nastavený.\n'

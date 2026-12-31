@@ -183,3 +183,20 @@ article.card p, .panel p, .panel li {
 .arch-detail { margin-top: 0.75rem; }
 .arch-detail p { margin: 0.25rem 0; }
 .arch-list { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+.arch-edge-hit { fill: none; stroke: transparent; stroke-width: 22; cursor: pointer; pointer-events: stroke; }
+.arch-edge-hit:hover, .arch-edge-hit:focus { stroke: rgba(179, 84, 30, 0.35); stroke-width: 7; outline: none; }
+.arch-edge-link { font: inherit; text-align: left; background: none; border: 0; padding: 0.1rem 0; color: inherit; cursor: pointer; }
+.arch-edge-link:hover, .arch-edge-link:focus { color: #b3541e; text-decoration: underline; }
+.arch-popup-backdrop { position: fixed; inset: 0; background: rgba(28, 36, 48, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
+.arch-popup-backdrop[hidden] { display: none; }
+.arch-popup { position: relative; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem; max-width: 560px; width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+.arch-popup h3 { margin: 0 2rem 0.25rem 0; }
+.arch-popup dl { margin: 0.75rem 0 0; }
+.arch-popup dt { font-weight: 700; color: var(--accent); margin-top: 0.7rem; }
+.arch-popup dd { margin: 0.15rem 0 0; }
+.arch-popup-close { position: absolute; top: 0.4rem; right: 0.6rem; font: inherit; font-size: 1.5rem; line-height: 1; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0.3rem 0.5rem; }
+.arch-popup-close:hover, .arch-popup-close:focus { color: var(--ink); }
+@media (max-width: 640px) {
+  .arch-popup-backdrop { padding: 0.6rem; align-items: flex-end; }
+  .arch-popup { max-height: calc(100vh - 1.2rem); }
+}

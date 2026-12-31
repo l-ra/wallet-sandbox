@@ -43,7 +43,7 @@ jobs:
           [[ $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || { printf 'Neplatný head_sha.\n' >&2; exit 1; }
           mkdir -p dist/apk-download dist/apk
           gh run download "$RUN_ID" --dir dist/apk-download --pattern 'app-sandbox-*.apk'
-          find dist/apk-download -name 'app-sandbox-*.apk' -exec cp {} dist/apk/ \;
+          find dist/apk-download -type f -name 'app-sandbox-*.apk' -exec cp {} dist/apk/ \;
           ls -l dist/apk
           test -f dist/apk/app-sandbox-debug.apk
           cat > dist/notes.md <<EOF

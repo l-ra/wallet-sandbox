@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wallet Sandbox – rozcestník</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f5c6b'/></svg>">
-  <link rel="stylesheet" href="/styles.css?v=0.4.11">
+  <link rel="stylesheet" href="/styles.css?v=0.4.12">
 </head>
 <body>
   <div class="wrap">
@@ -34,6 +34,31 @@
             <a href="https://rozcestnik.sandbox.walletmap.eu/">https://rozcestnik.sandbox.walletmap.eu/</a>
             <a href="https://rozcestnik.sandbox.walletmap.eu/health">https://rozcestnik.sandbox.walletmap.eu/health</a>
           </div>
+        </article>
+
+        <article class="card">
+          <span class="chip">peněženka</span>
+          <h2>Android peněženka (APK)</h2>
+          <p>Ke stažení z GitHub Releases, varianta <code>sandbox</code>, <code>applicationId</code> <code>eu.walletmap.sandbox</code>. Aktuální <strong>build 16</strong> (30. 12. 2026, commit <code>73f15fc</code>):</p>
+          <div class="links">
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-16/app-sandbox-debug.apk">Stáhnout debug APK (build 16)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-16/app-sandbox-release.apk">Stáhnout release APK (build 16)</a>
+          </div>
+          <p>Předchozí verze:</p>
+          <div class="links">
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-15/app-sandbox-debug.apk">Build 15 debug (30. 12. 2026, <code>91c55a8</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-15/app-sandbox-release.apk">Build 15 release (30. 12. 2026, <code>91c55a8</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-14/app-sandbox-debug.apk">Build 14 debug (30. 12. 2026, <code>b8a27c8</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-14/app-sandbox-release.apk">Build 14 release (30. 12. 2026, <code>b8a27c8</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-13/app-sandbox-debug.apk">Build 13 debug (24. 12. 2026, <code>9738681</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-13/app-sandbox-release.apk">Build 13 release (24. 12. 2026, <code>9738681</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-12/app-sandbox-debug.apk">Build 12 debug (24. 12. 2026, <code>e22798f</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-12/app-sandbox-release.apk">Build 12 release (24. 12. 2026, <code>e22798f</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-11/app-sandbox-debug.apk">Build 11 debug (24. 12. 2026, <code>fc7067c</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases/download/apk-11/app-sandbox-release.apk">Build 11 release (24. 12. 2026, <code>fc7067c</code>)</a>
+            <a href="https://github.com/l-ra/wallet-sandbox/releases">Všechny verze APK (GitHub Releases)</a>
+          </div>
+          <p>Debug a release mají stejné <code>applicationId</code>, ale jiný podpisový klíč: debug je podepsaný debug klíčem, release sandboxovým klíčem. Aktualizace přes existující instalaci musí být stejného typu, jinak je nutná odinstalace a přijdete o data peněženky včetně credentialů.</p>
         </article>
 
         <article class="card">
@@ -336,6 +361,6 @@
       </div>
     </section>
   </div>
-  <script src="/app.js?v=0.4.11"></script>
+  <script src="/app.js?v=0.4.12"></script>
 </body>
 </html>

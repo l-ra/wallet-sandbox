@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -70,3 +70,28 @@ jobs:
           path: dist/apk/app-sandbox-release.apk
           archive: false
           if-no-files-found: error
+      - name: Publikovat APK jako GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          build_date=$(date -u '+%d. %m. %Y')
+          cat > dist/notes.md <<EOF
+          Android peněženka Wallet Sandbox, varianta \`sandbox\`, build ${RUN_NUMBER} z ${build_date}, commit \`${HEAD_SHA}\`.
+
+          - \`app-sandbox-debug.apk\` – debug build, podepsaný debug klíčem.
+          - \`app-sandbox-release.apk\` – release build, podepsaný sandboxovým klíčem (pokud je v release přiložený).
+
+          Debug a release mají stejné \`applicationId\` \`eu.walletmap.sandbox\`, ale jiný podpisový klíč. Aktualizace přes existující instalaci musí být stejného typu, jinak je nutná odinstalace a přijdete o data peněženky včetně credentialů.
+
+          Odkazy na aktuální a předchozí verze drží rozcestník https://rozcestnik.sandbox.walletmap.eu/ ; předchozí verze se z Releases nemažou.
+          EOF
+          bash scripts/ci-publish-apk-release.sh \
+            "apk-${RUN_NUMBER}" \
+            "Wallet Sandbox APK build ${RUN_NUMBER} (${build_date})" \
+            "$HEAD_SHA" \
+            dist/notes.md \
+            dist/apk/app-sandbox-debug.apk \
+            $(test -f dist/apk/app-sandbox-release.apk && printf '%s' dist/apk/app-sandbox-release.apk)

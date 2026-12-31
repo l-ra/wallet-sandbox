@@ -41,9 +41,22 @@ jobs:
           [[ $RUN_ID =~ ^[0-9]+$ ]] || { printf 'Neplatné run_id.\n' >&2; exit 1; }
           [[ $RUN_NUMBER =~ ^[0-9]+$ ]] || { printf 'Neplatné run_number.\n' >&2; exit 1; }
           [[ $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || { printf 'Neplatný head_sha.\n' >&2; exit 1; }
-          mkdir -p dist/apk-download dist/apk
-          gh run download "$RUN_ID" --dir dist/apk-download --pattern 'app-sandbox-*.apk'
-          find dist/apk-download -type f -name 'app-sandbox-*.apk' -exec cp {} dist/apk/ \;
+          mkdir -p dist/apk
+          # Artefakty jsou nahrané s archive: false, takže API endpoint
+          # /zip vrací přímo APK. gh run download by APK rozbalil jako zip.
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | "\(.id) \(.name) \(.size_in_bytes)"' \
+            > dist/artifacts.txt
+          cat dist/artifacts.txt
+          while read -r artifact_id name size; do
+            case "$name" in
+              app-sandbox-debug.apk|app-sandbox-release.apk) ;;
+              *) continue ;;
+            esac
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" > "dist/apk/${name}"
+            actual=$(stat -c %s "dist/apk/${name}")
+            [[ $actual == "$size" ]] || { printf 'Velikost %s nesedí: %s != %s.\n' "$name" "$actual" "$size" >&2; exit 1; }
+          done < dist/artifacts.txt
           ls -l dist/apk
           test -f dist/apk/app-sandbox-debug.apk
           cat > dist/notes.md <<EOF

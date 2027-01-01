@@ -68,3 +68,4 @@ Pid verification basic je zaclenena do opakovatelneho setupu etapy 07 jako vycho
 Pridana read-only diagnostika sessions EUDIPLO pres workflow eudiplo-session-diagnose pro hledani chyby issuance membership bez vypisu hodnot PID.
 Read-only diagnostika sessions rozsirena o parametry finalniho redirectu AS pid-login z poli session, session logu a udalosti: nazvy parametru, hodnota iss, boolean shoda state s authorize/PAR a pritomnost kodu, bez vypisu hodnot kodu, state ani PID; soucasti jsou verejna metadata AS vcetne authorization_response_iss_parameter_supported.
 Diagnostika redirectu cte detail session, protoze seznam sessions vraci jen souhrn bez auth_queries; detail se cely nevypisuje.
+Diagnostika redirectu hleda parametry i v textovych polich detailu session, protoze session log byva prazdny; citliva pole se neskenuji.

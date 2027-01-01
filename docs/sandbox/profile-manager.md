@@ -78,8 +78,12 @@ níže; kolize se řeší zamítnutím s vysvětlením, ne tichým sloučením.
    po nastavené lhůtě mažou.
 3. Po odeslání žadatel dostane sledovací kód (náhodný, zobrazený jednou,
    v DB jen jeho hash). Na stránce stavu s tímto kódem vidí stav žádosti.
-   E-mail se neposílá – sandbox nemá poštovní infrastrukturu a kód stačí;
-   ztráta kódu znamená novou žádost.
+   Žadatel zároveň zadává e-mail pro notifikace o stavu žádosti
+   (rozhodnutí Lu 2027-01-01); sledovací kód zůstává pro stránku stavu
+   a jednorázové zobrazení hesla. Ztráta kódu znamená novou žádost.
+   Poštovní infrastrukturu sandboxu je třeba při implementaci doplnit
+   (odesílací služba/SMTP jako Secret), e-mail se nikdy nepoužívá
+   k předání hesla.
 4. Po schválení stránka stavu jednorázově ukáže `username` a vygenerované
    dočasné heslo. Heslo se v DB nedrží v čitelné podobě déle, než je nutné
    k jednorázovému zobrazení (šifrovaně klíčem ze Secretu, po zobrazení
@@ -136,8 +140,8 @@ Speciální atestace, samostatný typ, ne role v membership:
 - `keyAttestationsRequired` `iso_18045_high` pro `key_storage` i
   `user_authentication` a `proofTypesSupported` `attestation` i `jwt`
   stejně jako membership (bez toho peněženka v ETSI profilu issuance
-  odmítne, viz etapa 07), `statusManagement: true`, životnost delší než
-  membership (návrh 30 dní) s obnovou novým vydáním,
+  odmítne, viz etapa 07), `statusManagement: true`, životnost 30 dní
+  (rozhodnutí Lu 2027-01-01) s obnovou novým vydáním,
 - registrace v registrátoru přes hub shim: WRPRC pro vydání identity-manager
   atestace pokryje její claims; shim si claims stáhne z konfigurace dokladu
   v EUDIPLO, stačí po založení konfigurace znovu požádat o registrační
@@ -201,10 +205,9 @@ Membership dnes nese jen `given_name` a `family_name` zkopírované
 
 1. **Claim**: do `eudiplo/config/sandbox/credential-eaa-membership.json`
    přibude povinný, selektivně zveřejnitelný claim `profile_id`
-   (`path: ["profile_id"]`, typ string, display cs/en). `vct` zůstává
-   `urn:wallet-sandbox:eaa:membership:1`: životnost dokladu je 1 den, staré
-   doklady bez `profile_id` rychle expirují a vydají se znovu; bump na `:2`
-   je alternativa k rozhodnutí níže.
+   (`path: ["profile_id"]`, typ string, display cs/en). `vct` se povýší
+   na `urn:wallet-sandbox:eaa:membership:2` (rozhodnutí Lu 2027-01-01);
+   životnost membership zůstává 1 den.
 2. **Zdroj hodnoty**: claims webhook se přesune z `eaa-provider` do
    interního endpointu profile-manageru
    (`POST http://sandbox-profile-manager:8080/internal/claims`, bez
@@ -283,15 +286,21 @@ a QR z jeho UI, aby se nerozšiřovala oprávnění služby bez potřeby.
    worklog služby. Akceptace: živé ověření na
    `profile.sandbox.walletmap.eu` a záznam v issues.
 
+## Rozhodnutí Lu (2027-01-01)
+
+- `vct` membership povýšit na `:2`.
+- Žadatel zadává i e-mail pro notifikace (vedle sledovacího kódu).
+- Životnosti: membership 1 den, manažerská atestace 30 dní.
+
 ## Otevřené otázky k rozhodnutí
 
-- `vct` membership ponechat `:1`, nebo při přidání `profile_id` povýšit
-  na `:2`?
-- Životnost manažerské atestace (návrh 30 dní) a membership (dnes 1 den)
-  ponechat?
-- Sledovací kód bez e-mailu stačí, nebo má žadatel zadávat e-mail pro
-  oznámení o schválení (bez poštovní infrastruktury jen jako kontakt
-  v žádosti)?
+- Obnova membership: původní volba „cestou notifikace“ stála na chybném
+  popisu mechanismu – notification endpoint v OID4VCI (§11) je
+  peněženka → issuer (`credential_accepted` / `credential_deleted` /
+  `credential_failure`), issuer přes něj peněžence nic poslat nemůže,
+  automatická obnova z něj nevznikne. Otevřené varianty: e-mail
+  z profile-manageru + ruční znovuvydání přes `pid-login`; nejdřív ověřit
+  wallet-initiated reissuance před expirací; nebo membership prodloužit.
 - Má profile manager zakládat credential offery přes EUDIPLO API, nebo
   stačí odkazy na EUDIPLO UI?
 - Lhůta mazání zamítnutých a nevyřízených žádostí.

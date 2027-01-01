@@ -196,6 +196,17 @@ def main() -> int:
             session = {**session, **detail}
         else:
             print(f"  detail HTTP {detail_status}")
+        # Souhrn až po sloučení detailu: seznam sessions credentials ani
+        # outcome nenese, bez detailu by tvar credentials chyběl.
+        print("  detail souhrn:", json.dumps(
+            session_summary(session), ensure_ascii=False, default=str))
+        print("  přítomnost polí:", json.dumps({
+            key: session.get(key) is not None
+            for key in ("credentials", "subjectBindings", "outcome",
+                        "errorReason", "failureCode", "cancelReason",
+                        "authorization_code", "refresh_token",
+                        "completedPresentationConfigIds", "consumed")
+        }, ensure_ascii=False))
         print("  redirect:", json.dumps(
             redirect_summary(session, as_issuer), ensure_ascii=False))
         auth_queries = session.get("auth_queries")

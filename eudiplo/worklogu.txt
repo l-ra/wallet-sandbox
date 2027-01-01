@@ -66,3 +66,4 @@ Preferovaná prezentace pid-login smí být SD-JWT PID pid_verify_basic; etapa 0
 Ve výběru prezentace pro pid-login má mdoc credential query přednost před SD-JWT query téže prezentace.
 Pid verification basic je zaclenena do opakovatelneho setupu etapy 07 jako vychozi prezentace pid-login vcetne seedu, subjectBindingu na jwt_pid_basic a claims webhooku pid-claims; komplexni pid_verificaion se pro issuance nepouziva.
 Pridana read-only diagnostika sessions EUDIPLO pres workflow eudiplo-session-diagnose pro hledani chyby issuance membership bez vypisu hodnot PID.
+Read-only diagnostika sessions rozsirena o parametry finalniho redirectu AS pid-login z poli session, session logu a udalosti: nazvy parametru, hodnota iss, boolean shoda state s authorize/PAR a pritomnost kodu, bez vypisu hodnot kodu, state ani PID; soucasti jsou verejna metadata AS vcetne authorization_response_iss_parameter_supported.

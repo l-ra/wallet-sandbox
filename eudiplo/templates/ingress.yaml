@@ -36,39 +36,4 @@ spec:
                 name: eudiplo-web
                 port:
                   name: http
----
-# EUDIPLO 11.3.0 i 12.0.0 posílá v redirectu oid4vp AS parametr iss
-# (RFC 9207), ale v metadatech AS nedeklaruje
-# authorization_response_iss_parameter_supported. Peněženka pak
-# authorization response odmítne lokálně a token endpoint nezavolá.
-# Samostatný ingress pro metadata AS proto deklaraci doplňuje;
-# po opravě upstreamu lze tento ingress odstranit.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: eudiplo-as-metadata
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-      proxy_set_header Accept-Encoding "";
-      sub_filter_types application/json;
-      sub_filter '"issuer":' '"authorization_response_iss_parameter_supported":true,"issuer":';
-      sub_filter_once on;
-spec:
-  ingressClassName: {{ .Values.ingress.className | quote }}
-  tls:
-    - secretName: {{ .Values.ingress.apiTlsSecret | quote }}
-      hosts:
-        - {{ .Values.apiHost | quote }}
-  rules:
-    - host: {{ .Values.apiHost | quote }}
-      http:
-        paths:
-          - path: /.well-known/oauth-authorization-server/issuers/sandbox/authorization-servers/pid-login
-            pathType: Prefix
-            backend:
-              service:
-                name: eudiplo-api
-                port:
-                  name: http
 {{- end }}

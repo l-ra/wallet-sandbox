@@ -199,6 +199,23 @@ def main() -> int:
         print("  redirect:", json.dumps(
             redirect_summary(session, as_issuer), ensure_ascii=False))
         auth_queries = session.get("auth_queries")
+        expected_state_early = (auth_queries.get("state")
+                                if isinstance(auth_queries, dict) else None)
+        # Session log bývá prázdný; parametry redirectu se proto hledají
+        # i v textových polích detailu. Citlivá pole se neskenují vůbec.
+        skip_fields = {"credentials", "credentialPayload", "offer",
+                       "responseEncryptionPrivateJwk", "refresh_token",
+                       "authorization_code", "requestObject", "vp_nonce",
+                       "walletNonce", "responseCode", "parsedWebhook",
+                       "transaction_data", "subjectBindings"}
+        for field, value in sorted(session.items()):
+            if field in skip_fields or not isinstance(value, str):
+                continue
+            params = scan_redirect_params(
+                value, expected_state_early, as_issuer)
+            if params:
+                print(f"    redirect parametry z pole {field}:",
+                      json.dumps(params, ensure_ascii=False))
         expected_state = (auth_queries.get("state")
                           if isinstance(auth_queries, dict) else None)
         try:

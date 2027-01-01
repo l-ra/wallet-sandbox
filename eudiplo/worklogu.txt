@@ -70,3 +70,4 @@ Read-only diagnostika sessions rozsirena o parametry finalniho redirectu AS pid-
 Diagnostika redirectu cte detail session, protoze seznam sessions vraci jen souhrn bez auth_queries; detail se cely nevypisuje.
 Diagnostika redirectu hleda parametry i v textovych polich detailu session, protoze session log byva prazdny; citliva pole se neskenuji.
 Samostatny ingress pro metadata AS se snippet anotaci cluster odmitl, snippet direktivy jsou zakazane; ingress odstraneny, metadata AS zustavaji bez deklarace iss parametru.
+Seed dokladu sandbox-membership nově vyžaduje key attestation iso_18045_high pro key_storage i user_authentication a proof typy attestation a jwt, protože bez key_attestations_required v metadatech peněženka v ETSI profilu nenašla kompatibilní proof type; etapa 07 obě pole kontroluje v konzistenci.

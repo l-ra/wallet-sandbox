@@ -54,6 +54,14 @@ assert eaa["dcql_query"]["credentials"][0]["trusted_authorities"][0]["values"][0
 assert cred["vct"] == "urn:wallet-sandbox:eaa:membership:1"
 assert "vct" not in cred["config"]
 assert cred["attributeProviderId"] == "pid-claims"
+# Peněženka v ETSI profilu vyžaduje key_attestations_required u proof
+# typů; bez něj metadata nesou attestation i jwt bez požadavku a issuance
+# padá lokálně (log 2027-01-01). Hodnoty zrcadlí PID Issuer.
+assert cred["config"]["proofTypesSupported"] == ["attestation", "jwt"]
+assert cred["config"]["keyAttestationsRequired"] == {
+    "key_storage": ["iso_18045_high"],
+    "user_authentication": ["iso_18045_high"],
+}
 assert cred["statusManagement"] is True
 assert cred["subjectBinding"]["credentialQueryId"] == "jwt_pid_basic"
 
@@ -170,12 +178,23 @@ _cred = {
         ],
     },
     "fields": [{"path": ["given_name"]}, {"path": ["family_name"]}],
+    "config": {
+        "proofTypesSupported": ["attestation", "jwt"],
+        "keyAttestationsRequired": {
+            "key_storage": ["iso_18045_high"],
+            "user_authentication": ["iso_18045_high"],
+        },
+    },
 }
 _provider = {"id": "pid-claims", "url": "http://eaa-provider:8080/claims"}
 _problems = stage07.consistency_problems(_live, _configs, _cred, _provider)
 assert len(_problems) == 1 and "pid_mso_mdoc" in _problems[0] and "pid_basic" in _problems[0], _problems
 _cred["subjectBinding"]["credentialQueryId"] = "pid_basic"
 assert stage07.consistency_problems(_live, _configs, _cred, _provider) == []
+_cred["config"] = {}
+_problems = stage07.consistency_problems(_live, _configs, _cred, _provider)
+assert any("keyAttestationsRequired" in p for p in _problems), _problems
+assert any("proofTypesSupported" in p for p in _problems), _problems
 _basic = {"id": "pid_verify_basic", "dcql_query": {"credentials": [{"id": "jwt_pid_basic", "format": "dc+sd-jwt", "meta": {"vct_values": ["urn:eudi:pid:1"]}, "claims": [{"path": ["family_name"]}, {"path": ["given_name"]}]}]}}
 assert stage07.pick_presentation_config([_cfg("pid_verificaion", "pid_mso_mdoc"), _basic], "pid_verify_basic") == ("pid_verify_basic", "jwt_pid_basic")
 assert stage07.pick_presentation_config([_basic]) is None

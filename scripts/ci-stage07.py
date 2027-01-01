@@ -188,6 +188,26 @@ def consistency_problems(live: object, configs: object, credential: object, prov
         problems.append(f"pole dokladu jsou {sorted(issued)}, čeká se given_name a family_name")
     if credential.get("attributeProviderId") != "pid-claims":
         problems.append(f"attributeProviderId je {credential.get('attributeProviderId')!r}, ne pid-claims")
+    # Bez keyAttestationsRequired publikuje EUDIPLO proof_types_supported
+    # attestation i jwt bez key_attestations_required a peněženka v ETSI
+    # profilu nenajde kompatibilní proof type (log 2027-01-01: attestation
+    # Unsupported missing key_attestations_required, jwt bez požadavku).
+    # Hodnoty zrcadlí PID Issuer, jehož doklady peněženka přijímá.
+    config = credential.get("config") or {}
+    expected_ka = {
+        "key_storage": ["iso_18045_high"],
+        "user_authentication": ["iso_18045_high"],
+    }
+    if config.get("keyAttestationsRequired") != expected_ka:
+        problems.append(
+            f"config.keyAttestationsRequired je {config.get('keyAttestationsRequired')!r}, "
+            f"čeká se {expected_ka!r}"
+        )
+    if set(config.get("proofTypesSupported") or []) != {"attestation", "jwt"}:
+        problems.append(
+            f"config.proofTypesSupported je {config.get('proofTypesSupported')!r}, "
+            "čeká se attestation a jwt"
+        )
     if not isinstance(provider, dict) or provider.get("url") != "http://eaa-provider:8080/claims":
         url = provider.get("url") if isinstance(provider, dict) else None
         problems.append(f"claims webhook pid-claims míří na {url!r}, ne http://eaa-provider:8080/claims")
@@ -213,10 +233,13 @@ def describe_state(label: str, live: object, configs: object, credential: object
                           f"doctype={(cred.get('meta') or {}).get('doctype_value')} claims={paths}")
     if isinstance(credential, dict):
         binding = credential.get("subjectBinding") or {}
+        config = credential.get("config") or {}
         print(f"  doklad {credential.get('id')}: attributeProviderId={credential.get('attributeProviderId')} "
               f"subjectBinding.credentialQueryId={binding.get('credentialQueryId')} "
               f"fields={binding.get('fields')} onMismatch={binding.get('onMismatch')} "
-              f"onIncomplete={binding.get('onIncomplete')}")
+              f"onIncomplete={binding.get('onIncomplete')} "
+              f"proofTypesSupported={config.get('proofTypesSupported')} "
+              f"keyAttestationsRequired={config.get('keyAttestationsRequired')}")
     else:
         print("  doklad sandbox-membership: chybí")
     if isinstance(provider, dict):
@@ -226,7 +249,7 @@ def describe_state(label: str, live: object, configs: object, credential: object
         for problem in problems:
             print(f"  NESROVNALOST: {problem}")
     else:
-        print("  subjectBinding, prezentace, claims webhook i autorizační server jsou v souladu.")
+        print("  subjectBinding, prezentace, claims webhook, autorizační server i key attestation jsou v souladu.")
     return problems
 
 

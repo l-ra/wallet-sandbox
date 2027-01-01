@@ -180,11 +180,24 @@ def main() -> int:
         if not isinstance(session, dict):
             continue
         print(json.dumps(session_summary(session), ensure_ascii=False, default=str))
-        print("  redirect:", json.dumps(
-            redirect_summary(session, as_issuer), ensure_ascii=False))
         sid = session.get("id")
         if not sid:
             continue
+        # Seznam sessions vrací jen souhrn; auth_queries a další pole
+        # redirectu jsou až v detailu. Detail se nikdy nevypisuje celý.
+        try:
+            detail_status, detail = stage06.http_json(
+                "GET", f"/api/session/{sid}", token)
+        except Exception as exc:
+            print(f"  detail: {type(exc).__name__}")
+            detail_status, detail = None, None
+        if isinstance(detail, dict) and detail_status == 200:
+            print("  klíče detailu session:", sorted(detail.keys()))
+            session = {**session, **detail}
+        else:
+            print(f"  detail HTTP {detail_status}")
+        print("  redirect:", json.dumps(
+            redirect_summary(session, as_issuer), ensure_ascii=False))
         auth_queries = session.get("auth_queries")
         expected_state = (auth_queries.get("state")
                           if isinstance(auth_queries, dict) else None)
